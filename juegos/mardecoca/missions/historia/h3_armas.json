@@ -1,0 +1,14 @@
+{
+ "id": "h3_armas", "titulo": "Día 3 · Armas de patio", "libre": true, "carcel": true, "historia": true, "inicio": "quien",
+ "pasos": {
+  "quien": {"tipo": "si", "cond": {"marca": "h_flaco_amigo"}, "sig": "flaco", "sino": "viejo"},
+  "flaco": {"tipo": "charla", "lineas": [["El Flaco", "Se rumorea que hoy vienen a por ti. Sin nada en las manos estás muerto."], ["El Flaco", "Una cuchara del comedor y cinta del taller hacen un pincho. Esc y Fabricar."]], "sig": "fabrica"},
+  "viejo": {"tipo": "charla", "lineas": [["Preso viejo", "Chaval, esta tarde te buscan. Una cuchara y cinta aislante: ahí tienes un pincho."]], "sig": "fabrica"},
+  "fabrica": {"tipo": "tener", "objetivo": "Consigue materiales (comedor, taller, patio) y fabrica un arma: Esc → Fabricar", "item": ["pincho", "porra"], "sig": "aviso"},
+  "aviso": {"tipo": "charla", "lineas": [["El Flaco", "¡Cuidado, a tu espalda!"]], "sig": "pelea"},
+  "pelea": {"tipo": "pelea", "objetivo": "Te atacan: defiéndete (clic izquierdo para golpear)", "rivales": [[2106, 12], [2112, 2], [2096, 14]], "vida": 70, "sig": "respeto", "fallo": "enfermeria"},
+  "respeto": {"tipo": "charla", "lineas": [["El Cuervo", "Tres al suelo. Ahora todo el patio sabe quién eres."]], "efectos": {"marca": "h_respeto"}, "sig": "fin"},
+  "enfermeria": {"tipo": "charla", "lineas": [["Enfermero", "Te han dado una buena. Descansa y aprende la lección."]], "sig": "fin"},
+  "fin": {"tipo": "fin", "resultado": "limpio", "pago": 0, "sinEscena": true, "reaccion": ""}
+ }
+}

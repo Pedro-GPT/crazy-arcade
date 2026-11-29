@@ -1,0 +1,689 @@
+{
+ "id": "m9",
+ "titulo": "Fuego cruzado",
+ "inicio": "intro",
+ "pasos": {
+  "intro": {
+   "tipo": "dialogo",
+   "lineas": [
+    [
+     "{jefe}",
+     "Barrachina ha perdido la plaza y el juez. Ahora va a por todo."
+    ],
+    [
+     "{jefe}",
+     "Esta noche quiere quemar la nave del polígono. Y después vendrá aquí."
+    ],
+    [
+     "Tú",
+     "Entonces hay que estar en los dos sitios."
+    ],
+    [
+     "{jefe}",
+     "Por eso te lo pido a ti."
+    ]
+   ],
+   "sig": "plan"
+  },
+  "plan": {
+   "tipo": "decision",
+   "texto": "¿Qué defiendes primero?",
+   "segundos": 15,
+   "opciones": [
+    {
+     "id": "nave",
+     "texto": "La nave: ahí está la mercancía",
+     "resumen": "Defendiste primero la nave del polígono",
+     "efectos": {
+      "marca": "m9_nave"
+     },
+     "sig": "prep",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "salvatierra"
+     }
+    },
+    {
+     "id": "jefe",
+     "texto": "El despacho: ahí está Salvatierra",
+     "resumen": "Defendiste primero a Salvatierra",
+     "efectos": {
+      "confianza": 5
+     },
+     "sig": "prep",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "salvatierra"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Ninguno: que se apañen",
+     "peor": true,
+     "resumen": "Dejaste a la organización sola ante Barrachina",
+     "efectos": {
+      "confianza": -15,
+      "marca": "m9_nave"
+     },
+     "sig": "prep",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "salvatierra",
+      "metros": 3
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "salvatierra",
+     "tipo": "lider",
+     "rel": [
+      0,
+      1.7
+     ],
+     "anim": "hablar"
+    }
+   ]
+  },
+  "prep": {
+   "tipo": "poner",
+   "coche": [
+    12,
+    204.6,
+    90
+   ],
+   "color": "#101418",
+   "companeros": 2,
+   "balas": 150,
+   "vida": 1,
+   "control": true,
+   "sig": "nico"
+  },
+  "nico": {
+   "tipo": "si",
+   "cond": {
+    "marca": "nico_libre"
+   },
+   "sig": "nicoAyuda",
+   "sino": "topo"
+  },
+  "nicoAyuda": {
+   "tipo": "llamada",
+   "lineas": [
+    [
+     "Nico",
+     "Me dejaste vivir. Te debo una: Barrachina lleva seis hombres a la nave y cuatro al puerto."
+    ]
+   ],
+   "sig": "orden"
+  },
+  "topo": {
+   "tipo": "si",
+   "cond": {
+    "marca": "nico_doble"
+   },
+   "sig": "topoAyuda",
+   "sino": "orden"
+  },
+  "topoAyuda": {
+   "tipo": "mensaje",
+   "quien": "Nico",
+   "texto": "La policía cree que esta noche todo pasa en la carretera del norte. Tienes el centro libre un rato.",
+   "efectos": {
+    "marca": "m9_libre"
+   },
+   "sig": "orden"
+  },
+  "orden": {
+   "tipo": "ir",
+   "objetivo": "Pasa por el mercado negro a por munición",
+   "punto": [
+    160,
+    -40
+   ],
+   "radio": 8,
+   "sig": "municion"
+  },
+  "municion": {
+   "tipo": "interactuar",
+   "objetivo": "Recoge las cajas de munición",
+   "punto": [
+    160,
+    -46.4
+   ],
+   "radio": 2.5,
+   "accion": "coger la munición",
+   "efectos": {
+    "marca": "m9_armado"
+   },
+   "sig": "orden2"
+  },
+  "orden2": {
+   "tipo": "si",
+   "cond": {
+    "marca": "m9_nave"
+   },
+   "sig": "nave1",
+   "sino": "sede1"
+  },
+  "nave1": {
+   "tipo": "ir",
+   "objetivo": "Corre a la nave del polígono",
+   "punto": [
+    200,
+    -70
+   ],
+   "radio": 14,
+   "sig": "esperaNave"
+  },
+  "esperaNave": {
+   "tipo": "esperar",
+   "objetivo": "Toma posiciones: ya llegan",
+   "seg": 15,
+   "sig": "naveCombate"
+  },
+  "naveCombate": {
+   "tipo": "combate",
+   "objetivo": "Defiende la nave del polígono",
+   "rivales": [
+    [
+     185,
+     -55
+    ],
+    [
+     220,
+     -52
+    ],
+    [
+     232,
+     -82
+    ],
+    [
+     185,
+     -93
+    ],
+    [
+     205,
+     -110
+    ],
+    [
+     242,
+     -76
+    ]
+   ],
+   "vida": 85,
+   "control": true,
+   "sig": "fuego"
+  },
+  "fuego": {
+   "tipo": "mantener",
+   "objetivo": "Apaga el fuego de la entrada",
+   "punto": [
+    200,
+    -74
+   ],
+   "radio": 3,
+   "seg": 10,
+   "accion": "Apagando…",
+   "sig": "segunda"
+  },
+  "segunda": {
+   "tipo": "combate",
+   "objetivo": "Llegan refuerzos de Barrachina",
+   "rivales": [
+    [
+     240,
+     -50
+    ],
+    [
+     155,
+     -51
+    ],
+    [
+     215,
+     -120
+    ],
+    [
+     185,
+     -125
+    ]
+   ],
+   "vida": 85,
+   "control": true,
+   "sig": "llamaSede"
+  },
+  "llamaSede": {
+   "tipo": "llamada",
+   "lineas": [
+    [
+     "Salvatierra",
+     "¡Están aquí! ¡Vuelve al puerto, rápido!"
+    ]
+   ],
+   "sig": "sede2"
+  },
+  "sede2": {
+   "tipo": "ir",
+   "objetivo": "Vuelve al puerto a defender a Salvatierra",
+   "punto": [
+    40,
+    214
+   ],
+   "radio": 14,
+   "sig": "sedeCombate2"
+  },
+  "sedeCombate2": {
+   "tipo": "combate",
+   "objetivo": "Defiende el despacho de Salvatierra",
+   "rivales": [
+    [
+     60,
+     250
+    ],
+    [
+     44,
+     238
+    ],
+    [
+     80,
+     240
+    ],
+    [
+     70,
+     226
+    ],
+    [
+     20,
+     236
+    ]
+   ],
+   "vida": 90,
+   "control": true,
+   "sig": "heridos"
+  },
+  "heridos": {
+   "tipo": "mantener",
+   "objetivo": "Saca a los heridos del despacho",
+   "punto": [
+    26,
+    218
+   ],
+   "radio": 3,
+   "seg": 12,
+   "accion": "Ayudando a los heridos…",
+   "sig": "huida"
+  },
+  "sede1": {
+   "tipo": "ir",
+   "objetivo": "Quédate en el despacho de Salvatierra",
+   "punto": [
+    40,
+    214
+   ],
+   "radio": 14,
+   "sig": "esperaSede"
+  },
+  "esperaSede": {
+   "tipo": "esperar",
+   "objetivo": "Toma posiciones: ya llegan",
+   "seg": 15,
+   "sig": "sedeCombate"
+  },
+  "sedeCombate": {
+   "tipo": "combate",
+   "objetivo": "Defiende el despacho de Salvatierra",
+   "rivales": [
+    [
+     60,
+     250
+    ],
+    [
+     44,
+     238
+    ],
+    [
+     80,
+     240
+    ],
+    [
+     70,
+     226
+    ],
+    [
+     20,
+     236
+    ],
+    [
+     96,
+     230
+    ]
+   ],
+   "vida": 85,
+   "control": true,
+   "sig": "segundaSede"
+  },
+  "segundaSede": {
+   "tipo": "combate",
+   "objetivo": "Llegan más por el paseo marítimo",
+   "rivales": [
+    [
+     -10,
+     212
+    ],
+    [
+     -20,
+     222
+    ],
+    [
+     90,
+     226
+    ],
+    [
+     100,
+     212
+    ]
+   ],
+   "vida": 85,
+   "control": true,
+   "sig": "llamaNave"
+  },
+  "llamaNave": {
+   "tipo": "mensaje",
+   "quien": "Mozo",
+   "texto": "¡La nave arde! Si no venís, se pierde todo.",
+   "sig": "nave2"
+  },
+  "nave2": {
+   "tipo": "ir",
+   "objetivo": "Corre a la nave del polígono",
+   "punto": [
+    200,
+    -70
+   ],
+   "radio": 14,
+   "sig": "naveCombate2"
+  },
+  "naveCombate2": {
+   "tipo": "combate",
+   "objetivo": "Echa a los que queman la nave",
+   "rivales": [
+    [
+     185,
+     -55
+    ],
+    [
+     220,
+     -52
+    ],
+    [
+     232,
+     -82
+    ],
+    [
+     185,
+     -93
+    ],
+    [
+     205,
+     -110
+    ]
+   ],
+   "vida": 90,
+   "control": true,
+   "sig": "fuego2"
+  },
+  "fuego2": {
+   "tipo": "mantener",
+   "objetivo": "Salva lo que puedas de la nave",
+   "punto": [
+    200,
+    -74
+   ],
+   "radio": 3,
+   "seg": 14,
+   "accion": "Sacando maletas…",
+   "efectos": {
+    "marca": "m9_perdidas"
+   },
+   "sig": "huida2"
+  },
+  "huida2": {
+   "tipo": "ir",
+   "objetivo": "Vuelve al puerto: Barrachina está allí",
+   "punto": [
+    40,
+    214
+   ],
+   "radio": 14,
+   "sig": "huida"
+  },
+  "huida": {
+   "tipo": "dialogo",
+   "lugar": "calle",
+   "con": "maton2",
+   "lineas": [
+    [
+     "Barrachina",
+     "Esto no ha terminado. La ciudad será mía."
+    ],
+    [
+     "Tú",
+     "Pues ven a buscarla."
+    ]
+   ],
+   "sig": "decide"
+  },
+  "decide": {
+   "tipo": "decision",
+   "texto": "Barrachina huye en coche hacia el muelle.",
+   "segundos": 10,
+   "opciones": [
+    {
+     "id": "perseguir",
+     "texto": "Perseguirlo",
+     "resumen": "Perseguiste a Barrachina hasta el muelle",
+     "sig": "persigue"
+    },
+    {
+     "id": "quedarse",
+     "texto": "Quedarte protegiendo a Salvatierra",
+     "resumen": "Te quedaste junto a Salvatierra",
+     "efectos": {
+      "confianza": 8
+     },
+     "sig": "sirenas",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "barrachina",
+      "metros": 3
+     }
+    },
+    {
+     "id": "policia",
+     "texto": "Dar un chivatazo a la policía",
+     "resumen": "Entregaste a Barrachina a la policía con una llamada",
+     "efectos": {
+      "confianza": -5,
+      "marca": "barrachina_policia"
+     },
+     "sig": "sirenas",
+     "accion": {
+      "tipo": "hablar",
+      "seg": 2
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Mirar cómo se va",
+     "peor": true,
+     "resumen": "Dejaste escapar a Barrachina",
+     "efectos": {
+      "confianza": -10,
+      "marca": "m9_ruido"
+     },
+     "sig": "sirenas",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "barrachina",
+      "seg": 1
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "barrachina",
+     "rel": [
+      1.2,
+      4
+     ],
+     "anim": "quieto"
+    }
+   ],
+   "durante": {
+    "quien": "barrachina",
+    "huye": true
+   }
+  },
+  "persigue": {
+   "tipo": "ir",
+   "objetivo": "Persigue a Barrachina hasta el muelle",
+   "punto": [
+    150,
+    262
+   ],
+   "radio": 12,
+   "sig": "muelle"
+  },
+  "muelle": {
+   "tipo": "combate",
+   "objetivo": "Barrachina te espera en el muelle con dos hombres",
+   "rivales": [
+    [
+     140,
+     280
+    ],
+    [
+     160,
+     285
+    ],
+    [
+     150,
+     295
+    ]
+   ],
+   "vida": 100,
+   "control": true,
+   "sig": "herido"
+  },
+  "herido": {
+   "tipo": "mensaje",
+   "quien": "Barrachina",
+   "texto": "Se tira al agua herido y desaparece en la oscuridad.",
+   "efectos": {
+    "marca": "barrachina_herido",
+    "confianza": 5
+   },
+   "sig": "sirenas"
+  },
+  "sirenas": {
+   "tipo": "si",
+   "cond": {
+    "marca": "m9_libre"
+   },
+   "sig": "pocas",
+   "sino": "muchas"
+  },
+  "pocas": {
+   "tipo": "poner",
+   "estrellas": 2,
+   "sig": "perder"
+  },
+  "muchas": {
+   "tipo": "poner",
+   "estrellas": 4,
+   "sig": "perder"
+  },
+  "perder": {
+   "tipo": "perder",
+   "objetivo": "Media ciudad ha oído los tiros: despista a la policía",
+   "control": true,
+   "sig": "cura"
+  },
+  "cura": {
+   "tipo": "mantener",
+   "objetivo": "Cúrate y recarga en el coche",
+   "punto": [
+    26,
+    218
+   ],
+   "radio": 4,
+   "seg": 10,
+   "accion": "Vendándote…",
+   "sig": "fuera"
+  },
+  "fuera": {
+   "tipo": "poner",
+   "companeros": 0,
+   "sig": "despacho"
+  },
+  "despacho": {
+   "tipo": "ir",
+   "objetivo": "Vuelve con Salvatierra",
+   "punto": [
+    26,
+    218
+   ],
+   "radio": 8,
+   "sinPolicia": true,
+   "sig": "reunion"
+  },
+  "reunion": {
+   "tipo": "dialogo",
+   "lineas": [
+    [
+     "{jefe}",
+     "Esta noche he visto quién está conmigo y quién no."
+    ],
+    [
+     "Tú",
+     "¿Y Barrachina?"
+    ],
+    [
+     "{jefe}",
+     "Herido, escondido o preso. Da igual: mañana se acaba todo."
+    ],
+    [
+     "{jefe}",
+     "Descansa. Te voy a necesitar entero."
+    ]
+   ],
+   "sig": "como"
+  },
+  "como": {
+   "tipo": "si",
+   "cond": {
+    "sinMarca": "m9_ruido"
+   },
+   "sig": "limpio",
+   "sino": "problemas"
+  },
+  "limpio": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 3200,
+   "efectos": {
+    "confianza": 8
+   },
+   "reaccion": "Seguimos en pie. Y Barrachina sabe ya que no puede con nosotros."
+  },
+  "problemas": {
+   "tipo": "fin",
+   "resultado": "problemas",
+   "pago": 2000,
+   "efectos": {
+    "confianza": -3
+   },
+   "reaccion": "Hemos aguantado, pero la ciudad entera habla de la guerra."
+  }
+ }
+}

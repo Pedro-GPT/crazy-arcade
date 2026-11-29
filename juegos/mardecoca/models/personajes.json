@@ -1,0 +1,7 @@
+[
+ {"id": "pedro", "nombre": "Pedro", "archivo": "protagonista.glb", "descripcion": "El de siempre. Camiseta de tirantes y pantalón naranja.",
+  "carnet": {"nombre": "PEDRO", "apellidos": "MORENO SALAS"}, "boca": {"f": 0.14, "y": 0.045}},
+ {"id": "militar", "nombre": "El Militar", "archivo": "https://threejs.org/examples/models/gltf/Soldier.glb", "especial": true, "descripcion": "Personaje especial con armadura.",
+  "desbloqueo": {"mision": 5, "texto": "Completa la misión 5 de la historia («El cargamento»)"},
+  "carnet": {"nombre": "SIN NOMBRE", "apellidos": "EL MILITAR"}, "ropaPreso": true}
+]

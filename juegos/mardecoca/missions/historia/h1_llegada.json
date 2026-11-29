@@ -1,0 +1,161 @@
+{
+ "id": "h1_llegada",
+ "titulo": "Día 1 · La llegada",
+ "libre": true,
+ "carcel": true,
+ "historia": true,
+ "inicio": "celda",
+ "pasos": {
+  "celda": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "Funcionario",
+     "Celda cuatro. Tu compañero se llama Ramiro, pero aquí le llaman el Flaco."
+    ],
+    [
+     "El Flaco",
+     "Bienvenido a Cala Negra. Primera regla: aquí nadie está solo mucho tiempo."
+    ],
+    [
+     "El Flaco",
+     "Sal al patio y mira bien. Te van a venir a buscar."
+    ]
+   ],
+   "sig": "patio"
+  },
+  "patio": {
+   "tipo": "ir",
+   "objetivo": "Sal al patio",
+   "punto": [
+    2100,
+    0
+   ],
+   "radio": 5,
+   "aPie": true,
+   "sig": "cuervo"
+  },
+  "cuervo": {
+   "tipo": "ir",
+   "objetivo": "Unos presos te hacen señas desde la esquina del comedor",
+   "punto": [
+    2116,
+    -6
+   ],
+   "radio": 3.5,
+   "aPie": true,
+   "sig": "norte"
+  },
+  "norte": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "El Cuervo",
+     "Eres nuevo. Los del Norte cuidamos de los nuestros."
+    ],
+    [
+     "El Cuervo",
+     "Con nosotros nadie te toca. Solo pedimos lealtad. Y algún favor."
+    ]
+   ],
+   "sig": "moncho"
+  },
+  "moncho": {
+   "tipo": "ir",
+   "objetivo": "Ahora te llaman desde la esquina del taller",
+   "punto": [
+    2093,
+    18
+   ],
+   "radio": 3.5,
+   "aPie": true,
+   "sig": "hermandad"
+  },
+  "hermandad": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "Moncho",
+     "La Hermandad no pregunta dos veces. Con nosotros comes primero y duermes tranquilo."
+    ],
+    [
+     "Moncho",
+     "El Cuervo te habrá prometido lo mismo. Él miente. Yo no."
+    ]
+   ],
+   "sig": "decide"
+  },
+  "decide": {
+   "tipo": "decision",
+   "texto": "Dos bandas te quieren. ¿Qué haces?",
+   "segundos": 15,
+   "opciones": [
+    {
+     "id": "norte",
+     "texto": "Unirte a los del Norte (el Cuervo)",
+     "resumen": "Te uniste a los del Norte",
+     "efectos": {
+      "marca": "h_norte"
+     },
+     "sig": "fin",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "moncho",
+      "metros": 6
+     }
+    },
+    {
+     "id": "hermandad",
+     "texto": "Unirte a la Hermandad (Moncho)",
+     "resumen": "Te uniste a la Hermandad",
+     "efectos": {
+      "marca": "h_hermandad"
+     },
+     "sig": "fin",
+     "accion": {
+      "tipo": "mano",
+      "quien": "moncho"
+     }
+    },
+    {
+     "id": "solo",
+     "texto": "Ir por tu cuenta",
+     "resumen": "Decidiste ir solo en Cala Negra",
+     "efectos": {
+      "marca": "h_solo"
+     },
+     "sig": "fin",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "moncho"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "No contestar a ninguno",
+     "peor": true,
+     "resumen": "Despreciaste a las dos bandas",
+     "efectos": {
+      "marca": {
+       "h_solo": true,
+       "h_desprecio": true
+      }
+     },
+     "sig": "fin",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "moncho",
+      "metros": 3
+     }
+    }
+   ]
+  },
+  "fin": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 0,
+   "sinEscena": true,
+   "reaccion": ""
+  }
+ }
+}

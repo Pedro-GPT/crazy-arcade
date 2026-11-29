@@ -1,0 +1,433 @@
+{
+ "id": "m7",
+ "titulo": "Guerra en la Salina",
+ "inicio": "intro",
+ "pasos": {
+  "intro": {
+   "tipo": "dialogo",
+   "lineas": [
+    [
+     "{jefe}",
+     "Barrachina ha metido a su gente en la plaza de la Salina. Venden en nuestras esquinas."
+    ],
+    [
+     "{jefe}",
+     "Sácalos de ahí. Y luego que se vea que la plaza vuelve a ser nuestra."
+    ],
+    [
+     "Tú",
+     "Eso es una guerra."
+    ],
+    [
+     "{jefe}",
+     "La empezó él."
+    ]
+   ],
+   "sig": "plan"
+  },
+  "plan": {
+   "tipo": "decision",
+   "texto": "¿Cómo entras en la plaza?",
+   "segundos": 15,
+   "opciones": [
+    {
+     "id": "frente",
+     "texto": "De frente, con dos de los nuestros",
+     "resumen": "Entraste en la plaza de frente con refuerzos",
+     "efectos": {
+      "marca": "m7_refuerzos"
+     },
+     "sig": "prep",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "salvatierra"
+     }
+    },
+    {
+     "id": "solo",
+     "texto": "Solo y por los callejones",
+     "resumen": "Entraste solo por los callejones",
+     "efectos": {
+      "confianza": 3
+     },
+     "sig": "prep",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "salvatierra"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Esperar a ver qué pasa",
+     "peor": true,
+     "resumen": "Dejaste pasar el momento",
+     "efectos": {
+      "confianza": -5
+     },
+     "sig": "prep",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "salvatierra",
+      "metros": 3
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "salvatierra",
+     "tipo": "lider",
+     "rel": [
+      0,
+      1.7
+     ],
+     "anim": "hablar"
+    }
+   ]
+  },
+  "prep": {
+   "tipo": "poner",
+   "coche": [
+    12,
+    204.6,
+    90
+   ],
+   "color": "#2b3a2b",
+   "balas": 120,
+   "vida": 1,
+   "control": true,
+   "sig": "quien"
+  },
+  "quien": {
+   "tipo": "si",
+   "cond": {
+    "marca": "m7_refuerzos"
+   },
+   "sig": "refuerzos",
+   "sino": "chaval"
+  },
+  "refuerzos": {
+   "tipo": "poner",
+   "companeros": 2,
+   "sig": "chaval"
+  },
+  "chaval": {
+   "tipo": "si",
+   "cond": {
+    "marca": "chaval_leal"
+   },
+   "sig": "avisa",
+   "sino": "ir"
+  },
+  "avisa": {
+   "tipo": "llamada",
+   "lineas": [
+    [
+     "Chaval",
+     "Son cuatro en la plaza y dos más junto al bar. El de la gorra lleva el arma grande."
+    ]
+   ],
+   "sig": "ir"
+  },
+  "ir": {
+   "tipo": "ir",
+   "objetivo": "Ve a la plaza de la Salina",
+   "punto": [
+    -80,
+    125
+   ],
+   "radio": 12,
+   "sig": "ola1"
+  },
+  "ola1": {
+   "tipo": "combate",
+   "objetivo": "Echa a la gente de Barrachina de la plaza",
+   "rivales": [
+    [
+     -98,
+     88
+    ],
+    [
+     -64,
+     100
+    ],
+    [
+     -62,
+     74
+    ],
+    [
+     -92,
+     60
+    ]
+   ],
+   "vida": 75,
+   "control": true,
+   "sig": "mas"
+  },
+  "mas": {
+   "tipo": "mensaje",
+   "quien": "Aviso",
+   "texto": "Vienen más desde la calle del bar La Marea.",
+   "sig": "ola2"
+  },
+  "ola2": {
+   "tipo": "combate",
+   "objetivo": "Para a los que llegan por la calle del bar",
+   "rivales": [
+    [
+     -150,
+     125
+    ],
+    [
+     -131,
+     102
+    ],
+    [
+     -170,
+     95
+    ],
+    [
+     -130,
+     130
+    ]
+   ],
+   "vida": 80,
+   "control": true,
+   "sig": "rendido"
+  },
+  "rendido": {
+   "tipo": "dialogo",
+   "lugar": "calle",
+   "con": "maton2",
+   "lineas": [
+    [
+     "Hombre de Barrachina",
+     "¡Vale, vale! Me rindo. No dispares."
+    ],
+    [
+     "Tú",
+     "Habla."
+    ]
+   ],
+   "sig": "decide"
+  },
+  "decide": {
+   "tipo": "decision",
+   "texto": "Uno de los hombres de Barrachina se rinde.",
+   "segundos": 10,
+   "opciones": [
+    {
+     "id": "interrogar",
+     "texto": "Interrogarlo",
+     "resumen": "Interrogaste al hombre de Barrachina",
+     "efectos": {
+      "marca": "m7_info"
+     },
+     "sig": "info",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "rendido",
+      "reaccion": "rendirse"
+     }
+    },
+    {
+     "id": "soltar",
+     "texto": "Soltarlo con un mensaje para Barrachina",
+     "resumen": "Soltaste al hombre con un aviso para Barrachina",
+     "efectos": {
+      "confianza": 3
+     },
+     "sig": "sirenas",
+     "accion": {
+      "tipo": "dejarIr",
+      "quien": "rendido"
+     }
+    },
+    {
+     "id": "policia",
+     "texto": "Dejarlo atado para la policía",
+     "resumen": "Dejaste al hombre de Barrachina a la policía",
+     "efectos": {
+      "marca": "m7_policia"
+     },
+     "sig": "sirenas",
+     "accion": {
+      "tipo": "reducir",
+      "por": "jugador",
+      "quien": "rendido"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Darte la vuelta",
+     "peor": true,
+     "resumen": "Le diste la espalda y se escapó",
+     "efectos": {
+      "confianza": -5
+     },
+     "sig": "sirenas",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "rendido",
+      "metros": 4
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "rendido",
+     "rel": [
+      0.5,
+      2.6
+     ],
+     "anim": "rendirse"
+    }
+   ]
+  },
+  "info": {
+   "tipo": "mensaje",
+   "quien": "Hombre de Barrachina",
+   "texto": "Barrachina guarda su mercancía en un coche, en el polígono. Junto a la chatarrería.",
+   "sig": "sirenas"
+  },
+  "sirenas": {
+   "tipo": "poner",
+   "estrellas": 3,
+   "sig": "perder"
+  },
+  "perder": {
+   "tipo": "perder",
+   "objetivo": "Los tiros han traído a la policía: despístala",
+   "control": true,
+   "sig": "tieneInfo"
+  },
+  "tieneInfo": {
+   "tipo": "si",
+   "cond": {
+    "marca": "m7_info"
+   },
+   "sig": "poligono",
+   "sino": "vuelve"
+  },
+  "poligono": {
+   "tipo": "ir",
+   "objetivo": "Busca el coche de Barrachina en el polígono",
+   "punto": [
+    175,
+    -40
+   ],
+   "radio": 10,
+   "sig": "sabotaje"
+  },
+  "sabotaje": {
+   "tipo": "mantener",
+   "objetivo": "Vacía el maletero del coche de Barrachina",
+   "punto": [
+    175,
+    -40
+   ],
+   "radio": 3,
+   "seg": 8,
+   "accion": "Vaciando…",
+   "efectos": {
+    "dinero": 600
+   },
+   "sig": "vuelve",
+   "anim": "registrar"
+  },
+  "vuelve": {
+   "tipo": "ir",
+   "objetivo": "Vuelve a la plaza: hay que abrirla otra vez",
+   "punto": [
+    -80,
+    108
+   ],
+   "radio": 10,
+   "sig": "abre"
+  },
+  "abre": {
+   "tipo": "vender",
+   "objetivo": "Vende en la plaza para que se sepa quién manda",
+   "n": 5,
+   "precio": 70,
+   "sitios": [
+    [
+     -98,
+     88
+    ],
+    [
+     -64,
+     108
+    ],
+    [
+     -62,
+     74
+    ],
+    [
+     -92,
+     56
+    ],
+    [
+     -72,
+     54
+    ],
+    [
+     -100,
+     72
+    ]
+   ],
+   "control": true,
+   "sig": "fuera",
+   "fallo": "pillado"
+  },
+  "pillado": {
+   "tipo": "perder",
+   "objetivo": "Te han visto: despista a la policía",
+   "efectos": {
+    "marca": "m7_ruido"
+   },
+   "sig": "fuera"
+  },
+  "fuera": {
+   "tipo": "poner",
+   "companeros": 0,
+   "sig": "despacho"
+  },
+  "despacho": {
+   "tipo": "ir",
+   "objetivo": "Vuelve con Salvatierra",
+   "punto": [
+    26,
+    218
+   ],
+   "radio": 8,
+   "sinPolicia": true,
+   "sig": "como"
+  },
+  "como": {
+   "tipo": "si",
+   "cond": {
+    "sinMarca": "m7_ruido"
+   },
+   "sig": "limpio",
+   "sino": "problemas"
+  },
+  "limpio": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 2200,
+   "efectos": {
+    "confianza": 8
+   },
+   "reaccion": "La plaza es nuestra otra vez. Barrachina ya sabe con quién se juega."
+  },
+  "problemas": {
+   "tipo": "fin",
+   "resultado": "problemas",
+   "pago": 1400,
+   "efectos": {
+    "confianza": -3
+   },
+   "reaccion": "Has ganado la plaza, pero la has dejado llena de policía."
+  }
+ }
+}

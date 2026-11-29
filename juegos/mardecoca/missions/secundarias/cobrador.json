@@ -1,0 +1,282 @@
+{
+ "id": "s_cobrador",
+ "titulo": "El cobrador",
+ "libre": true,
+ "secundaria": true,
+ "punto": [
+  -160,
+  121
+ ],
+ "inicio": "intro",
+ "pasos": {
+  "intro": {
+   "tipo": "dialogo",
+   "lugar": "calle",
+   "con": "civil5",
+   "lineas": [
+    [
+     "Dueño del bar",
+     "Tres de la plaza me deben las copas de un mes."
+    ],
+    [
+     "Dueño del bar",
+     "Cóbrales y la mitad es tuya. Sin sangre, que luego no vuelven."
+    ]
+   ],
+   "sig": "uno"
+  },
+  "uno": {
+   "tipo": "ir",
+   "objetivo": "Busca al primer moroso en la plaza",
+   "punto": [
+    -98,
+    88
+   ],
+   "radio": 4,
+   "aPie": true,
+   "sig": "d1"
+  },
+  "d1": {
+   "tipo": "decision",
+   "texto": "El primero dice que cobra el viernes.",
+   "segundos": 10,
+   "opciones": [
+    {
+     "id": "esperar",
+     "texto": "Darle hasta el viernes",
+     "resumen": "Diste un plazo al primer moroso",
+     "sig": "dos",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "moroso1"
+     }
+    },
+    {
+     "id": "apretar",
+     "texto": "Apretarle un poco",
+     "resumen": "Apretaste al primer moroso",
+     "efectos": {
+      "dinero": 120
+     },
+     "sig": "dos",
+     "accion": {
+      "tipo": "empujar",
+      "quien": "moroso1"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Dejarlo estar",
+     "peor": true,
+     "resumen": "Te fuiste sin cobrar al primero",
+     "sig": "dos",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "moroso1",
+      "metros": 4
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "moroso1",
+     "rel": [
+      0,
+      2.2
+     ],
+     "anim": "hablar"
+    }
+   ]
+  },
+  "dos": {
+   "tipo": "ir",
+   "objetivo": "El segundo está junto a los soportales",
+   "punto": [
+    -62,
+    74
+   ],
+   "radio": 4,
+   "aPie": true,
+   "sig": "d2"
+  },
+  "d2": {
+   "tipo": "decision",
+   "texto": "El segundo se pone chulo delante de todos.",
+   "segundos": 10,
+   "opciones": [
+    {
+     "id": "hablar",
+     "texto": "Hablarle claro, sin levantar la voz",
+     "resumen": "Cobraste al segundo con calma",
+     "efectos": {
+      "dinero": 150
+     },
+     "sig": "tres",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "moroso2"
+     }
+    },
+    {
+     "id": "pegar",
+     "texto": "Un empujón y a cobrar",
+     "resumen": "Cobraste al segundo a empujones",
+     "efectos": {
+      "dinero": 150,
+      "marca": "s_cobrador_ruido"
+     },
+     "sig": "tres",
+     "accion": {
+      "tipo": "empujar",
+      "quien": "moroso2"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Echarte atrás",
+     "peor": true,
+     "resumen": "Te achantaste ante el segundo moroso",
+     "sig": "tres",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "moroso2",
+      "metros": 4
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "moroso2",
+     "rel": [
+      0,
+      2.2
+     ],
+     "anim": "hablar"
+    }
+   ],
+   "durante": {
+    "quien": "moroso2",
+    "acerca": true
+   }
+  },
+  "tres": {
+   "tipo": "ir",
+   "objetivo": "El tercero se esconde en la esquina de la calle",
+   "punto": [
+    -100,
+    72
+   ],
+   "radio": 4,
+   "aPie": true,
+   "sig": "d3"
+  },
+  "d3": {
+   "tipo": "decision",
+   "texto": "El tercero no tiene ni para comer.",
+   "segundos": 10,
+   "opciones": [
+    {
+     "id": "perdonar",
+     "texto": "Perdonarle la deuda",
+     "resumen": "Perdonaste al tercer moroso",
+     "sig": "ruido",
+     "accion": {
+      "tipo": "mano",
+      "quien": "moroso3"
+     }
+    },
+    {
+     "id": "cobrar",
+     "texto": "Cobrarle igual",
+     "resumen": "Cobraste al tercero aunque no tenía",
+     "efectos": {
+      "dinero": 60
+     },
+     "sig": "ruido",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "moroso3",
+      "reaccion": "rendirse"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "No decidir",
+     "peor": true,
+     "resumen": "Dejaste al tercero sin respuesta",
+     "sig": "ruido",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "moroso3",
+      "metros": 4
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "moroso3",
+     "rel": [
+      0,
+      2.2
+     ],
+     "anim": "quieto"
+    }
+   ]
+  },
+  "ruido": {
+   "tipo": "si",
+   "cond": {
+    "marca": "s_cobrador_ruido"
+   },
+   "sig": "sirena",
+   "sino": "volver"
+  },
+  "sirena": {
+   "tipo": "poner",
+   "estrellas": 1,
+   "sig": "perder"
+  },
+  "perder": {
+   "tipo": "perder",
+   "objetivo": "Alguien ha llamado a la policía: despístala",
+   "sig": "volver"
+  },
+  "volver": {
+   "tipo": "ir",
+   "objetivo": "Vuelve al bar La Marea",
+   "punto": [
+    -160,
+    121
+   ],
+   "radio": 8,
+   "aPie": true,
+   "sinPolicia": true,
+   "sig": "como"
+  },
+  "como": {
+   "tipo": "si",
+   "cond": {
+    "sinMarca": "s_cobrador_ruido"
+   },
+   "sig": "limpio",
+   "sino": "problemas"
+  },
+  "limpio": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 0,
+   "sinEscena": true,
+   "efectos": {
+    "dinero": 100
+   },
+   "reaccion": ""
+  },
+  "problemas": {
+   "tipo": "fin",
+   "resultado": "problemas",
+   "pago": 0,
+   "sinEscena": true,
+   "reaccion": ""
+  }
+ }
+}

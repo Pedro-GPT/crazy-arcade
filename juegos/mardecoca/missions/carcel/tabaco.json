@@ -1,0 +1,11 @@
+{
+ "id": "c_tabaco", "titulo": "Tabaco en el patio", "libre": true, "carcel": true, "punto": [2104, -4], "inicio": "intro",
+ "pasos": {
+  "intro": {"tipo": "mensaje", "quien": "El Gitano", "texto": "Aquí el tabaco es dinero. Mueve cuatro cajetillas por el patio sin que te vean los guardias y te ayudo con el juez.", "dur": 9, "sig": "venta"},
+  "venta": {"tipo": "vender", "objetivo": "Vende tabaco a los presos", "n": 4, "precio": 25, "sitios": [[2090, -5], [2108, -8], [2104, 4], [2088, 18], [2110, 14], [2096, 20]], "control": true, "sig": "bien", "fallo": "pillado"},
+  "bien": {"tipo": "mensaje", "quien": "El Gitano", "texto": "Buen trabajo. Hablaré con quien tengo que hablar: sales antes.", "efectos": {"condena": -45}, "sig": "limpio"},
+  "pillado": {"tipo": "mensaje", "quien": "Guardia", "texto": "¡Eh, tú! Contrabando en el patio: te cae más tiempo.", "efectos": {"condena": 30}, "sig": "problemas"},
+  "limpio": {"tipo": "fin", "resultado": "limpio", "pago": 0, "sinEscena": true, "reaccion": ""},
+  "problemas": {"tipo": "fin", "resultado": "problemas", "pago": 0, "sinEscena": true, "reaccion": ""}
+ }
+}

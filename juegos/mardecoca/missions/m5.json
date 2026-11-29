@@ -1,0 +1,476 @@
+{
+ "id": "m5",
+ "titulo": "El cargamento",
+ "inicio": "intro",
+ "pasos": {
+  "intro": {
+   "tipo": "dialogo",
+   "lineas": [
+    [
+     "{jefe}",
+     "Esta noche entra un cargamento por el muelle. Veinte maletas."
+    ],
+    [
+     "{jefe}",
+     "Las cargas tú y las llevas a la nave del polígono. Sin parar en ningún sitio."
+    ],
+    [
+     "Tú",
+     "¿Y si hay controles?"
+    ],
+    [
+     "{jefe}",
+     "Para eso te pago a ti y no a un repartidor."
+    ]
+   ],
+   "sig": "plan"
+  },
+  "plan": {
+   "tipo": "decision",
+   "texto": "¿Por dónde llevas el cargamento?",
+   "segundos": 15,
+   "opciones": [
+    {
+     "id": "centro",
+     "texto": "Por el centro: corto, pero con patrullas",
+     "resumen": "Llevaste el cargamento por el centro",
+     "efectos": {
+      "marca": "m5_centro"
+     },
+     "sig": "prep",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "salvatierra"
+     }
+    },
+    {
+     "id": "costa",
+     "texto": "Por la costa y el polígono: largo y tranquilo",
+     "resumen": "Diste la vuelta larga por la costa",
+     "efectos": {
+      "marca": "m5_costa"
+     },
+     "sig": "prep",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "salvatierra"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Que lo decida el chófer de Salvatierra",
+     "peor": true,
+     "resumen": "No quisiste planear la ruta",
+     "efectos": {
+      "confianza": -3,
+      "marca": "m5_centro"
+     },
+     "sig": "prep",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "salvatierra",
+      "metros": 3
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "salvatierra",
+     "tipo": "lider",
+     "rel": [
+      0,
+      1.7
+     ],
+     "anim": "hablar"
+    }
+   ]
+  },
+  "prep": {
+   "tipo": "poner",
+   "coche": [
+    12,
+    204.6,
+    90
+   ],
+   "color": "#3a4148",
+   "balas": 60,
+   "control": true,
+   "sig": "muelle"
+  },
+  "muelle": {
+   "tipo": "ir",
+   "objetivo": "Ve al muelle",
+   "punto": [
+    150,
+    262
+   ],
+   "radio": 12,
+   "sig": "espera"
+  },
+  "espera": {
+   "tipo": "esperar",
+   "objetivo": "Espera a que atraque la lancha",
+   "seg": 15,
+   "sig": "carga"
+  },
+  "carga": {
+   "tipo": "mantener",
+   "objetivo": "Carga las maletas",
+   "punto": [
+    150,
+    272
+   ],
+   "radio": 3,
+   "seg": 10,
+   "accion": "Cargando maletas…",
+   "control": true,
+   "sig": "aviso",
+   "anim": "cargar"
+  },
+  "aviso": {
+   "tipo": "mensaje",
+   "quien": "Marinero",
+   "texto": "¡Cuidado! Unos rateros del puerto vienen a por las maletas.",
+   "sig": "rateros"
+  },
+  "rateros": {
+   "tipo": "combate",
+   "objetivo": "Que nadie toque las maletas",
+   "rivales": [
+    [
+     130,
+     250
+    ],
+    [
+     170,
+     248
+    ]
+   ],
+   "vida": 60,
+   "control": true,
+   "sig": "recoge"
+  },
+  "recoge": {
+   "tipo": "mantener",
+   "objetivo": "Recoge las maletas que han tirado",
+   "punto": [
+    150,
+    266
+   ],
+   "radio": 3,
+   "seg": 6,
+   "accion": "Recogiendo…",
+   "sig": "ruta",
+   "anim": "cargar"
+  },
+  "ruta": {
+   "tipo": "si",
+   "cond": {
+    "marca": "m5_centro"
+   },
+   "sig": "centro1",
+   "sino": "costa1"
+  },
+  "centro1": {
+   "tipo": "ir",
+   "objetivo": "Cruza el centro hacia el polígono",
+   "punto": [
+    40,
+    80
+   ],
+   "radio": 14,
+   "sig": "alto"
+  },
+  "alto": {
+   "tipo": "decision",
+   "texto": "Una patrulla te hace señas para que pares.",
+   "segundos": 8,
+   "opciones": [
+    {
+     "id": "parar",
+     "texto": "Parar y ofrecer 300 €",
+     "resumen": "Sobornaste a una patrulla con el cargamento detrás",
+     "sig": "soborno",
+     "accion": {
+      "tipo": "frenar"
+     }
+    },
+    {
+     "id": "acelerar",
+     "texto": "Acelerar",
+     "resumen": "Te saltaste el alto de la patrulla",
+     "efectos": {
+      "marca": "m5_ruido"
+     },
+     "sig": "persecucion",
+     "accion": {
+      "tipo": "acelerar"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Frenar y quedarte quieto",
+     "peor": true,
+     "resumen": "Te quedaste bloqueado ante la patrulla",
+     "efectos": {
+      "marca": "m5_ruido",
+      "confianza": -5
+     },
+     "sig": "persecucion",
+     "accion": {
+      "tipo": "frenar"
+     }
+    }
+   ]
+  },
+  "soborno": {
+   "tipo": "si",
+   "cond": {
+    "dineroMin": 300
+   },
+   "sig": "pagado",
+   "sino": "sinDinero"
+  },
+  "pagado": {
+   "tipo": "mensaje",
+   "quien": "Agente",
+   "texto": "Circula. Y que no te vuelva a ver por aquí.",
+   "efectos": {
+    "dinero": -300
+   },
+   "sig": "centro2"
+  },
+  "sinDinero": {
+   "tipo": "mensaje",
+   "quien": "Agente",
+   "texto": "¿Con qué dinero? Baja del coche.",
+   "efectos": {
+    "marca": "m5_ruido"
+   },
+   "sig": "persecucion"
+  },
+  "persecucion": {
+   "tipo": "poner",
+   "estrellas": 2,
+   "sig": "perder"
+  },
+  "perder": {
+   "tipo": "perder",
+   "objetivo": "Despista a la policía sin perder el cargamento",
+   "control": true,
+   "sig": "centro2"
+  },
+  "centro2": {
+   "tipo": "ir",
+   "objetivo": "Sigue hacia el polígono",
+   "punto": [
+    130,
+    -10
+   ],
+   "radio": 14,
+   "sig": "nave"
+  },
+  "costa1": {
+   "tipo": "ir",
+   "objetivo": "Sigue la costa hacia el este",
+   "punto": [
+    250,
+    200
+   ],
+   "radio": 16,
+   "sig": "costa2"
+  },
+  "costa2": {
+   "tipo": "ir",
+   "objetivo": "Baja por el polígono",
+   "punto": [
+    253,
+    52
+   ],
+   "radio": 16,
+   "sig": "costa3"
+  },
+  "costa3": {
+   "tipo": "ir",
+   "objetivo": "Atraviesa el polígono",
+   "punto": [
+    250,
+    -40
+   ],
+   "radio": 16,
+   "sig": "nave"
+  },
+  "nave": {
+   "tipo": "ir",
+   "objetivo": "Llega a la nave del polígono",
+   "punto": [
+    200,
+    -80
+   ],
+   "radio": 12,
+   "sinPolicia": true,
+   "sig": "descarga"
+  },
+  "descarga": {
+   "tipo": "mantener",
+   "objetivo": "Descarga las maletas",
+   "punto": [
+    200,
+    -74
+   ],
+   "radio": 3,
+   "seg": 10,
+   "accion": "Descargando…",
+   "control": true,
+   "sig": "cuenta",
+   "anim": "cargar"
+  },
+  "cuenta": {
+   "tipo": "dialogo",
+   "lugar": "calle",
+   "con": "civil5",
+   "lineas": [
+    [
+     "Mozo",
+     "Diecinueve. Aquí falta una maleta."
+    ],
+    [
+     "Tú",
+     "Salieron veinte del muelle."
+    ]
+   ],
+   "sig": "falta"
+  },
+  "falta": {
+   "tipo": "decision",
+   "texto": "Falta una maleta.",
+   "segundos": 10,
+   "opciones": [
+    {
+     "id": "contar",
+     "texto": "Contarlas tú otra vez",
+     "resumen": "Recontaste las maletas tú mismo",
+     "sig": "recuento"
+    },
+    {
+     "id": "acusar",
+     "texto": "Acusar al mozo",
+     "resumen": "Acusaste al mozo de la nave",
+     "efectos": {
+      "confianza": 2,
+      "marca": "m5_mozo"
+     },
+     "sig": "volver",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "mozo",
+      "reaccion": "rendirse"
+     }
+    },
+    {
+     "id": "pagar",
+     "texto": "Pagarla de tu bolsillo (500 €)",
+     "resumen": "Pagaste de tu bolsillo la maleta que faltaba",
+     "efectos": {
+      "dinero": -500,
+      "confianza": 5
+     },
+     "sig": "volver",
+     "accion": {
+      "tipo": "mano",
+      "quien": "mozo"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Encogerte de hombros",
+     "peor": true,
+     "resumen": "Te dio igual que faltara una maleta",
+     "efectos": {
+      "confianza": -5,
+      "marca": "m5_ruido"
+     },
+     "sig": "volver",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "mozo",
+      "metros": 4
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "mozo",
+     "rel": [
+      0.5,
+      2.8
+     ],
+     "anim": "hablar"
+    }
+   ],
+   "durante": {
+    "quien": "mozo",
+    "acerca": true
+   }
+  },
+  "recuento": {
+   "tipo": "mantener",
+   "objetivo": "Recuenta las maletas",
+   "punto": [
+    200,
+    -74
+   ],
+   "radio": 3,
+   "seg": 6,
+   "accion": "Contando…",
+   "sig": "bien",
+   "anim": "registrar"
+  },
+  "bien": {
+   "tipo": "mensaje",
+   "quien": "Mozo",
+   "texto": "Veinte. Había una debajo de la lona. Perdona.",
+   "efectos": {
+    "confianza": 3
+   },
+   "sig": "volver"
+  },
+  "volver": {
+   "tipo": "ir",
+   "objetivo": "Vuelve al despacho de Salvatierra",
+   "punto": [
+    26,
+    218
+   ],
+   "radio": 8,
+   "sinPolicia": true,
+   "sig": "como"
+  },
+  "como": {
+   "tipo": "si",
+   "cond": {
+    "sinMarca": "m5_ruido"
+   },
+   "sig": "limpio",
+   "sino": "problemas"
+  },
+  "limpio": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 1500,
+   "efectos": {
+    "confianza": 8
+   },
+   "reaccion": "Veinte maletas y ni una sirena. Así se trabaja."
+  },
+  "problemas": {
+   "tipo": "fin",
+   "resultado": "problemas",
+   "pago": 1000,
+   "efectos": {
+    "confianza": -5
+   },
+   "reaccion": "Ha llegado, pero con media ciudad mirando. No me gusta."
+  }
+ }
+}

@@ -1,0 +1,125 @@
+{
+ "id": "c_chivato",
+ "titulo": "El chivato de la galería",
+ "libre": true,
+ "carcel": true,
+ "punto": [
+  2111,
+  8
+ ],
+ "inicio": "intro",
+ "pasos": {
+  "intro": {
+   "tipo": "mensaje",
+   "quien": "Cocinero",
+   "texto": "Alguien le cuenta a los guardias quién mueve tabaco. Busca en las cocinas: guarda sus notas ahí.",
+   "dur": 9,
+   "sig": "entra"
+  },
+  "entra": {
+   "tipo": "ir",
+   "objetivo": "Entra en el comedor",
+   "punto": [
+    2120,
+    10
+   ],
+   "radio": 3,
+   "aPie": true,
+   "sig": "busca"
+  },
+  "busca": {
+   "tipo": "mantener",
+   "objetivo": "Busca en las cocinas",
+   "punto": [
+    2125,
+    15
+   ],
+   "radio": 2,
+   "seg": 8,
+   "accion": "Rebuscando…",
+   "sig": "pista",
+   "anim": "registrar"
+  },
+  "pista": {
+   "tipo": "mensaje",
+   "quien": "Notas",
+   "texto": "Nombres, horas y cajetillas. Las notas son del preso de la celda 6.",
+   "sig": "celda"
+  },
+  "celda": {
+   "tipo": "ir",
+   "objetivo": "Ve a la celda 6",
+   "punto": [
+    2109,
+    -14
+   ],
+   "radio": 3,
+   "aPie": true,
+   "sig": "decide"
+  },
+  "decide": {
+   "tipo": "decision",
+   "texto": "Tienes las notas del chivato.",
+   "segundos": 10,
+   "opciones": [
+    {
+     "id": "presos",
+     "texto": "Enseñárselas a los presos",
+     "resumen": "Destapaste al chivato delante del patio",
+     "efectos": {
+      "marca": "c_respeto",
+      "condena": -15
+     },
+     "sig": "acaba",
+     "accion": {
+      "tipo": "hablar",
+      "seg": 2
+     }
+    },
+    {
+     "id": "guardias",
+     "texto": "Dárselas a los guardias a cambio de tiempo",
+     "resumen": "Negociaste con los guardias usando las notas",
+     "efectos": {
+      "condena": -60,
+      "marca": "c_chivato"
+     },
+     "sig": "acaba",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "chivato",
+      "metros": 5
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Romperlas y callar",
+     "peor": true,
+     "resumen": "Rompiste las notas y no dijiste nada",
+     "sig": "acaba",
+     "accion": {
+      "tipo": "hablar",
+      "seg": 1.2
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "chivato",
+     "rel": [
+      0.4,
+      2.6
+     ],
+     "anim": "quieto"
+    }
+   ]
+  },
+  "acaba": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 0,
+   "sinEscena": true,
+   "reaccion": ""
+  }
+ }
+}

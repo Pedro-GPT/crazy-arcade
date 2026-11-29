@@ -1,0 +1,18 @@
+{
+ "id": "h9_ogro", "titulo": "Noche 9 · El Ogro", "libre": true, "carcel": true, "historia": true, "inicio": "hay",
+ "pasos": {
+  "hay": {"tipo": "si", "cond": {"marca": "h_luchador"}, "sig": "saca", "sino": "nada"},
+  "nada": {"tipo": "charla", "lineas": [["Tú", "Esta noche el patio está en silencio. Algo grande se prepara."]], "sig": "fin"},
+  "saca": {"tipo": "charla", "lineas": [["Funcionario", "Última pelea, campeón. Esta noche viene gente importante a apostar."]], "sig": "ir"},
+  "ir": {"tipo": "ir", "objetivo": "Ve al ring del patio", "punto": [2097.5, 16.5], "radio": 2.5, "aPie": true, "sig": "presenta"},
+  "presenta": {"tipo": "charla", "lineas": [["El Alcaide", "¡El Ogro! Nunca ha perdido. Nunca."], ["El Alcaide", "Si le ganas, te saco de aquí por la puerta de atrás. Palabra de Alcaide."]], "sig": "ring"},
+  "ring": {"tipo": "pelea", "objetivo": "Combate final contra el Ogro", "luchador": "ogro", "rivales": [[2103.7, 19]], "jugadorEn": [2100.3, 19], "publico": true, "sig": "gana", "fallo": "pierde"},
+  "gana": {"tipo": "charla", "lineas": [["El Alcaide", "¡Increíble! ¡Has tumbado al Ogro!"], ["El Alcaide", "Un trato es un trato. Mañana sales… y desde ese día peleas para mí."]], "efectos": {"marca": "h_ring3"}, "sig": "decide"},
+  "decide": {"tipo": "decision", "texto": "El Alcaide te ofrece salir a cambio de pelear para él fuera.", "segundos": 12, "opciones": [
+    {"id": "aceptar", "texto": "Aceptar: salir y pelear para él", "resumen": "Saliste de Cala Negra como luchador del Alcaide", "efectos": {"marca": "h_campeon_sale"}, "accion": {"tipo": "mano", "quien": "alcaide"}, "sig": "fin"},
+    {"id": "rechazar", "texto": "Rechazarlo: saldrás a tu manera", "resumen": "Rechazaste el trato del Alcaide", "accion": {"tipo": "espalda", "quien": "alcaide", "metros": 4}, "sig": "fin"},
+    {"id": "nada", "texto": "Escupirle a los pies", "peor": true, "resumen": "Le escupiste al Alcaide", "accion": {"tipo": "hablar", "quien": "alcaide", "seg": 1}, "sig": "fin"}]},
+  "pierde": {"tipo": "charla", "lineas": [["El Alcaide", "Nadie puede con el Ogro. Ni siquiera tú."]], "sig": "fin"},
+  "fin": {"tipo": "fin", "resultado": "limpio", "pago": 0, "sinEscena": true, "reaccion": ""}
+ }
+}

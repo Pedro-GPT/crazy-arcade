@@ -1,0 +1,115 @@
+{
+ "id": "h6_camion",
+ "titulo": "Día 6 · El camión",
+ "libre": true,
+ "carcel": true,
+ "historia": true,
+ "inicio": "hay",
+ "pasos": {
+  "hay": {
+   "tipo": "si",
+   "cond": {
+    "marca": "h_camion"
+   },
+   "sig": "decide",
+   "sino": "nada"
+  },
+  "nada": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "Tú",
+     "Otro día más en Cala Negra."
+    ]
+   ],
+   "sig": "fin"
+  },
+  "decide": {
+   "tipo": "decision",
+   "texto": "El camión de la lavandería sale esta mañana.",
+   "segundos": 12,
+   "opciones": [
+    {
+     "id": "subir",
+     "texto": "Esconderte en el camión",
+     "resumen": "Te escondiste en el camión de la lavandería",
+     "sig": "ir"
+    },
+    {
+     "id": "quedarse",
+     "texto": "Seguir con el túnel",
+     "resumen": "Preferiste tu túnel al camión de la banda",
+     "sig": "fin",
+     "accion": {
+      "tipo": "espalda",
+      "metros": 3
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Dudar demasiado",
+     "peor": true,
+     "resumen": "Dudaste y el camión se fue sin ti",
+     "sig": "fin",
+     "accion": {
+      "tipo": "hablar",
+      "seg": 1
+     }
+    }
+   ]
+  },
+  "ir": {
+   "tipo": "ir",
+   "objetivo": "Entra en la lavandería (fondo del comedor)",
+   "punto": [
+    2122,
+    2
+   ],
+   "radio": 2.5,
+   "aPie": true,
+   "seg": 40,
+   "fallo": "tarde",
+   "sig": "esconde"
+  },
+  "esconde": {
+   "tipo": "mantener",
+   "objetivo": "Métete entre las sábanas del carro",
+   "punto": [
+    2122,
+    2
+   ],
+   "radio": 2,
+   "seg": 10,
+   "accion": "Escondiéndote…",
+   "sig": "fuga",
+   "anim": "registrar"
+  },
+  "fuga": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 0,
+   "sinEscena": true,
+   "efectos": {
+    "marca": "h_fuga_camion"
+   },
+   "reaccion": ""
+  },
+  "tarde": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "Tú",
+     "El camión se ha ido sin mí."
+    ]
+   ],
+   "sig": "fin"
+  },
+  "fin": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 0,
+   "sinEscena": true,
+   "reaccion": ""
+  }
+ }
+}

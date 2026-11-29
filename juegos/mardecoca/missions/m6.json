@@ -1,0 +1,390 @@
+{
+ "id": "m6",
+ "titulo": "El chivato",
+ "inicio": "intro",
+ "pasos": {
+  "intro": {
+   "tipo": "dialogo",
+   "lineas": [
+    [
+     "{jefe}",
+     "La policía sabía lo del cargamento antes que tú. Alguien de dentro habla."
+    ],
+    [
+     "{jefe}",
+     "Tengo tres nombres: el dueño de La Marea, Nico y un camello de la plaza."
+    ],
+    [
+     "Tú",
+     "¿Y qué quieres que haga?"
+    ],
+    [
+     "{jefe}",
+     "Que me traigas al que sea. Vivo, de momento."
+    ]
+   ],
+   "sig": "prep"
+  },
+  "prep": {
+   "tipo": "poner",
+   "coche": [
+    12,
+    204.6,
+    90
+   ],
+   "color": "#5b3a2e",
+   "balas": 72,
+   "control": true,
+   "sig": "bar"
+  },
+  "bar": {
+   "tipo": "ir",
+   "objetivo": "Empieza por el bar La Marea",
+   "punto": [
+    -160,
+    121
+   ],
+   "radio": 10,
+   "aPie": true,
+   "sig": "dueno"
+  },
+  "dueno": {
+   "tipo": "dialogo",
+   "lugar": "calle",
+   "con": "civil5",
+   "lineas": [
+    [
+     "Dueño del bar",
+     "¿Yo? Yo solo sirvo copas. Pregunta a Nico: ayer estaba muy nervioso."
+    ],
+    [
+     "Tú",
+     "Me dejas mirar el almacén y te creo."
+    ]
+   ],
+   "sig": "registro"
+  },
+  "registro": {
+   "tipo": "mantener",
+   "objetivo": "Registra el almacén del bar",
+   "punto": [
+    -160,
+    114.8
+   ],
+   "radio": 2.5,
+   "seg": 8,
+   "accion": "Registrando…",
+   "control": true,
+   "sig": "pista",
+   "anim": "registrar"
+  },
+  "pista": {
+   "tipo": "mensaje",
+   "quien": "Pista",
+   "texto": "Una citación de la comisaría a nombre de Nico, para hoy.",
+   "sig": "plaza"
+  },
+  "plaza": {
+   "tipo": "ir",
+   "objetivo": "Pregunta en la plaza de la Salina",
+   "punto": [
+    -80,
+    108
+   ],
+   "radio": 10,
+   "sig": "camello"
+  },
+  "camello": {
+   "tipo": "dialogo",
+   "lugar": "calle",
+   "con": "civil4",
+   "lineas": [
+    [
+     "Camello",
+     "Nico lleva una semana entrando y saliendo de comisaría. Todo el barrio lo sabe."
+    ],
+    [
+     "Camello",
+     "Si quieres pillarlo, espéralo en la puerta."
+    ]
+   ],
+   "sig": "venta"
+  },
+  "venta": {
+   "tipo": "vender",
+   "objetivo": "Ya que estás, mueve tres paquetes en la plaza",
+   "n": 3,
+   "precio": 70,
+   "sitios": [
+    [
+     -98,
+     88
+    ],
+    [
+     -64,
+     108
+    ],
+    [
+     -62,
+     74
+    ],
+    [
+     -92,
+     56
+    ],
+    [
+     -72,
+     54
+    ],
+    [
+     -100,
+     72
+    ]
+   ],
+   "control": true,
+   "sig": "comisaria",
+   "fallo": "pillado"
+  },
+  "pillado": {
+   "tipo": "perder",
+   "objetivo": "Te han visto vender: despista a la policía",
+   "efectos": {
+    "marca": "m6_ruido"
+   },
+   "sig": "comisaria"
+  },
+  "comisaria": {
+   "tipo": "ir",
+   "objetivo": "Vigila la comisaría desde la esquina",
+   "punto": [
+    56,
+    84
+   ],
+   "radio": 8,
+   "aPie": true,
+   "sinPolicia": true,
+   "sig": "vigila"
+  },
+  "vigila": {
+   "tipo": "esperar",
+   "objetivo": "Espera a que salga Nico",
+   "seg": 15,
+   "sig": "sale"
+  },
+  "sale": {
+   "tipo": "mensaje",
+   "quien": "Pista",
+   "texto": "Nico sale de comisaría y se va hacia el puerto. Síguelo sin que te vea.",
+   "sig": "sigue1"
+  },
+  "sigue1": {
+   "tipo": "ir",
+   "objetivo": "Sigue a Nico hacia el puerto",
+   "punto": [
+    61,
+    161
+   ],
+   "radio": 12,
+   "sig": "sigue2"
+  },
+  "sigue2": {
+   "tipo": "ir",
+   "objetivo": "Nico entra en los contenedores del puerto",
+   "punto": [
+    110,
+    240
+   ],
+   "radio": 10,
+   "aPie": true,
+   "control": true,
+   "sig": "nico"
+  },
+  "nico": {
+   "tipo": "dialogo",
+   "lugar": "calle",
+   "con": "maton2",
+   "lineas": [
+    [
+     "Nico",
+     "Me pillaron con dos paquetes. O hablaba o me comía diez años."
+    ],
+    [
+     "Nico",
+     "No les he dicho nada de ti, te lo juro."
+    ],
+    [
+     "Tú",
+     "Eso lo decido yo."
+    ]
+   ],
+   "sig": "decide"
+  },
+  "decide": {
+   "tipo": "decision",
+   "texto": "Nico confiesa que habla con la policía.",
+   "segundos": 12,
+   "opciones": [
+    {
+     "id": "entregar",
+     "texto": "Llevárselo a Salvatierra",
+     "resumen": "Entregaste a Nico a Salvatierra",
+     "efectos": {
+      "confianza": 10,
+      "marca": "nico_entregado"
+     },
+     "sig": "escolta",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "nico",
+      "reaccion": "rendirse"
+     }
+    },
+    {
+     "id": "libre",
+     "texto": "Dejarle huir de la ciudad",
+     "resumen": "Dejaste escapar a Nico",
+     "efectos": {
+      "confianza": -5,
+      "marca": "nico_libre"
+     },
+     "sig": "huye",
+     "accion": {
+      "tipo": "dejarIr",
+      "quien": "nico"
+     }
+    },
+    {
+     "id": "doble",
+     "texto": "Usarlo para pasar mentiras a la policía",
+     "resumen": "Convertiste a Nico en tu topo dentro de la policía",
+     "efectos": {
+      "confianza": 5,
+      "marca": "nico_doble"
+     },
+     "sig": "doble",
+     "accion": {
+      "tipo": "mano",
+      "quien": "nico"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "No decir nada",
+     "peor": true,
+     "resumen": "Dejaste que Nico se fuera sin decidir nada",
+     "efectos": {
+      "confianza": -10,
+      "marca": "m6_ruido"
+     },
+     "sig": "escapa",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "nico",
+      "seg": 1.2
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "nico",
+     "rel": [
+      0,
+      3
+     ],
+     "anim": "rendirse"
+    }
+   ]
+  },
+  "escolta": {
+   "tipo": "poner",
+   "companeros": 1,
+   "sig": "llevar"
+  },
+  "llevar": {
+   "tipo": "ir",
+   "objetivo": "Lleva a Nico al despacho",
+   "punto": [
+    26,
+    218
+   ],
+   "radio": 8,
+   "sinPolicia": true,
+   "sig": "suelta"
+  },
+  "suelta": {
+   "tipo": "poner",
+   "companeros": 0,
+   "sig": "como"
+  },
+  "huye": {
+   "tipo": "mensaje",
+   "quien": "Nico",
+   "texto": "No lo olvidaré. Si algún día me necesitas, llama.",
+   "sig": "excusa"
+  },
+  "excusa": {
+   "tipo": "ir",
+   "objetivo": "Vuelve y di que se te escapó",
+   "punto": [
+    26,
+    218
+   ],
+   "radio": 8,
+   "sinPolicia": true,
+   "sig": "como"
+  },
+  "doble": {
+   "tipo": "mensaje",
+   "quien": "Nico",
+   "texto": "Les diré que el próximo envío llega por la carretera del norte.",
+   "sig": "excusa2"
+  },
+  "excusa2": {
+   "tipo": "ir",
+   "objetivo": "Vuelve al despacho",
+   "punto": [
+    26,
+    218
+   ],
+   "radio": 8,
+   "sinPolicia": true,
+   "sig": "como"
+  },
+  "escapa": {
+   "tipo": "poner",
+   "estrellas": 2,
+   "sig": "perder"
+  },
+  "perder": {
+   "tipo": "perder",
+   "objetivo": "Nico ha avisado a la policía: despístalos",
+   "sig": "excusa2"
+  },
+  "como": {
+   "tipo": "si",
+   "cond": {
+    "sinMarca": "m6_ruido"
+   },
+   "sig": "limpio",
+   "sino": "problemas"
+  },
+  "limpio": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 1800,
+   "efectos": {
+    "confianza": 5
+   },
+   "reaccion": "Ya sé quién era. Ahora sé también quién eres tú."
+  },
+  "problemas": {
+   "tipo": "fin",
+   "resultado": "problemas",
+   "pago": 1100,
+   "efectos": {
+    "confianza": -5
+   },
+   "reaccion": "Tanto ruido para un solo chivato. Ten cuidado."
+  }
+ }
+}

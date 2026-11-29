@@ -1,0 +1,17 @@
+{
+ "id": "h8_motin", "titulo": "Día 8 · Motín", "libre": true, "carcel": true, "historia": true, "inicio": "empieza",
+ "pasos": {
+  "empieza": {"tipo": "charla", "lineas": [["Preso", "¡MOTÍN! ¡Los guardias se han encerrado en la garita!"], ["El Flaco", "Las dos bandas se van a matar en el patio. Y tú estás en medio."]], "sig": "pelea"},
+  "pelea": {"tipo": "pelea", "objetivo": "Motín: sobrevive en el patio", "motin": true, "rivales": [[2098, 4], [2104, 6], [2094, 10], [2106, 0]], "vida": 60, "sig": "decide", "fallo": "enfermeria"},
+  "enfermeria": {"tipo": "charla", "lineas": [["Enfermero", "Te han dado de lo lindo en el motín. Al menos sigues vivo."]], "sig": "fin"},
+  "decide": {"tipo": "decision", "texto": "En el caos, el portón del patio se ha quedado sin vigilancia.", "segundos": 10, "opciones": [
+    {"id": "escapar", "texto": "Escapar por el portón", "resumen": "Aprovechaste el motín para escapar", "accion": {"tipo": "irA", "a": [2100, 22.6]}, "sig": "porton"},
+    {"id": "guardia", "texto": "Sacar a un guardia herido de la pelea", "resumen": "Salvaste a un guardia en el motín", "efectos": {"marca": "h_reduccion"}, "sig": "guardia"},
+    {"id": "celda", "texto": "Volver a tu celda", "resumen": "Volviste a tu celda durante el motín", "accion": {"tipo": "espalda", "metros": 6}, "sig": "fin"},
+    {"id": "nada", "texto": "Quedarte en medio", "peor": true, "resumen": "Te quedaste en medio del motín", "sig": "fin"}]},
+  "porton": {"tipo": "mantener", "objetivo": "Fuerza el portón del patio", "punto": [2100, 23], "radio": 2, "seg": 10, "anim": "registrar", "mira": [2100, 25], "accion": "Forzando el portón…", "sig": "fuera"},
+  "fuera": {"tipo": "fin", "resultado": "limpio", "pago": 0, "sinEscena": true, "efectos": {"marca": "h_fuga_motin"}, "reaccion": ""},
+  "guardia": {"tipo": "charla", "lineas": [["Guardia", "Me has salvado el pellejo. Hablaré con el juez de vigilancia."]], "sig": "fin"},
+  "fin": {"tipo": "fin", "resultado": "limpio", "pago": 0, "sinEscena": true, "reaccion": ""}
+ }
+}

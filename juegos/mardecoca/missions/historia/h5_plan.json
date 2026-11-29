@@ -1,0 +1,149 @@
+{
+ "id": "h5_plan",
+ "titulo": "Día 5 · El plan",
+ "libre": true,
+ "carcel": true,
+ "historia": true,
+ "inicio": "quien",
+ "pasos": {
+  "quien": {
+   "tipo": "si",
+   "cond": {
+    "marca": "h_flaco_amigo"
+   },
+   "sig": "secreto",
+   "sino": "banda"
+  },
+  "secreto": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "El Flaco",
+     "Te voy a contar algo que no sabe nadie. Llevo meses cavando detrás del váter."
+    ],
+    [
+     "El Flaco",
+     "Me faltan fuerzas para acabarlo. Si me ayudas, salimos los dos."
+    ]
+   ],
+   "sig": "decide"
+  },
+  "decide": {
+   "tipo": "decision",
+   "texto": "El Flaco te ofrece escapar juntos por su túnel.",
+   "segundos": 12,
+   "opciones": [
+    {
+     "id": "juntos",
+     "texto": "Salir juntos",
+     "resumen": "Decidiste fugarte con el Flaco",
+     "efectos": {
+      "marca": {
+       "h_juntos": true,
+       "h_tunel_flaco": true
+      }
+     },
+     "sig": "fin",
+     "accion": {
+      "tipo": "mano",
+      "quien": "flaco"
+     }
+    },
+    {
+     "id": "solo",
+     "texto": "Aprovechar su túnel, pero ir solo",
+     "resumen": "Decidiste usar el túnel del Flaco para ti solo",
+     "efectos": {
+      "marca": "h_tunel_flaco"
+     },
+     "sig": "fin",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "flaco"
+     }
+    },
+    {
+     "id": "chivar",
+     "texto": "Contárselo a los guardias",
+     "resumen": "Delataste el túnel del Flaco",
+     "efectos": {
+      "marca": {
+       "h_chivato": true,
+       "h_reduccion": true
+      }
+     },
+     "sig": "chivato",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "flaco",
+      "metros": 2
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "No decir nada",
+     "peor": true,
+     "resumen": "Dejaste al Flaco sin respuesta",
+     "sig": "fin",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "flaco",
+      "seg": 1.2
+     }
+    }
+   ]
+  },
+  "chivato": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "Funcionario",
+     "Buena información. Te quitamos tiempo de condena. Y al Flaco, a aislamiento."
+    ]
+   ],
+   "sig": "fin"
+  },
+  "banda": {
+   "tipo": "si",
+   "cond": {
+    "marca": "h_solo"
+   },
+   "sig": "nadie",
+   "sino": "camion"
+  },
+  "camion": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "Preso de la banda",
+     "El jefe dice que mañana sale el camión de la lavandería. Hay sitio para uno."
+    ],
+    [
+     "Preso de la banda",
+     "Si lo quieres, a media mañana métete en la lavandería, junto al comedor."
+    ]
+   ],
+   "efectos": {
+    "marca": "h_camion"
+   },
+   "sig": "fin"
+  },
+  "nadie": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "Tú",
+     "Nadie me va a sacar de aquí. Tendré que cavar yo solo."
+    ]
+   ],
+   "sig": "fin"
+  },
+  "fin": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 0,
+   "sinEscena": true,
+   "reaccion": ""
+  }
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "id": "h6_caza", "titulo": "Día 6 · Precio a tu cabeza", "libre": true, "carcel": true, "historia": true, "inicio": "quien",
+ "pasos": {
+  "quien": {"tipo": "si", "cond": {"marca": "h_hermandad"}, "sig": "moncho", "sino": "cuervo"},
+  "moncho": {"tipo": "charla", "lineas": [["El Flaco", "Malas noticias. Moncho te ha vendido: el Alcaide le paga por verte caer."], ["El Flaco", "La Hermandad entera va a por ti. Necesitas a los del Norte."]], "efectos": {"marca": {"h_caza_hermandad": true}}, "sig": "ataque"},
+  "cuervo": {"tipo": "charla", "lineas": [["El Flaco", "El Cuervo ha puesto precio a tu cabeza. Dice que te has hecho demasiado grande."], ["El Flaco", "Los del Norte van a por ti. Solo la Hermandad puede pararlos."]], "efectos": {"marca": {"h_caza_norte": true}}, "sig": "ataque"},
+  "ataque": {"tipo": "pelea", "objetivo": "¡Ya vienen! Aguanta como puedas", "rivales": [[2096, 6], [2104, 8], [2100, 12]], "vida": 60, "sig": "decide", "fallo": "decide"},
+  "decide": {"tipo": "decision", "texto": "Te seguirán atacando cada día. ¿Qué haces?", "segundos": 12, "opciones": [
+    {"id": "proteccion", "texto": "Pedir protección a la otra banda", "resumen": "Pediste protección a la otra banda", "accion": {"tipo": "hablar", "quien": "flaco"}, "sig": "aquien"},
+    {"id": "solo", "texto": "Aguantar solo", "resumen": "Decidiste aguantar solo contra la banda", "efectos": {"marca": {"h_solo": true, "h_norte": false, "h_hermandad": false}}, "accion": {"tipo": "espalda", "quien": "flaco", "metros": 3}, "sig": "fin"},
+    {"id": "nada", "texto": "Esconderte en la celda", "peor": true, "resumen": "Te escondiste en la celda", "efectos": {"marca": {"h_solo": true, "h_norte": false, "h_hermandad": false}}, "sig": "fin"}]},
+  "aquien": {"tipo": "si", "cond": {"marca": "h_caza_norte"}, "sig": "ahermandad", "sino": "anorte"},
+  "ahermandad": {"tipo": "ir", "objetivo": "Ve a la esquina de la Hermandad (pañuelos rojos)", "punto": [2093, 18], "radio": 3.5, "aPie": true, "sig": "pmoncho"},
+  "pmoncho": {"tipo": "charla", "lineas": [["Moncho", "Así que el Cuervo te quiere muerto. Ahora eres de los nuestros: el que te toque, nos toca."]], "efectos": {"marca": {"h_hermandad": true, "h_norte": false, "h_solo": false}}, "sig": "fin"},
+  "anorte": {"tipo": "ir", "objetivo": "Ve a la esquina del Norte (pañuelos azules)", "punto": [2116, -6], "radio": 3.5, "aPie": true, "sig": "pcuervo"},
+  "pcuervo": {"tipo": "charla", "lineas": [["El Cuervo", "Moncho siempre fue una rata. Bienvenido al Norte. Nadie te tocará."]], "efectos": {"marca": {"h_norte": true, "h_hermandad": false, "h_solo": false}}, "sig": "fin"},
+  "fin": {"tipo": "fin", "resultado": "limpio", "pago": 0, "sinEscena": true, "reaccion": ""}
+ }
+}

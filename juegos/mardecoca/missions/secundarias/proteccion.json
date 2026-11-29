@@ -1,0 +1,132 @@
+{
+ "id": "s_proteccion",
+ "titulo": "Protección",
+ "libre": true,
+ "secundaria": true,
+ "punto": [
+  -98,
+  52
+ ],
+ "inicio": "intro",
+ "pasos": {
+  "intro": {
+   "tipo": "dialogo",
+   "lugar": "calle",
+   "con": "civil3",
+   "lineas": [
+    [
+     "Tendera",
+     "Unos matones vienen cada semana a pedirme dinero."
+    ],
+    [
+     "Tendera",
+     "Hoy vuelven. Si los echas, te pago yo a ti."
+    ]
+   ],
+   "sig": "espera"
+  },
+  "espera": {
+   "tipo": "esperar",
+   "objetivo": "Espera a que lleguen los matones",
+   "seg": 12,
+   "sig": "llegan"
+  },
+  "llegan": {
+   "tipo": "combate",
+   "objetivo": "Echa a los matones de la tienda",
+   "rivales": [
+    [
+     -98,
+     70
+    ],
+    [
+     -64,
+     66
+    ],
+    [
+     -90,
+     40
+    ]
+   ],
+   "vida": 70,
+   "control": true,
+   "sig": "tras"
+  },
+  "tras": {
+   "tipo": "decision",
+   "texto": "La tendera te ofrece pagarte cada semana.",
+   "segundos": 10,
+   "opciones": [
+    {
+     "id": "aceptar",
+     "texto": "Aceptar: ahora la protejo yo",
+     "resumen": "Te quedaste con el negocio de protección",
+     "efectos": {
+      "dinero": 400
+     },
+     "sig": "policia",
+     "accion": {
+      "tipo": "mano",
+      "quien": "tendera"
+     }
+    },
+    {
+     "id": "rechazar",
+     "texto": "No cobrarle nada",
+     "resumen": "Protegiste a la tendera gratis",
+     "efectos": {
+      "dinero": 100
+     },
+     "sig": "policia",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "tendera"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Irte sin decir nada",
+     "peor": true,
+     "resumen": "Te fuiste sin hablar con la tendera",
+     "sig": "policia",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "tendera",
+      "metros": 5
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "tendera",
+     "rel": [
+      0.5,
+      2.4
+     ],
+     "anim": "hablar"
+    }
+   ],
+   "durante": {
+    "quien": "tendera",
+    "acerca": true
+   }
+  },
+  "policia": {
+   "tipo": "poner",
+   "estrellas": 2,
+   "sig": "perder"
+  },
+  "perder": {
+   "tipo": "perder",
+   "objetivo": "Los disparos han traído a la policía: despístala",
+   "sig": "acaba"
+  },
+  "acaba": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 0,
+   "sinEscena": true,
+   "reaccion": ""
+  }
+ }
+}

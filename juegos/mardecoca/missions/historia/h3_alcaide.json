@@ -1,0 +1,18 @@
+{
+ "id": "h3_alcaide", "titulo": "Noche 3 · El Alcaide", "libre": true, "carcel": true, "historia": true, "inicio": "saca",
+ "pasos": {
+  "saca": {"tipo": "charla", "lineas": [["Funcionario", "Arriba. El Alcaide quiere verte. Y no se le hace esperar."]], "sig": "ir"},
+  "ir": {"tipo": "ir", "objetivo": "Sigue al funcionario hasta el ring del patio", "punto": [2097.5, 16.5], "radio": 2.5, "aPie": true, "sig": "alcaide"},
+  "alcaide": {"tipo": "charla", "lineas": [["El Alcaide", "Te he visto pelear en el patio. Me gustan los perros que muerden."], ["El Alcaide", "Aquí, de noche, mis chicos pelean para mí. Y yo apuesto. Mucho."], ["El Alcaide", "Gana y vivirás bien en Cala Negra. Pierde… y también me divertirás."]], "sig": "decide"},
+  "decide": {"tipo": "decision", "texto": "El Alcaide quiere que pelees para él.", "segundos": 12, "actores": [], "durante": {"quien": "alcaide", "acerca": true}, "opciones": [
+    {"id": "aceptar", "texto": "Darle la mano: pelearé", "resumen": "Aceptaste pelear para el Alcaide", "efectos": {"marca": "h_luchador"}, "accion": {"tipo": "mano", "quien": "alcaide"}, "sig": "ring"},
+    {"id": "negar", "texto": "Negarte", "resumen": "Le dijiste que no al Alcaide", "accion": {"tipo": "espalda", "quien": "alcaide", "metros": 3}, "sig": "castigo"},
+    {"id": "nada", "texto": "Quedarte callado", "peor": true, "resumen": "Te quedaste callado delante del Alcaide", "efectos": {"marca": "h_luchador"}, "accion": {"tipo": "hablar", "quien": "alcaide", "seg": 1}, "sig": "ring"}]},
+  "castigo": {"tipo": "charla", "lineas": [["El Alcaide", "Nadie le dice que no al Alcaide. Muchachos, enseñadle modales."]], "sig": "paliza"},
+  "paliza": {"tipo": "pelea", "objetivo": "Los guardias del Alcaide van a por ti", "rivales": [[2104, 17], [2099, 21]], "vida": 70, "sig": "fin", "fallo": "fin"},
+  "ring": {"tipo": "pelea", "objetivo": "Combate en el ring contra el Martillo", "luchador": "martillo", "rivales": [[2103.7, 19]], "jugadorEn": [2100.3, 19], "publico": true, "sig": "gana", "fallo": "pierde"},
+  "gana": {"tipo": "charla", "lineas": [["El Alcaide", "¡Así me gusta! Esta noche has hecho que gane mucho dinero. Toma, te lo has ganado."]], "efectos": {"marca": {"h_ring1": true, "h_premio1": true}}, "sig": "fin"},
+  "pierde": {"tipo": "charla", "lineas": [["El Alcaide", "Decepcionante. Volveremos a hablar cuando sepas pelear."]], "sig": "fin"},
+  "fin": {"tipo": "fin", "resultado": "limpio", "pago": 0, "sinEscena": true, "reaccion": ""}
+ }
+}

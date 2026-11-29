@@ -1,0 +1,600 @@
+{
+ "id": "m8",
+ "titulo": "El juez",
+ "inicio": "intro",
+ "pasos": {
+  "intro": {
+   "tipo": "dialogo",
+   "lineas": [
+    [
+     "{jefe}",
+     "El juez Ordóñez lleva la causa contra nosotros. Si sigue adelante, caemos todos."
+    ],
+    [
+     "{jefe}",
+     "Vive en las afueras. Le vas a llevar una maleta con un regalo."
+    ],
+    [
+     "Tú",
+     "¿Y si no lo acepta?"
+    ],
+    [
+     "{jefe}",
+     "Todo el mundo acepta algo. Descubre qué."
+    ]
+   ],
+   "sig": "prep"
+  },
+  "prep": {
+   "tipo": "poner",
+   "coche": [
+    12,
+    204.6,
+    90
+   ],
+   "color": "#1c1c22",
+   "balas": 60,
+   "control": true,
+   "sig": "banco"
+  },
+  "banco": {
+   "tipo": "ir",
+   "objetivo": "Recoge la maleta en el bar La Marea",
+   "punto": [
+    -160,
+    121
+   ],
+   "radio": 10,
+   "aPie": true,
+   "sig": "maleta"
+  },
+  "maleta": {
+   "tipo": "interactuar",
+   "objetivo": "Coge la maleta del almacén",
+   "punto": [
+    -160,
+    114.8
+   ],
+   "radio": 2.5,
+   "accion": "coger la maleta",
+   "control": true,
+   "sig": "cuenta"
+  },
+  "cuenta": {
+   "tipo": "mantener",
+   "objetivo": "Cuenta el dinero de la maleta",
+   "punto": [
+    -160,
+    114.8
+   ],
+   "radio": 2.5,
+   "seg": 10,
+   "accion": "Contando billetes…",
+   "sig": "cambio",
+   "anim": "registrar"
+  },
+  "cambio": {
+   "tipo": "mensaje",
+   "quien": "Salvatierra",
+   "texto": "No vayas en tu coche: el juez lo conoce. Coge uno discreto en el concesionario.",
+   "sig": "concesionario"
+  },
+  "concesionario": {
+   "tipo": "ir",
+   "objetivo": "Ve al concesionario",
+   "punto": [
+    0,
+    196
+   ],
+   "radio": 8,
+   "aPie": true,
+   "sig": "otroCoche"
+  },
+  "otroCoche": {
+   "tipo": "poner",
+   "coche": [
+    8,
+    199,
+    90
+   ],
+   "color": "#8a8f93",
+   "sig": "subir"
+  },
+  "subir": {
+   "tipo": "ir",
+   "objetivo": "Sube al coche gris",
+   "punto": [
+    8,
+    199
+   ],
+   "radio": 6,
+   "enCoche": true,
+   "sig": "salida"
+  },
+  "salida": {
+   "tipo": "ir",
+   "objetivo": "Sal de la ciudad hacia las afueras",
+   "punto": [
+    -40,
+    -120
+   ],
+   "radio": 16,
+   "sig": "control"
+  },
+  "control": {
+   "tipo": "decision",
+   "texto": "Hay un control de carretera a la salida de la ciudad.",
+   "segundos": 10,
+   "opciones": [
+    {
+     "id": "pasar",
+     "texto": "Pasar el control con calma",
+     "resumen": "Pasaste el control con la maleta en el maletero",
+     "sig": "calma",
+     "accion": {
+      "tipo": "frenar"
+     }
+    },
+    {
+     "id": "rodear",
+     "texto": "Rodearlo por el polígono",
+     "resumen": "Rodeaste el control por el polígono",
+     "sig": "rodeo",
+     "accion": {
+      "tipo": "acelerar"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Saltarte el control",
+     "peor": true,
+     "resumen": "Te saltaste el control de carretera",
+     "efectos": {
+      "marca": "m8_ruido"
+     },
+     "sig": "persecucion",
+     "accion": {
+      "tipo": "acelerar"
+     }
+    }
+   ]
+  },
+  "calma": {
+   "tipo": "si",
+   "cond": {
+    "confianzaMin": 40
+   },
+   "sig": "pasas",
+   "sino": "registro"
+  },
+  "pasas": {
+   "tipo": "mensaje",
+   "quien": "Guardia civil",
+   "texto": "Buenas noches. Siga, siga.",
+   "sig": "afueras1"
+  },
+  "registro": {
+   "tipo": "mensaje",
+   "quien": "Guardia civil",
+   "texto": "Abra el maletero, por favor… ¡Alto!",
+   "efectos": {
+    "marca": "m8_ruido"
+   },
+   "sig": "persecucion"
+  },
+  "persecucion": {
+   "tipo": "poner",
+   "estrellas": 2,
+   "sig": "perder1"
+  },
+  "perder1": {
+   "tipo": "perder",
+   "objetivo": "Despista a la policía con la maleta",
+   "control": true,
+   "sig": "afueras1"
+  },
+  "rodeo": {
+   "tipo": "ir",
+   "objetivo": "Rodea por el polígono",
+   "punto": [
+    200,
+    -140
+   ],
+   "radio": 16,
+   "sig": "rodeo2"
+  },
+  "rodeo2": {
+   "tipo": "ir",
+   "objetivo": "Sigue hacia las afueras",
+   "punto": [
+    120,
+    -240
+   ],
+   "radio": 16,
+   "sig": "afueras1"
+  },
+  "afueras1": {
+   "tipo": "ir",
+   "objetivo": "Llega a la casa del juez, en las afueras",
+   "punto": [
+    -30,
+    -300
+   ],
+   "radio": 12,
+   "sinPolicia": true,
+   "sig": "observa"
+  },
+  "observa": {
+   "tipo": "esperar",
+   "objetivo": "Observa la casa del juez desde el coche",
+   "seg": 20,
+   "sig": "aPie"
+  },
+  "aPie": {
+   "tipo": "ir",
+   "objetivo": "Acércate a pie a la casa",
+   "punto": [
+    -30,
+    -300
+   ],
+   "radio": 5,
+   "aPie": true,
+   "sig": "escolta"
+  },
+  "escolta": {
+   "tipo": "dialogo",
+   "lugar": "calle",
+   "con": "agente1",
+   "lineas": [
+    [
+     "Escolta",
+     "El juez no recibe a nadie a estas horas."
+    ],
+    [
+     "Tú",
+     "Me está esperando."
+    ]
+   ],
+   "control": true,
+   "sig": "puerta"
+  },
+  "puerta": {
+   "tipo": "decision",
+   "texto": "El escolta no te deja pasar.",
+   "segundos": 10,
+   "opciones": [
+    {
+     "id": "pagar",
+     "texto": "Darle 500 € al escolta",
+     "resumen": "Sobornaste al escolta del juez",
+     "sig": "pagaEscolta",
+     "accion": {
+      "tipo": "mano",
+      "quien": "escolta"
+     }
+    },
+    {
+     "id": "turno",
+     "texto": "Esperar al cambio de turno",
+     "resumen": "Esperaste al cambio de turno del escolta",
+     "sig": "turno",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "escolta",
+      "metros": 4
+     }
+    },
+    {
+     "id": "detras",
+     "texto": "Colarte por la parte de atrás",
+     "resumen": "Te colaste en casa del juez por detrás",
+     "sig": "detras",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "escolta",
+      "metros": 3
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Insistir a gritos",
+     "peor": true,
+     "resumen": "Montaste un escándalo en la puerta del juez",
+     "efectos": {
+      "marca": "m8_ruido",
+      "confianza": -5
+     },
+     "sig": "despacho",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "escolta"
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "escolta",
+     "rel": [
+      0.3,
+      2.4
+     ],
+     "anim": "quieto",
+     "tipo": "policia"
+    }
+   ],
+   "durante": {
+    "quien": "escolta",
+    "acerca": true
+   }
+  },
+  "pagaEscolta": {
+   "tipo": "si",
+   "cond": {
+    "dineroMin": 500
+   },
+   "sig": "pagado",
+   "sino": "turno"
+  },
+  "pagado": {
+   "tipo": "mensaje",
+   "quien": "Escolta",
+   "texto": "Tienes diez minutos. Yo no he visto nada.",
+   "efectos": {
+    "dinero": -500
+   },
+   "sig": "despacho"
+  },
+  "turno": {
+   "tipo": "esperar",
+   "objetivo": "Espera escondido al cambio de turno",
+   "seg": 20,
+   "sig": "despacho"
+  },
+  "detras": {
+   "tipo": "ir",
+   "objetivo": "Da la vuelta a la casa sin que te vean",
+   "punto": [
+    -50,
+    -315
+   ],
+   "radio": 4,
+   "aPie": true,
+   "sig": "ventana"
+  },
+  "ventana": {
+   "tipo": "mantener",
+   "objetivo": "Fuerza la ventana de atrás",
+   "punto": [
+    -50,
+    -315
+   ],
+   "radio": 2.5,
+   "seg": 7,
+   "accion": "Forzando…",
+   "sig": "despacho"
+  },
+  "despacho": {
+   "tipo": "interactuar",
+   "objetivo": "Entra en el despacho del juez",
+   "punto": [
+    -30,
+    -305
+   ],
+   "radio": 3,
+   "accion": "entrar",
+   "sig": "juez"
+  },
+  "juez": {
+   "tipo": "dialogo",
+   "lugar": "calle",
+   "con": "civil3",
+   "lineas": [
+    [
+     "Juez Ordóñez",
+     "Sé quién te manda. Y sé lo que hay en esa maleta."
+    ],
+    [
+     "Juez Ordóñez",
+     "Lo que no sé es por qué debería aceptarla."
+    ]
+   ],
+   "sig": "trato"
+  },
+  "trato": {
+   "tipo": "decision",
+   "texto": "El juez espera tu oferta.",
+   "segundos": 12,
+   "opciones": [
+    {
+     "id": "dinero",
+     "texto": "Darle la maleta sin más",
+     "resumen": "Compraste al juez Ordóñez",
+     "efectos": {
+      "marca": "juez_comprado",
+      "confianza": 5
+     },
+     "sig": "acepta",
+     "accion": {
+      "tipo": "mano",
+      "quien": "juez"
+     }
+    },
+    {
+     "id": "grabar",
+     "texto": "Grabarlo aceptándola para chantajearlo",
+     "resumen": "Grabaste al juez aceptando el dinero",
+     "efectos": {
+      "marca": "juez_comprado",
+      "confianza": 10
+     },
+     "sig": "acepta",
+     "accion": {
+      "tipo": "mano",
+      "quien": "juez"
+     }
+    },
+    {
+     "id": "amenazar",
+     "texto": "Amenazarlo con su familia",
+     "resumen": "Amenazaste al juez",
+     "efectos": {
+      "marca": "m8_ruido"
+     },
+     "sig": "alarma",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "juez",
+      "reaccion": "rendirse"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Echarte atrás",
+     "peor": true,
+     "resumen": "Te echaste atrás delante del juez",
+     "efectos": {
+      "confianza": -10,
+      "marca": "m8_ruido"
+     },
+     "sig": "alarma",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "juez",
+      "metros": 4
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "juez",
+     "rel": [
+      0,
+      2.2
+     ],
+     "anim": "hablar"
+    }
+   ]
+  },
+  "acepta": {
+   "tipo": "mensaje",
+   "quien": "Juez Ordóñez",
+   "texto": "La causa se archivará por defecto de forma. Y ahora, váyase.",
+   "sig": "volver1"
+  },
+  "alarma": {
+   "tipo": "poner",
+   "estrellas": 3,
+   "sig": "perder2"
+  },
+  "perder2": {
+   "tipo": "perder",
+   "objetivo": "El juez ha llamado a la policía: escapa",
+   "control": true,
+   "sig": "volver1"
+  },
+  "volver1": {
+   "tipo": "ir",
+   "objetivo": "Vuelve a la ciudad",
+   "punto": [
+    0,
+    -60
+   ],
+   "radio": 16,
+   "sig": "secreta"
+  },
+  "secreta": {
+   "tipo": "mensaje",
+   "quien": "Salvatierra",
+   "texto": "Te sigue un coche sin distintivos desde las afueras. Quítatelo de encima.",
+   "sig": "sigue"
+  },
+  "sigue": {
+   "tipo": "poner",
+   "estrellas": 2,
+   "sig": "perder3"
+  },
+  "perder3": {
+   "tipo": "perder",
+   "objetivo": "Quítate de encima a la policía secreta",
+   "control": true,
+   "sig": "desguace"
+  },
+  "desguace": {
+   "tipo": "ir",
+   "objetivo": "Lleva el coche gris a la chatarrería del polígono",
+   "punto": [
+    160,
+    -40
+   ],
+   "radio": 8,
+   "enCoche": true,
+   "sig": "chatarrero"
+  },
+  "chatarrero": {
+   "tipo": "dialogo",
+   "lugar": "calle",
+   "con": "civil5",
+   "lineas": [
+    [
+     "Chatarrero",
+     "¿Este? Mañana será un cubo de metal."
+    ],
+    [
+     "Tú",
+     "Que no quede ni la matrícula."
+    ]
+   ],
+   "sig": "prensa"
+  },
+  "prensa": {
+   "tipo": "mantener",
+   "objetivo": "Vacía el coche antes de la prensa",
+   "punto": [
+    160,
+    -44
+   ],
+   "radio": 3,
+   "seg": 10,
+   "accion": "Limpiando huellas…",
+   "sig": "volver2",
+   "anim": "registrar"
+  },
+  "volver2": {
+   "tipo": "ir",
+   "objetivo": "Vuelve al despacho de Salvatierra",
+   "punto": [
+    26,
+    218
+   ],
+   "radio": 8,
+   "sinPolicia": true,
+   "sig": "como"
+  },
+  "como": {
+   "tipo": "si",
+   "cond": {
+    "sinMarca": "m8_ruido"
+   },
+   "sig": "limpio",
+   "sino": "problemas"
+  },
+  "limpio": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 2600,
+   "efectos": {
+    "confianza": 8
+   },
+   "reaccion": "Un juez en el bolsillo vale más que diez pistolas."
+  },
+  "problemas": {
+   "tipo": "fin",
+   "resultado": "problemas",
+   "pago": 1500,
+   "efectos": {
+    "confianza": -5
+   },
+   "reaccion": "Ahora el juez tiene más ganas de meternos dentro. Bien hecho."
+  }
+ }
+}

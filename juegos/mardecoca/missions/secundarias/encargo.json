@@ -1,0 +1,148 @@
+{
+ "id": "s_encargo",
+ "titulo": "Coche por encargo",
+ "libre": true,
+ "secundaria": true,
+ "punto": [
+  44,
+  210
+ ],
+ "inicio": "intro",
+ "pasos": {
+  "intro": {
+   "tipo": "dialogo",
+   "lugar": "calle",
+   "con": "civil4",
+   "lineas": [
+    [
+     "Intermediario",
+     "Un cliente quiere un deportivo rojo que duerme en las afueras."
+    ],
+    [
+     "Intermediario",
+     "Llévalo entero a la chatarrería del polígono. Pago a la entrega."
+    ]
+   ],
+   "sig": "ir"
+  },
+  "ir": {
+   "tipo": "ir",
+   "objetivo": "Ve a las afueras a por el deportivo",
+   "punto": [
+    -30,
+    -295
+   ],
+   "radio": 14,
+   "sig": "coche"
+  },
+  "coche": {
+   "tipo": "poner",
+   "coche": [
+    -26,
+    -300,
+    0
+   ],
+   "color": "#b3201a",
+   "sig": "subir"
+  },
+  "subir": {
+   "tipo": "ir",
+   "objetivo": "Roba el deportivo rojo",
+   "punto": [
+    -26,
+    -300
+   ],
+   "radio": 6,
+   "enCoche": true,
+   "sig": "alarma"
+  },
+  "alarma": {
+   "tipo": "decision",
+   "texto": "Salta la alarma del coche.",
+   "segundos": 8,
+   "opciones": [
+    {
+     "id": "arrancar",
+     "texto": "Arrancar a toda velocidad",
+     "resumen": "Saliste quemando rueda con la alarma sonando",
+     "efectos": {
+      "marca": "s_encargo_ruido"
+     },
+     "sig": "persecucion",
+     "accion": {
+      "tipo": "acelerar"
+     }
+    },
+    {
+     "id": "cortar",
+     "texto": "Cortar el cable de la alarma",
+     "resumen": "Cortaste la alarma antes de irte",
+     "sig": "entrega",
+     "accion": {
+      "tipo": "frenar"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Quedarte quieto",
+     "peor": true,
+     "resumen": "Te quedaste quieto con la alarma sonando",
+     "efectos": {
+      "marca": "s_encargo_ruido"
+     },
+     "sig": "persecucion"
+    }
+   ]
+  },
+  "persecucion": {
+   "tipo": "poner",
+   "estrellas": 2,
+   "sig": "perder"
+  },
+  "perder": {
+   "tipo": "perder",
+   "objetivo": "Despista a la policía con el coche",
+   "sig": "entrega"
+  },
+  "entrega": {
+   "tipo": "ir",
+   "objetivo": "Lleva el coche a la chatarrería del polígono",
+   "punto": [
+    160,
+    -40
+   ],
+   "radio": 8,
+   "enCoche": true,
+   "sinPolicia": true,
+   "sig": "como"
+  },
+  "como": {
+   "tipo": "si",
+   "cond": {
+    "sinMarca": "s_encargo_ruido"
+   },
+   "sig": "limpio",
+   "sino": "problemas"
+  },
+  "limpio": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 0,
+   "sinEscena": true,
+   "efectos": {
+    "dinero": 1200
+   },
+   "reaccion": ""
+  },
+  "problemas": {
+   "tipo": "fin",
+   "resultado": "problemas",
+   "pago": 0,
+   "sinEscena": true,
+   "efectos": {
+    "dinero": 700
+   },
+   "reaccion": ""
+  }
+ }
+}

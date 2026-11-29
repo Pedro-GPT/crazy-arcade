@@ -1,0 +1,126 @@
+{
+ "id": "c_respeto",
+ "titulo": "Respeto",
+ "libre": true,
+ "carcel": true,
+ "punto": [
+  2092,
+  8
+ ],
+ "inicio": "toro",
+ "pasos": {
+  "toro": {
+   "tipo": "poner",
+   "actores": [
+    [
+     "toro",
+     2096.8,
+     8.2,
+     -60,
+     "quieto"
+    ]
+   ],
+   "sig": "intro"
+  },
+  "intro": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "El Toro",
+     "Aquí se respeta al que aguanta. Ahí tienes la barra."
+    ],
+    [
+     "El Toro",
+     "Levántala delante de todos y hablamos."
+    ]
+   ],
+   "sig": "pesas"
+  },
+  "pesas": {
+   "tipo": "mantener",
+   "objetivo": "Coge la barra y levántala delante del patio",
+   "punto": [
+    2094,
+    10.2
+   ],
+   "desde": [
+    2094,
+    10.75
+   ],
+   "mira": [
+    2094,
+    8
+   ],
+   "radio": 2.4,
+   "seg": 16,
+   "anim": "pesas",
+   "barra": 0,
+   "accion": "Levantando pesas…",
+   "sig": "oferta"
+  },
+  "oferta": {
+   "tipo": "decision",
+   "texto": "El Toro te ofrece entrar en su grupo.",
+   "segundos": 10,
+   "durante": {
+    "quien": "toro",
+    "anda": [
+     2095.2,
+     9.4
+    ]
+   },
+   "opciones": [
+    {
+     "id": "aceptar",
+     "texto": "Darle la mano: con él nadie te toca",
+     "resumen": "Entraste en el grupo del Toro",
+     "efectos": {
+      "marca": "c_respeto",
+      "condena": -20
+     },
+     "accion": {
+      "tipo": "mano",
+      "quien": "toro"
+     },
+     "sig": "acaba"
+    },
+    {
+     "id": "solo",
+     "texto": "Rechazarlo con educación",
+     "resumen": "Rechazaste al Toro sin ofenderle",
+     "efectos": {
+      "marca": "c_respeto",
+      "condena": -10
+     },
+     "accion": {
+      "tipo": "hablar",
+      "quien": "toro"
+     },
+     "sig": "acaba"
+    },
+    {
+     "id": "nada",
+     "texto": "Darle la espalda e irte",
+     "peor": true,
+     "resumen": "Le diste la espalda al Toro",
+     "efectos": {
+      "condena": 15
+     },
+     "accion": {
+      "tipo": "espalda",
+      "quien": "toro",
+      "metros": 6
+     },
+     "sig": "acaba"
+    }
+   ]
+  },
+  "acaba": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 0,
+   "sinEscena": true,
+   "reaccion": ""
+  }
+ }
+}

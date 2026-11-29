@@ -1,0 +1,17 @@
+{
+ "id": "c_fuga", "titulo": "La fuga", "libre": true, "carcel": true, "punto": [2083, 4], "inicio": "quien",
+ "pasos": {
+  "quien": {"tipo": "si", "cond": {"marca": "c_respeto"}, "sig": "intro", "sino": "nadie"},
+  "nadie": {"tipo": "mensaje", "quien": "Preso del taller", "texto": "¿Fugarte? Aquí nadie ayuda a quien no se ha ganado el respeto. Haz antes «Respeto».", "dur": 8, "sig": "no"},
+  "no": {"tipo": "fin", "resultado": "problemas", "pago": 0, "sinEscena": true, "reaccion": ""},
+  "intro": {"tipo": "mensaje", "quien": "Preso del taller", "texto": "Hay una lima en el banco de trabajo. Lima los barrotes de tu ventana y salta el muro del oeste en el cambio de guardia.", "dur": 9, "sig": "lima"},
+  "lima": {"tipo": "interactuar", "objetivo": "Coge la lima del taller", "punto": [2076, 6], "radio": 2.2, "accion": "esconder la lima", "sig": "celda"},
+  "celda": {"tipo": "ir", "objetivo": "Vuelve a tu celda", "punto": [2097, -19], "radio": 2.5, "aPie": true, "sig": "barrotes"},
+  "barrotes": {"tipo": "mantener", "objetivo": "Lima los barrotes de la ventana", "punto": [2097, -22.6], "radio": 1.6, "seg": 18, "accion": "Limando…", "control": true, "sig": "guardia"},
+  "guardia": {"tipo": "esperar", "objetivo": "Espera al cambio de guardia", "seg": 15, "sig": "muro"},
+  "muro": {"tipo": "ir", "objetivo": "Corre al muro del oeste", "punto": [2072, 20], "radio": 2.5, "aPie": true, "seg": 25, "fallo": "pillado", "sig": "trepa"},
+  "trepa": {"tipo": "mantener", "objetivo": "Trepa el muro", "punto": [2071.5, 20], "radio": 1.8, "seg": 8, "accion": "Trepando…", "sig": "fuera"},
+  "fuera": {"tipo": "fin", "resultado": "limpio", "pago": 0, "sinEscena": true, "efectos": {"marca": "fugado"}, "reaccion": ""},
+  "pillado": {"tipo": "mensaje", "quien": "Guardia", "texto": "¡Alto! A la celda. Te has ganado unos meses más.", "efectos": {"condena": 60}, "sig": "no"}
+ }
+}

@@ -1,0 +1,182 @@
+{
+ "id": "h2_deuda",
+ "titulo": "Día 2 · La deuda del Flaco",
+ "libre": true,
+ "carcel": true,
+ "historia": true,
+ "inicio": "flaco",
+ "pasos": {
+  "flaco": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "El Flaco",
+     "Tengo un problema. Le debo trescientos a la Hermandad."
+    ],
+    [
+     "El Flaco",
+     "Hoy vienen a cobrarme al patio y no tengo nada. Me van a abrir la cabeza."
+    ]
+   ],
+   "sig": "decide"
+  },
+  "decide": {
+   "tipo": "decision",
+   "texto": "El Flaco te pide ayuda con la Hermandad.",
+   "segundos": 12,
+   "opciones": [
+    {
+     "id": "pelear",
+     "texto": "Plantarte a su lado",
+     "resumen": "Te plantaste al lado del Flaco",
+     "sig": "llegan",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "flaco"
+     }
+    },
+    {
+     "id": "hablar",
+     "texto": "Hablar con Moncho",
+     "resumen": "Fuiste a hablar con Moncho por el Flaco",
+     "sig": "moncho",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "flaco"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "No meterte",
+     "resumen": "Dejaste solo al Flaco",
+     "efectos": {
+      "marca": "h_flaco_solo"
+     },
+     "sig": "solo",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "flaco",
+      "metros": 4
+     }
+    },
+    {
+     "id": "reirte",
+     "texto": "Reírte de él",
+     "peor": true,
+     "resumen": "Te reíste del Flaco",
+     "efectos": {
+      "marca": {
+       "h_flaco_solo": true,
+       "h_flaco_enemigo": true
+      }
+     },
+     "sig": "solo",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "flaco",
+      "seg": 1.6
+     }
+    }
+   ]
+  },
+  "moncho": {
+   "tipo": "si",
+   "cond": {
+    "marca": "h_hermandad"
+   },
+   "sig": "arreglo",
+   "sino": "nadie"
+  },
+  "arreglo": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "Moncho",
+     "Por ser de los nuestros, le perdono la mitad. Que no se repita."
+    ],
+    [
+     "El Flaco",
+     "Te debo una. De las grandes."
+    ]
+   ],
+   "efectos": {
+    "marca": "h_flaco_amigo"
+   },
+   "sig": "fin"
+  },
+  "nadie": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "Moncho",
+     "¿Y tú quién eres para pedirme nada? Muchachos, cobrad también al nuevo."
+    ]
+   ],
+   "sig": "llegan"
+  },
+  "llegan": {
+   "tipo": "pelea",
+   "objetivo": "Defiende al Flaco en el patio",
+   "rivales": [
+    [
+     2104,
+     6
+    ],
+    [
+     2096,
+     9
+    ]
+   ],
+   "vida": 60,
+   "banda": "hermandad",
+   "sig": "gracias",
+   "fallo": "perdida"
+  },
+  "gracias": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "El Flaco",
+     "No sé de dónde has salido, pero te debo la vida."
+    ]
+   ],
+   "efectos": {
+    "marca": {
+     "h_flaco_amigo": true,
+     "h_respeto": true
+    }
+   },
+   "sig": "fin"
+  },
+  "perdida": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "El Flaco",
+     "Nos han dado bien a los dos. Pero te pusiste a mi lado. No lo olvidaré."
+    ]
+   ],
+   "efectos": {
+    "marca": "h_flaco_amigo"
+   },
+   "sig": "fin"
+  },
+  "solo": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "El Flaco",
+     "Ya veo de qué vas. Aquí cada uno se cava su tumba."
+    ]
+   ],
+   "sig": "fin"
+  },
+  "fin": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 0,
+   "sinEscena": true,
+   "reaccion": ""
+  }
+ }
+}

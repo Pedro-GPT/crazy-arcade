@@ -1,0 +1,225 @@
+{
+ "id": "s_carrera",
+ "titulo": "Carrera clandestina",
+ "libre": true,
+ "secundaria": true,
+ "punto": [
+  200,
+  -30
+ ],
+ "inicio": "intro",
+ "pasos": {
+  "intro": {
+   "tipo": "dialogo",
+   "lugar": "calle",
+   "con": "civil5",
+   "lineas": [
+    [
+     "Corredor",
+     "Una vuelta: polígono, puerto, centro y vuelta aquí. Sin trampas."
+    ],
+    [
+     "Corredor",
+     "Si me ganas, te llevas lo apostado por tres."
+    ]
+   ],
+   "sig": "apuesta"
+  },
+  "apuesta": {
+   "tipo": "decision",
+   "texto": "¿Cuánto apuestas?",
+   "segundos": 12,
+   "opciones": [
+    {
+     "id": "poco",
+     "texto": "200 €",
+     "resumen": "Apostaste 200 € en la carrera",
+     "efectos": {
+      "dinero": -200,
+      "marca": "s_carrera_200"
+     },
+     "sig": "coche",
+     "accion": {
+      "tipo": "mano",
+      "quien": "corredor"
+     }
+    },
+    {
+     "id": "mucho",
+     "texto": "500 €",
+     "resumen": "Apostaste 500 € en la carrera",
+     "efectos": {
+      "dinero": -500,
+      "marca": "s_carrera_500"
+     },
+     "sig": "coche",
+     "accion": {
+      "tipo": "mano",
+      "quien": "corredor"
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "Correr sin apostar",
+     "peor": true,
+     "resumen": "Corriste sin apostar nada",
+     "sig": "coche",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "corredor"
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "corredor",
+     "rel": [
+      0.4,
+      2.8
+     ],
+     "anim": "hablar"
+    }
+   ]
+  },
+  "coche": {
+   "tipo": "poner",
+   "coche": [
+    206,
+    -20,
+    0
+   ],
+   "color": "#c2a01c",
+   "sig": "subir"
+  },
+  "subir": {
+   "tipo": "ir",
+   "objetivo": "Sube al coche amarillo",
+   "punto": [
+    206,
+    -20
+   ],
+   "radio": 6,
+   "enCoche": true,
+   "sig": "salida"
+  },
+  "salida": {
+   "tipo": "mensaje",
+   "quien": "Corredor",
+   "texto": "¡Tres, dos, uno… ya!",
+   "sig": "cp1"
+  },
+  "cp1": {
+   "tipo": "ir",
+   "objetivo": "Control 1: sube por el polígono",
+   "punto": [
+    250,
+    120
+   ],
+   "radio": 14,
+   "seg": 22,
+   "fallo": "pierdes",
+   "sig": "cp2"
+  },
+  "cp2": {
+   "tipo": "ir",
+   "objetivo": "Control 2: el puerto",
+   "punto": [
+    150,
+    200
+   ],
+   "radio": 14,
+   "seg": 20,
+   "fallo": "pierdes",
+   "sig": "cp3"
+  },
+  "cp3": {
+   "tipo": "ir",
+   "objetivo": "Control 3: el centro",
+   "punto": [
+    40,
+    80
+   ],
+   "radio": 14,
+   "seg": 22,
+   "fallo": "pierdes",
+   "sig": "cp4"
+  },
+  "cp4": {
+   "tipo": "ir",
+   "objetivo": "Meta: vuelve al polígono",
+   "punto": [
+    200,
+    -30
+   ],
+   "radio": 14,
+   "seg": 24,
+   "fallo": "pierdes",
+   "sig": "ganas"
+  },
+  "ganas": {
+   "tipo": "mensaje",
+   "quien": "Corredor",
+   "texto": "Has ganado. No me lo esperaba.",
+   "sig": "premio"
+  },
+  "premio": {
+   "tipo": "si",
+   "cond": {
+    "marca": "s_carrera_500"
+   },
+   "sig": "gordo",
+   "sino": "premio2"
+  },
+  "premio2": {
+   "tipo": "si",
+   "cond": {
+    "marca": "s_carrera_200"
+   },
+   "sig": "medio",
+   "sino": "honor"
+  },
+  "gordo": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 0,
+   "sinEscena": true,
+   "efectos": {
+    "dinero": 1500
+   },
+   "reaccion": ""
+  },
+  "medio": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 0,
+   "sinEscena": true,
+   "efectos": {
+    "dinero": 600
+   },
+   "reaccion": ""
+  },
+  "honor": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 0,
+   "sinEscena": true,
+   "efectos": {
+    "dinero": 150
+   },
+   "reaccion": ""
+  },
+  "pierdes": {
+   "tipo": "mensaje",
+   "quien": "Corredor",
+   "texto": "Demasiado lento. El dinero se queda conmigo.",
+   "sig": "derrota"
+  },
+  "derrota": {
+   "tipo": "fin",
+   "resultado": "problemas",
+   "pago": 0,
+   "sinEscena": true,
+   "reaccion": ""
+  }
+ }
+}

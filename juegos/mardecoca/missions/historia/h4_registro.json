@@ -1,0 +1,264 @@
+{
+ "id": "h4_registro",
+ "titulo": "Día 4 · El registro",
+ "libre": true,
+ "carcel": true,
+ "historia": true,
+ "inicio": "aviso",
+ "pasos": {
+  "aviso": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "Funcionario",
+     "¡Registro de celdas! Todo el mundo al patio y sin tonterías."
+    ]
+   ],
+   "sig": "decide"
+  },
+  "decide": {
+   "tipo": "decision",
+   "texto": "Van a registrar tu celda. ¿Qué haces con lo que tienes escondido?",
+   "segundos": 12,
+   "opciones": [
+    {
+     "id": "colchon",
+     "texto": "Dejarlo en el colchón y rezar",
+     "resumen": "Dejaste tus cosas en el colchón durante el registro",
+     "efectos": {
+      "marca": "h_suerte"
+     },
+     "sig": "suerte",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "funcionario",
+      "metros": 2
+     }
+    },
+    {
+     "id": "flaco",
+     "texto": "Dárselo al Flaco para que lo esconda",
+     "resumen": "Le diste tus cosas al Flaco en el registro",
+     "sig": "flaco",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "flaco"
+     }
+    },
+    {
+     "id": "tirar",
+     "texto": "Tirarlo por el desagüe del patio",
+     "resumen": "Tiraste tus armas antes del registro",
+     "efectos": {
+      "marca": "h_confisca"
+     },
+     "sig": "banda",
+     "accion": {
+      "tipo": "espalda",
+      "quien": "funcionario",
+      "metros": 6
+     }
+    },
+    {
+     "id": "nada",
+     "texto": "No esconder nada",
+     "peor": true,
+     "resumen": "Te pillaron el arma en el registro",
+     "efectos": {
+      "marca": {
+       "h_confisca": true,
+       "h_parte": true
+      }
+     },
+     "sig": "banda",
+     "accion": {
+      "tipo": "hablar",
+      "quien": "funcionario",
+      "seg": 1.2
+     }
+    }
+   ],
+   "actores": [
+    {
+     "nombre": "funcionario",
+     "rel": [
+      0,
+      6
+     ],
+     "anim": "quieto",
+     "tipo": "policia"
+    }
+   ],
+   "durante": {
+    "quien": "funcionario",
+    "acerca": true
+   }
+  },
+  "suerte": {
+   "tipo": "si",
+   "cond": {
+    "marca": "h_respeto"
+   },
+   "sig": "salva",
+   "sino": "pilla"
+  },
+  "salva": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "Funcionario",
+     "Limpia. Siguiente celda."
+    ]
+   ],
+   "sig": "banda"
+  },
+  "pilla": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "Funcionario",
+     "¿Y esto qué es? Requisado."
+    ]
+   ],
+   "efectos": {
+    "marca": "h_confisca"
+   },
+   "sig": "banda"
+  },
+  "flaco": {
+   "tipo": "si",
+   "cond": {
+    "marca": "h_flaco_amigo"
+   },
+   "sig": "leal",
+   "sino": "traiciona"
+  },
+  "leal": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "El Flaco",
+     "Tranquilo, lo tengo donde no mira nadie. Esta noche te lo devuelvo."
+    ]
+   ],
+   "sig": "banda"
+  },
+  "traiciona": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "El Flaco",
+     "¿Esto? Es suyo, jefe, no mío."
+    ],
+    [
+     "Funcionario",
+     "Requisado. Y tú, parte disciplinario."
+    ]
+   ],
+   "efectos": {
+    "marca": {
+     "h_confisca": true,
+     "h_parte": true
+    }
+   },
+   "sig": "banda"
+  },
+  "banda": {
+   "tipo": "si",
+   "cond": {
+    "marca": "h_norte"
+   },
+   "sig": "norte",
+   "sino": "banda2"
+  },
+  "banda2": {
+   "tipo": "si",
+   "cond": {
+    "marca": "h_hermandad"
+   },
+   "sig": "hermandad",
+   "sino": "solo"
+  },
+  "norte": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "El Cuervo",
+     "Un favor para la banda: deja este paquete en la cocina, en la cámara frigorífica."
+    ]
+   ],
+   "sig": "cocina"
+  },
+  "cocina": {
+   "tipo": "mantener",
+   "objetivo": "Esconde el paquete en la cocina del comedor",
+   "punto": [
+    2125,
+    15
+   ],
+   "radio": 2,
+   "seg": 6,
+   "accion": "Escondiendo…",
+   "sig": "fin",
+   "anim": "cargar"
+  },
+  "hermandad": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "Moncho",
+     "Hay un chivato en la galería. Dale un aviso de nuestra parte."
+    ]
+   ],
+   "sig": "chivato"
+  },
+  "chivato": {
+   "tipo": "pelea",
+   "objetivo": "Dale un aviso al chivato",
+   "rivales": [
+    [
+     2112,
+     10
+    ]
+   ],
+   "vida": 50,
+   "sig": "fin",
+   "fallo": "fin"
+  },
+  "solo": {
+   "tipo": "charla",
+   "lineas": [
+    [
+     "El Flaco",
+     "Ir solo tiene un precio. Los del Norte vienen a cobrártelo."
+    ]
+   ],
+   "sig": "cobro"
+  },
+  "cobro": {
+   "tipo": "pelea",
+   "objetivo": "Los del Norte quieren cobrarse que vayas solo",
+   "rivales": [
+    [
+     2108,
+     -6
+    ],
+    [
+     2102,
+     -10
+    ]
+   ],
+   "vida": 60,
+   "banda": "norte",
+   "sig": "fin",
+   "fallo": "fin"
+  },
+  "fin": {
+   "tipo": "fin",
+   "resultado": "limpio",
+   "pago": 0,
+   "sinEscena": true,
+   "reaccion": ""
+  }
+ }
+}

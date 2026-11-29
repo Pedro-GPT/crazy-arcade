@@ -1,0 +1,14 @@
+{
+ "id": "h7_bestia", "titulo": "Noche 7 · La Bestia", "libre": true, "carcel": true, "historia": true, "inicio": "hay",
+ "pasos": {
+  "hay": {"tipo": "si", "cond": {"marca": "h_luchador"}, "sig": "saca", "sino": "nada"},
+  "nada": {"tipo": "charla", "lineas": [["Tú", "Se oyen gritos en el patio. El Alcaide tiene a otros perros peleando esta noche."]], "sig": "fin"},
+  "saca": {"tipo": "charla", "lineas": [["Funcionario", "Arriba, campeón. Esta noche tienes un rival de verdad."]], "sig": "ir"},
+  "ir": {"tipo": "ir", "objetivo": "Ve al ring del patio", "punto": [2097.5, 16.5], "radio": 2.5, "aPie": true, "sig": "presenta"},
+  "presenta": {"tipo": "charla", "lineas": [["El Alcaide", "¡Señoras y señores! Bueno, solo presos… ¡La Bestia! Ciento veinte kilos de mala leche."], ["El Alcaide", "He apostado por ti. No me hagas perder dinero."]], "sig": "ring"},
+  "ring": {"tipo": "pelea", "objetivo": "Combate contra la Bestia", "luchador": "bestia", "rivales": [[2103.7, 19]], "jugadorEn": [2100.3, 19], "publico": true, "sig": "gana", "fallo": "pierde"},
+  "gana": {"tipo": "charla", "lineas": [["El Alcaide", "¡Has tumbado a la Bestia! Eres una mina de oro."]], "efectos": {"marca": {"h_ring2": true, "h_premio2": true}}, "sig": "fin"},
+  "pierde": {"tipo": "charla", "lineas": [["El Alcaide", "Me has costado una fortuna. Que te curen. Y que no se repita."]], "sig": "fin"},
+  "fin": {"tipo": "fin", "resultado": "limpio", "pago": 0, "sinEscena": true, "reaccion": ""}
+ }
+}
