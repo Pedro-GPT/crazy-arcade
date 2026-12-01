@@ -77,6 +77,51 @@ async function guardarRanking(request, env, origen) {
   return listaRanking(env, e.p, origen);
 }
 
+// Salas online de la Ruleta de la Suerte: amigos con el mismo código compiten por tener más dinero.
+// Cada jugador avisa cada pocos segundos; la respuesta es la lista de su sala.
+const SALA = /^[A-Z0-9]{4,8}$/;
+const MAX_SALA = 10;                 // jugadores activos por sala
+const ACTIVO_MS = 60 * 1000;         // sin avisar en 1 minuto: se ve como desconectado
+const CADUCA_MS = 24 * 3600 * 1000;  // las filas de más de un día se borran
+const GUARDAR_SALA = `
+  INSERT INTO salas (codigo, partida, nombre, dinero, ciudad, visto) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+  ON CONFLICT(codigo, partida) DO UPDATE SET nombre = ?3, dinero = ?4, ciudad = ?5, visto = ?6`;
+
+async function listaSala(env, codigo, partida, origen) {
+  const ahora = Date.now();
+  const { results } = await env.DB
+    .prepare('SELECT partida, nombre, dinero, ciudad, visto FROM salas WHERE codigo = ?1 ORDER BY dinero DESC, visto DESC LIMIT 20')
+    .bind(codigo).all();
+  const jugadores = results.map(r => ({ nombre: r.nombre, dinero: r.dinero, ciudad: r.ciudad, activo: ahora - r.visto < ACTIVO_MS, yo: r.partida === partida }));
+  return responder({ sala: codigo, jugadores }, 200, origen);
+}
+
+async function avisarSala(request, env, origen) {
+  const texto = await request.text();
+  if (texto.length > MAX_CUERPO) return responder({ error: 'demasiado grande' }, 413, origen);
+  let e;
+  try { e = JSON.parse(texto); } catch { return responder({ error: 'json' }, 400, origen); }
+  const codigo = String(e && e.c || '').toUpperCase();
+  if (!SALA.test(codigo) || !ID.test(e.p)) return responder({ error: 'datos' }, 400, origen);
+  const ahora = Date.now();
+  if (e.salir) {
+    await env.DB.prepare('DELETE FROM salas WHERE codigo = ?1 AND partida = ?2').bind(codigo, e.p).run();
+    return responder(null, 204, origen);
+  }
+  const nombre = limpiarNombre(e.n), v = Number(e.v), ciudad = typeof e.ci === 'string' ? e.ci.slice(0, 20) : '';
+  if (!nombre || [...nombre].length > 16 || !Number.isFinite(v) || v < 0 || v >= 1e300) return responder({ error: 'datos' }, 400, origen);
+  const ya = await env.DB.prepare('SELECT 1 FROM salas WHERE codigo = ?1 AND partida = ?2').bind(codigo, e.p).first();
+  if (!ya) {
+    const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM salas WHERE codigo = ?1 AND visto > ?2').bind(codigo, ahora - ACTIVO_MS).first();
+    if (n >= MAX_SALA) return responder({ error: 'llena' }, 409, origen);
+  }
+  await env.DB.batch([
+    env.DB.prepare(GUARDAR_SALA).bind(codigo, e.p, nombre, v, ciudad, ahora),
+    env.DB.prepare('DELETE FROM salas WHERE visto < ?1').bind(ahora - CADUCA_MS)
+  ]);
+  return listaSala(env, codigo, e.p, origen);
+}
+
 async function huella(texto) {
   return crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
 }
@@ -111,6 +156,7 @@ export default {
     if (request.method === 'POST' && pathname === '/evento') return guardarEvento(request, env, origen);
     if (request.method === 'GET' && pathname === '/datos') return entregarDatos(request, env, origen);
     if (request.method === 'POST' && pathname === '/ranking') return guardarRanking(request, env, origen);
+    if (request.method === 'POST' && pathname === '/sala') return avisarSala(request, env, origen);
     if (request.method === 'GET' && pathname === '/ranking') {
       const p = new URL(request.url).searchParams.get('p') || '';
       return listaRanking(env, ID.test(p) ? p : null, origen);

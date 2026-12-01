@@ -17,3 +17,14 @@ CREATE TABLE IF NOT EXISTS ranking (
   patrimonio REAL NOT NULL,
   fecha      INTEGER NOT NULL        -- milisegundos, reloj del servidor
 );
+
+-- Salas online de la Ruleta de la Suerte: una fila por jugador y sala.
+CREATE TABLE IF NOT EXISTS salas (
+  codigo  TEXT NOT NULL,             -- código de la sala (4 a 8 letras y números)
+  partida TEXT NOT NULL,             -- código aleatorio de la partida de ese jugador
+  nombre  TEXT NOT NULL,
+  dinero  REAL NOT NULL,
+  ciudad  TEXT NOT NULL DEFAULT '',
+  visto   INTEGER NOT NULL,          -- último aviso, milisegundos del servidor
+  PRIMARY KEY (codigo, partida)
+);

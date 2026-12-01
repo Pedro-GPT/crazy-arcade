@@ -156,3 +156,35 @@ test('ranking: rechaza datos malos y otros orígenes', async () => {
   assert.equal((await ranking({ p: 'partida-pedro-1', n: 'Pedro', v: -5 })).status, 400);
   assert.equal((await ranking({ p: 'partida-pedro-1', n: 'Pedro', v: 1 }, 'https://malo.example')).status, 403);
 });
+
+const sala = (cuerpo, origen = ORIGEN) => mf.dispatchFetch(`${URL_BASE}/sala`, {
+  method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: origen }, body: JSON.stringify(cuerpo)
+});
+
+test('sala online: cada uno ve a los de su código, ordenados por dinero', async () => {
+  await (await mf.getD1Database('DB')).exec('DELETE FROM salas');
+  await sala({ c: 'ABCD1', p: 'partida-pedro-1', n: 'Pedro', v: 500, ci: 'Montecarlo' });
+  await sala({ c: 'abcd1', p: 'partida-hermano', n: 'Hermano', v: 9000, ci: 'Macao' });
+  await sala({ c: 'OTRA1', p: 'partida-extrano', n: 'Otro', v: 1e9, ci: '' });
+  const r = await sala({ c: 'ABCD1', p: 'partida-pedro-1', n: 'Pedro', v: 700, ci: 'Montecarlo' });
+  assert.equal(r.status, 200);
+  const { jugadores } = await r.json();
+  assert.deepEqual(jugadores.map(j => [j.nombre, j.dinero, j.yo, j.activo]), [['Hermano', 9000, false, true], ['Pedro', 700, true, true]]);
+});
+
+test('sala online: salir te quita de la lista; datos malos y otros orígenes no entran', async () => {
+  await sala({ c: 'ABCD1', p: 'partida-hermano', salir: 1 });
+  const { jugadores } = await (await sala({ c: 'ABCD1', p: 'partida-pedro-1', n: 'Pedro', v: 1 })).json();
+  assert.deepEqual(jugadores.map(j => j.nombre), ['Pedro']);
+  assert.equal((await sala({ c: 'A', p: 'partida-pedro-1', n: 'Pedro', v: 1 })).status, 400);
+  assert.equal((await sala({ c: 'ABCD1', p: 'partida-pedro-1', n: '', v: 1 })).status, 400);
+  assert.equal((await sala({ c: 'ABCD1', p: 'partida-pedro-1', n: 'Pedro', v: -5 })).status, 400);
+  assert.equal((await sala({ c: 'ABCD1', p: 'partida-pedro-1', n: 'Pedro', v: 1 }, 'https://malo.example')).status, 403);
+});
+
+test('sala online: como mucho 10 jugadores activos', async () => {
+  await (await mf.getD1Database('DB')).exec('DELETE FROM salas');
+  for (let i = 0; i < 10; i++) assert.equal((await sala({ c: 'LLENA', p: `partida-num-${i}`, n: 'J' + i, v: i })).status, 200);
+  assert.equal((await sala({ c: 'LLENA', p: 'partida-num-10', n: 'J10', v: 1 })).status, 409);
+  assert.equal((await sala({ c: 'LLENA', p: 'partida-num-3', n: 'J3', v: 99 })).status, 200);   // los que ya están sí siguen
+});
