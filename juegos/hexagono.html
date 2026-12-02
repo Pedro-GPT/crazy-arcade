@@ -133,19 +133,19 @@ function load(){
       if(Array.isArray(d.coins)) for(const l of d.coins.slice(0,CAP)){
         if(Number.isInteger(l)&&l>=0&&l<MAXL){const c=newCoin(l);placeInside(c);coins.push(c);}
       }
-      // juego cerrado del todo: cobrar el tiempo desde el último guardado
-      if(Number.isFinite(d.lastSeen)&&Number.isFinite(d.rate)) awayCredit((Date.now()-d.lastSeen)/1000,d.rate);
     }
   }catch(e){}
   if(!coins.length) spawnOnBelt(0,0); // primera moneda gratis
 }
 function save(){
-  try{ localStorage.setItem(KEY,JSON.stringify({...st,coins:coins.map(c=>c.lv),lastSeen:Date.now(),rate:curRate()})); }catch(e){}
+  try{ localStorage.setItem(KEY,JSON.stringify({...st,coins:coins.map(c=>c.lv)})); }catch(e){}
 }
 
 // ---------- Ganar fuera del juego ----------
-// El navegador congela el juego al salir o apagar la pantalla. Al volver se cobra
-// el tiempo fuera al ritmo medio de los últimos 30 s (lo que se ganaba al salir).
+// Solo mientras la pestaña sigue abierta: otra pestaña, otra app, tapa cerrada o
+// pantalla apagada. El navegador congela el juego; al volver se cobra el tiempo fuera
+// al ritmo medio de los últimos 30 s. Si se cierra la pestaña o se sale del juego,
+// la página desaparece y al abrirlo de nuevo no se cobra nada.
 const RATE_SECS=30; let trackedSec=0;
 function curRate(){ const n=Math.max(1,Math.min(RATE_SECS-1,trackedSec)+bucketT); return incomeBuckets.reduce((a,b)=>a+b,0)/n; }
 function fmtTime(s){
