@@ -88,7 +88,7 @@ export class Jugador {
     if (en.pulsada('KeyC') && !this.rendido) this.agachado = !this.agachado;
     const a = this.anim, ad = en.eje('KeyW', 'KeyS'), la = en.eje('KeyA', 'KeyD'), hay = (ad || la) && !this.rendido;
     const apunta = en.apunta && !this.rendido && !this.desarmado && !this.esp.blanca; this.mirando = apunta; // desarmado: en la cárcel (solo armas blancas)
-    const guardia = en.apunta && !this.rendido && this.esp.blanca; this.bloqueando = guardia && this.armaId === 'punos'; // con los puños, la guardia para los golpes
+    const guardia = en.apunta && !this.rendido && this.esp.blanca; this.bloqueando = guardia && this.armaId === 'punos'; this.enGuardia = guardia; // con los puños, la guardia para los golpes
     const corre = hay && en.tiene('ShiftLeft') && !apunta && !guardia; if (corre) this.agachado = false;
     const meta = !hay ? 0 : this.agachado ? 1.3 : corre ? 5.2 : apunta || guardia ? 1.5 : 1.9;
     this.vel += (meta - this.vel) * (1 - Math.exp(-dt * 9)); if (this.vel < .03) this.vel = 0;

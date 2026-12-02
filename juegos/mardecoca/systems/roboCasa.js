@@ -34,8 +34,9 @@ export class Robo {
       if (!lleno && en.pulsada('KeyE')) { const msg = coger(j, o); D.g.remove(o.malla); o.malla = null; this.sonido?.pon('compra'); this.ley.di(msg); }
       return true;
     }
-    if (!libre || j.modo !== 'pie') return this._suelta();
+    if (j.modo !== 'pie') return this._suelta();
     const c = CASAS.find(([x, z]) => Math.hypot(j.x - x, j.z - z) < 1.6); if (!c) return this._suelta();
+    if (!libre) { j.aviso = 'Termina la misión que llevas para poder robar en esta casa'; return false; }
     if (this.ley.b.estrellas) { j.aviso = 'Con la policía detrás no puedes entrar a robar'; return false; }
     const k = c.join(','), falta = ESPERA_CASA - (this.reloj - (this.robadas.get(k) ?? -1e9)); if (falta > 0) { j.aviso = `Ya has robado aquí. Vuelve dentro de ${Math.ceil(falta / 60)} min`; return true; }
     if (!en.tiene('KeyE')) { this.t = 0; j.aviso = 'Mantén E: forzar la puerta y entrar a robar'; return true; }

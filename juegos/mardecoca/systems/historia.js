@@ -31,6 +31,7 @@ export const FINALES = {
   condena: 'Cumpliste la condena. Al salir, la ciudad seguía allí, esperándote.',
   traslado: 'Te pillaron excavando demasiadas veces. Te trasladaron a una prisión de máxima seguridad.',
   motin: 'En pleno motín, mientras las bandas se mataban en el patio, saliste por el portón que nadie vigilaba.',
+  revolucion: 'La revolución triunfó: los presos tomaron Cala Negra y saliste por el portón con una pistola en la mano.',
   alcaide: 'El Alcaide cumplió su palabra: saliste por la puerta de atrás. Ahora peleas para él en sótanos de toda la costa.',
 };
 export function nuevoEstado() { return { dia: 1, fase: 0, t: 0, tunel: 0, pillado: 0, banda: null, final: null, hechos: {} }; }

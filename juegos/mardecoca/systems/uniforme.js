@@ -78,12 +78,37 @@ export function ponUniforme(esq, k = 0) {
 }
 // Camiseta de preso encima del traje del cuerpo provisional: tapa solapas, pajarita y flor (que son parte de la malla).
 // Va pegada al pecho y al cuello como el chaleco de policía; color: el de la camiseta del uniforme
-export function ponCamisetaPreso(esq, color) {
+export function ponCamisetaPreso(esq, color, bulto = 0) {
   const M = mat({ color, roughness: .95, side: THREE.DoubleSide }), P = (k) => esq.repP[esq.idx[k]], pecho = esq.huesos[esq.pecho];
   const pon = (hueso, geo, x, y, z) => { const o = new THREE.Mesh(geo, M); o.position.set(x, y, z); o.castShadow = true; esq.raiz.add(o); o.updateMatrixWorld(true); hueso.attach(o); return o; };
   const cad = P('Hips').y, hom = P('LBrazo').y, at = (k) => hom + (cad - hom) * k;
   const med = [.05, .3, .6, .9].map(k => { const b = seccion(esq, at(k), .03, .2); return { x: Math.min(.2, Math.max(.13, (b.max.x - b.min.x) / 2)), zc: (b.max.z + b.min.z) / 2, z: (b.max.z - b.min.z) / 2 }; });
-  const zc = med.reduce((s, m) => s + m.zc, 0) / med.length, gr = .02, rz = Math.max(...med.map(m => m.z)) + gr;
-  pon(pecho, casco([[at(1.04), med[3].x + gr, rz * .95], [at(.9), med[3].x + gr, rz], [at(.6), med[2].x + gr, rz], [at(.3), med[1].x + gr, rz], [at(.05), med[0].x + gr * .6, rz * .96], [at(-.06), .12, rz * .8], [at(-.12), .085, .085]]), 0, 0, zc);
+  const zc = med.reduce((s, m) => s + m.zc, 0) / med.length, gr = .02 + bulto, rz = Math.max(...med.map(m => m.z)) + .02 + bulto * .8; // bulto: pecho y espalda de los fuertes
+  pon(pecho, casco([[at(1.04), med[3].x + gr, rz * .95], [at(.9), med[3].x + gr, rz], [at(.6), med[2].x + gr, rz], [at(.3), bulto ? Math.min(med[1].x, .15) + gr : med[1].x + gr, rz], [at(.05), bulto ? .15 : med[0].x + gr * .6, rz * .96], [at(-.06), bulto ? .1 : .12, rz * .8], [at(-.12), .085, .085]]), 0, 0, zc);
   const cu = P('Neck'); pon(esq.huesos[esq.padre[esq.idx.Neck]] || pecho, casco([[cu.y - .075, .105, .105], [cu.y - .03, .082, .086]]), 0, 0, cu.z + .01); // cuello redondo (tapa la pajarita)
+}
+// Presos fuertes: sin mangas (fuera los triángulos de la chaqueta que mueven los brazos) y con músculos de piel
+// pegados a los huesos: hombros, bíceps, antebrazos y cuello ancho. b: cuánto más gordos (1 = normal)
+export function sinMangas(esq) {
+  const brazos = new Set(['L', 'R'].flatMap(l => ['Brazo', 'Ante', 'Mano'].map(k => esq.huesos[esq.idx[l + k]])));
+  esq.raiz.traverse(o => {
+    if (!o.isSkinnedMesh || !/outfit_top/i.test(o.name)) return;
+    const g = o.geometry = o.geometry.clone(), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, hu = o.skeleton.bones, brazo = [];
+    const C = ['getX', 'getY', 'getZ', 'getW']; for (let i = 0; i < si.count; i++) { let w = 0; for (const c of C) if (brazos.has(hu[si[c](i)])) w += sw[c](i); brazo.push(w > .3); }
+    const ix = g.index.array, nu = []; for (let i = 0; i < ix.length; i += 3) if (!brazo[ix[i]] && !brazo[ix[i + 1]] && !brazo[ix[i + 2]]) nu.push(ix[i], ix[i + 1], ix[i + 2]); g.setIndex(nu);
+  });
+}
+export function ponMusculos(esq, piel = 0xc68d6a, b = 1.25) {
+  const M = mat({ color: piel, roughness: .55 }), V = () => new THREE.Vector3();
+  const torno = (perfil, L, es) => new THREE.LatheGeometry(perfil.map(([t, r]) => new THREE.Vector2(r * es * b, t * L)), 18);
+  const pon = (hueso, g, y = 0, s = null) => { const o = new THREE.Mesh(g, M); o.position.y = y; if (s) o.scale.set(...s); o.castShadow = true; hueso.add(o); return o; };
+  for (const l of ['L', 'R']) {
+    const br = esq.huesos[esq.idx[l + 'Brazo']], an = esq.huesos[esq.idx[l + 'Ante']], ma = esq.huesos[esq.idx[l + 'Mano']], es = 1 / br.getWorldScale(V()).y;
+    const Lb = an.position.length(), La = ma.position.length();
+    pon(br, torno([[-.05, 0], [0, .07], [.25, .08], [.5, .09], [.75, .074], [.95, .056], [1.02, 0]], Lb, es)); // bíceps
+    pon(br, new THREE.SphereGeometry(.088 * es * b, 16, 12), Lb * .06, [1.05, .95, 1]); // hombro
+    pon(an, torno([[-.04, 0], [0, .058], [.25, .066], [.65, .05], [.95, .04], [1.02, 0]], La, es)); // antebrazo
+  }
+  const cu = esq.huesos[esq.idx.Neck], cab = esq.huesos[esq.idx.Head], es = 1 / cu.getWorldScale(V()).y, Ln = cab.position.length();
+  pon(cu, torno([[-.6, 0], [-.55, .1], [-.2, .078], [.4, .062], [.9, .055], [1, 0]], Ln, es)); // cuello ancho y trapecios
 }

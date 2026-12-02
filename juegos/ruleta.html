@@ -540,6 +540,8 @@ table.rank tr.top td{color:#ffd700;font-weight:800}
 .salaCod{font:900 30px system-ui,sans-serif;letter-spacing:5px;color:#ffcc33}
 #vueloBtns{position:absolute;top:46px;right:10px;display:none;flex-direction:column;gap:6px;z-index:5}
 #vueloBtns button{font:900 12px system-ui,sans-serif;padding:7px 10px;border-radius:10px;background:#1e3a6a;color:#fff;border:1px solid #8fd3ff}
+#mesaAmigos{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:41;display:none;background:rgba(10,8,20,.88);border:1px solid #2ecc71;
+  border-radius:10px;padding:6px 12px;font:700 13px system-ui,sans-serif;color:#b9ffcf;max-width:92vw;text-align:center;pointer-events:none}
 </style>
 </head>
 <body>
@@ -734,6 +736,7 @@ table.rank tr.top td{color:#ffd700;font-weight:800}
   <button id="btnReiniciar">Volver a empezar · 100 €</button>
 </div></div>
 <div id="marcadorOnline"></div>
+<div id="mesaAmigos"></div>
 <div id="viaje"><div><div class="ico" id="viajeIco"></div><h2 id="viajeTit"></h2><p id="viajeTxt"></p><button id="btnViajeFin">Empezar de cero</button></div></div>
 
 <script>
@@ -853,7 +856,8 @@ const fmt = n => {          // a partir de mil billones, en palabras (500 trillo
 };
 
 /* ---------- Guardado (si el navegador lo permite) ---------- */
-const guardar = (k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+let bloqueoGuardar=false;            // al entrar o salir de una sala no se guarda nada más hasta recargar
+const guardar = (k,v)=>{ if(bloqueoGuardar&&k==='rds_estado') return; try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
 const cargar  = (k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } };
 
 const E = cargar('rds_estado', null);
@@ -2762,84 +2766,153 @@ function abrirRanking(){
     const inp=$('rankNombre'); inp.oninput=()=>{ borradorNombre=inp.value; };
     $('rankGuardar').onclick=()=>{
       const n=inp.value.trim().slice(0,16); if(!n){ inp.focus(); return; }
+      if(enSala()){ aviso('🏆 Las partidas de una sala con amigos no van al ranking. Sal de la sala para guardar la tuya.',true); return; }
       guardar('rds_nombre',n); borradorNombre=null;
       pedirRanking({p:idPartida(),n,v:Math.floor(patrimonio())});
     };
   });  pedirRanking();
 }
 
-/* ---------- Online: salas con código para competir con amigos ----------
-   Cada 5 segundos se manda tu dinero y llega la lista de tu sala. Va aparte del juego
-   (una petición pequeña, sin esperar), así que no frena la sala ni los juegos. */
-const SALA_URL='https://crazy-arcade-visitas.crazy-arcade-visitas.workers.dev/sala';
+/* ---------- Online: la misma partida con amigos ----------
+   Conexión directa entre navegadores (PeerJS, como el online de Fast and Funius). Quien crea la sala es el
+   anfitrión: recibe la posición de cada uno 10 veces por segundo y se la reparte a todos, con su hora.
+   Al entrar en una sala empiezas una partida nueva con 100 €; tu partida de siempre se guarda aparte y vuelve al salir. */
+const PEER_JS='https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js';
+const PEER_OPT={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
 const LETRAS_SALA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-let salaCodigo=cargar('rds_sala',''), salaLista=null, salaError='', salaPuesto=0, salaEnvio=false, marcadorHtml='';
-const dineroOnline=()=>Math.floor(dinero+(bienes.banco||0));
-function avisarSala(){
-  if(!salaCodigo || salaEnvio || document.hidden) return;
-  const n=cargar('rds_nombre',''); if(!n) return;
-  const codigo=salaCodigo; salaEnvio=true;
-  fetch(SALA_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({c:codigo,p:idPartida(),n,v:dineroOnline(),ci:ciudadActual().nombre})})
-    .then(r=>r.status===409?{error:'llena'}:r.ok?r.json():Promise.reject(r.status))
-    .then(d=>{ if(codigo!==salaCodigo) return;
-      if(d.error){ salirSala(true); salaError='La sala '+codigo+' está llena (10 jugadores como mucho).'; pintarMarcador(); pintarSala(); return; }
-      salaError=''; recibirSala(d.jugadores||[]); })
-    .catch(()=>{ if(codigo!==salaCodigo) return; salaError='Sin conexión: reintentando…'; pintarMarcador(); })
-    .finally(()=>{ salaEnvio=false; });
+const MODO_SALA=cargar('rds_modo_sala',null);           // {codigo, host, id, nombre} mientras estás en una sala
+const enSala=()=>!!MODO_SALA;
+let salaCodigo=MODO_SALA?MODO_SALA.codigo:'', salaLista=null, salaError='', salaPuesto=0, marcadorHtml='', mesaHtml='';
+const RED={peer:null,conns:[],host:null,otros:{},listo:false,rt:0,tic:0};
+function cargarPeer(){
+  if(window.Peer) return Promise.resolve();
+  return new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src=PEER_JS; sc.onload=res; sc.onerror=()=>rej(new Error('peerjs')); document.head.appendChild(sc); });
 }
-function recibirSala(L){
-  const antes=salaPuesto; salaLista=L; salaPuesto=L.findIndex(j=>j.yo)+1;
-  const yo=salaPuesto;
-  if(antes && yo && yo>antes){ const n=(L[yo-2]||{}).nombre||'Alguien'; aviso('😱 '+n+' te ha adelantado: vas '+yo+'º en la sala',true); mensajeMovil('👥 Sala '+salaCodigo,n+' te ha adelantado. Vas '+yo+'º.'); }
-  else if(antes && yo && yo<antes){ const n=(L[yo]||{}).nombre||'alguien'; aviso('🔥 ¡Has adelantado a '+n+'! Vas '+yo+'º en la sala'); mensajeMovil('👥 Sala '+salaCodigo,'Has adelantado a '+n+'. Vas '+yo+'º.'); }
+function errorRed(txt){ salaError=txt; pintarMarcador(); pintarSala(); }
+function conectarSala(){
+  if(!MODO_SALA) return;
+  errorRed('Conectando…');
+  cargarPeer().then(()=>MODO_SALA.host?abrirAnfitrion():unirseAnfitrion()).catch(()=>errorRed('No se puede conectar (¿hay internet?).'));
+}
+function abrirAnfitrion(){
+  const peer=new Peer('rdsuerte-'+MODO_SALA.codigo,PEER_OPT); RED.peer=peer;
+  peer.on('open',()=>{ RED.listo=true; errorRed(''); });
+  peer.on('connection',cn=>{
+    cn.on('open',()=>{ RED.conns.push(cn); });
+    cn.on('data',d=>recibirRed(d,cn));
+    cn.on('close',()=>{ RED.conns=RED.conns.filter(x=>x!==cn); if(cn.idJug){ const o=RED.otros[cn.idJug]; if(o) aviso('👋 '+o.s.n+' se ha ido de la sala'); delete RED.otros[cn.idJug]; } });
+  });
+  peer.on('error',e=>{ if(e.type==='unavailable-id'){ errorRed('Recuperando la sala…'); peer.destroy(); setTimeout(abrirAnfitrion,4000); } else if(e.type!=='peer-unavailable') errorRed('Problema de conexión ('+e.type+'). Reintentando…'); });
+  peer.on('disconnected',()=>{ try{ peer.reconnect(); }catch(e){} });
+}
+function unirseAnfitrion(){
+  const peer=new Peer(PEER_OPT); RED.peer=peer;
+  const reintentar=()=>{ clearTimeout(RED.rt); RED.rt=setTimeout(ir,4000); };
+  function ir(){
+    if(!peer.open) return;
+    const cn=peer.connect('rdsuerte-'+MODO_SALA.codigo);
+    cn.on('open',()=>{ RED.host=cn; RED.listo=true; errorRed(''); });
+    cn.on('data',d=>recibirRed(d,cn));
+    cn.on('close',()=>{ if(RED.host===cn){ RED.host=null; RED.listo=false; RED.otros={}; errorRed('Se ha perdido la conexión con la sala. Reintentando…'); reintentar(); } });
+  }
+  peer.on('open',ir);
+  peer.on('error',e=>{ errorRed(e.type==='peer-unavailable'?'El que creó la sala '+MODO_SALA.codigo+' no está conectado. Reintentando…':'Problema de conexión ('+e.type+'). Reintentando…'); reintentar(); });
+  peer.on('disconnected',()=>{ try{ peer.reconnect(); }catch(e){} });
+}
+function guardarOtro(id,st){
+  if(!st || typeof st!=='object' || typeof st.x!=='number' || typeof st.y!=='number') return;
+  st.n=String(st.n||'Amigo').slice(0,16);
+  let o=RED.otros[id];
+  if(!o){ o=RED.otros[id]={x:st.x,y:st.y,paso:0}; aviso('👥 '+st.n+' está en la sala'); }
+  o.s=st; o.t=performance.now();
+}
+function recibirRed(d,cn){
+  if(!d || typeof d!=='object') return;
+  if(d.t==='yo' && MODO_SALA.host){ if(typeof d.id!=='string' || d.id===MODO_SALA.id) return; cn.idJug=d.id; guardarOtro(d.id,d.s); }
+  else if(d.t==='todos' && !MODO_SALA.host && d.j && typeof d.j==='object'){
+    for(const id in d.j) if(id!==MODO_SALA.id) guardarOtro(id,d.j[id]);
+    for(const id in RED.otros) if(!(id in d.j)){ aviso('👋 '+RED.otros[id].s.n+' se ha ido de la sala'); delete RED.otros[id]; }
+    if(typeof d.hora==='number' && (Math.abs(d.hora-hora)>.3 || d.dia!==dia)){ hora=d.hora; if(typeof d.dia==='number') dia=d.dia; pintarReloj(); }   // todos con la misma hora que el anfitrión
+  }
+}
+setInterval(()=>{                                     // 10 veces por segundo: mando dónde estoy
+  if(!MODO_SALA || !RED.listo) return;
+  const st=SALA.estadoRed(); st.n=MODO_SALA.nombre; st.din=Math.floor(dinero+(bienes.banco||0)); st.ci=ciudadActual().id; st.jg=juego;
+  if(MODO_SALA.host){ const j={[MODO_SALA.id]:st}; for(const id in RED.otros) j[id]=RED.otros[id].s;
+    const m={t:'todos',j,hora,dia}; RED.conns.forEach(cn=>{ try{ cn.send(m); }catch(e){} }); }
+  else if(RED.host){ try{ RED.host.send({t:'yo',id:MODO_SALA.id,s:st}); }catch(e){} }
+  if(++RED.tic%10===0){ actualizarListaSala(st); pintarMesaAmigos(); }
+},100);
+function actualizarListaSala(st){
+  const L=[{nombre:MODO_SALA.nombre,dinero:st.din,ciudad:nombreCiudad(st.ci),activo:true,yo:true}];
+  for(const id in RED.otros){ const o=RED.otros[id].s; L.push({nombre:o.n,dinero:+o.din||0,ciudad:nombreCiudad(o.ci),activo:true,yo:false}); }
+  L.sort((a,b)=>b.dinero-a.dinero);
+  const antes=salaPuesto; salaLista=L; salaPuesto=L.findIndex(j=>j.yo)+1; const yo=salaPuesto;
+  if(antes && L.length>1 && yo>antes){ const n=(L[yo-2]||{}).nombre||'Alguien'; aviso('😱 '+n+' te ha adelantado: vas '+yo+'º',true); mensajeMovil('👥 Sala '+salaCodigo,n+' te ha adelantado. Vas '+yo+'º.'); }
+  else if(antes && L.length>1 && yo<antes){ const n=(L[yo]||{}).nombre||'alguien'; aviso('🔥 ¡Has adelantado a '+n+'! Vas '+yo+'º'); mensajeMovil('👥 Sala '+salaCodigo,'Has adelantado a '+n+'. Vas '+yo+'º.'); }
   pintarMarcador(); pintarSala();
+}
+function pintarMesaAmigos(){             // dentro de un juego (póker, ruleta…): quién de tus amigos está en la misma mesa
+  let h='';
+  if(MODO_SALA && juego!=='sala'){
+    const J=SALA.jugador, ci=ciudadActual().id;
+    const aqui=Object.values(RED.otros).map(o=>o.s).filter(o=>o.ci===ci && o.jg===juego && o.lg==='mundo' && Math.hypot(o.x-J.x,o.y-J.y)<140);
+    if(aqui.length) h='👥 En esta mesa también está'+(aqui.length>1?'n':'')+': '+aqui.map(o=>escHtml(o.n)+' ('+fmt(+o.din||0)+')').join(', ');
+  }
+  if(h!==mesaHtml){ mesaHtml=h; const M=$('mesaAmigos'); M.innerHTML=h; M.style.display=h?'block':'none'; }
 }
 function pintarMarcador(){
   let h='';
   if(salaCodigo){
     const L=salaLista||[];
-    h='<b>👥 Sala '+salaCodigo+'</b>'+(salaError?'<div class="mal">'+escHtml(salaError)+'</div>':'')+(!L.length&&!salaError?'<div>Conectando…</div>':'');
-    L.forEach((j,i)=>{ if(i<3||j.yo) h+='<div class="'+(j.yo?'yo':'')+(j.activo?'':' off')+'">'+(['🥇','🥈','🥉'][i]||(i+1)+'º')+' '+escHtml(j.nombre)+' · '+fmt(j.dinero)+'</div>'; });
+    h='<b>👥 Sala '+salaCodigo+'</b>'+(salaError?'<div class="mal">'+escHtml(salaError)+'</div>':'');
+    L.forEach((j,i)=>{ if(i<3||j.yo) h+='<div class="'+(j.yo?'yo':'')+'">'+(['🥇','🥈','🥉'][i]||(i+1)+'º')+' '+escHtml(j.nombre)+' · '+fmt(j.dinero)+'</div>'; });
     if(L.length===1) h+='<div class="off">Pasa el código a tus amigos</div>';
-  } else if(salaError) h='<div class="mal">'+escHtml(salaError)+'</div>';
+  }
   if(h!==marcadorHtml){ marcadorHtml=h; const M=$('marcadorOnline'); M.innerHTML=h; M.classList.toggle('ver',!!h); }
 }
 function pintarSala(){            // solo la tabla del panel, para no borrar lo que estés escribiendo
   const T=$('onTabla'); if(!T) return;
   const L=salaLista||[];
-  T.innerHTML='<tr><th>#</th><th>Nombre</th><th>Dinero</th><th>Dónde</th></tr>'+(L.length?L.map((j,i)=>`<tr class="${i<3?'top':''}${j.yo?' yo':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td>${escHtml(j.nombre)}${j.yo?' (tú)':''}${j.activo?'':' 💤'}</td><td>${fmt(j.dinero)}</td><td>${escHtml(j.ciudad||'')}</td></tr>`).join('')
-    :'<tr><td colspan="4">'+(salaError?escHtml(salaError):'Conectando con la sala…')+'</td></tr>');
+  T.innerHTML='<tr><th>#</th><th>Nombre</th><th>Dinero</th><th>Dónde</th></tr>'+(L.length?L.map((j,i)=>`<tr class="${i<3?'top':''}${j.yo?' yo':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td>${escHtml(j.nombre)}${j.yo?' (tú)':''}</td><td>${fmt(j.dinero)}</td><td>${escHtml(j.ciudad||'')}</td></tr>`).join('')
+    :'<tr><td colspan="4">'+escHtml(salaError||'Conectando…')+'</td></tr>');
 }
-function entrarSala(c){
-  salaCodigo=c; guardar('rds_sala',c); salaLista=null; salaPuesto=0; salaError='';
-  avisarSala(); pintarMarcador(); repintarPanel(); aviso('👥 Estás en la sala '+c+'. Pásales el código a tus amigos.');
+function entrarEnSala(codigo,host){
+  const nombre=cargar('rds_nombre','');
+  if(!MODO_SALA) guardar('rds_estado_propio',cargar('rds_estado',null));        // tu partida de siempre, a salvo
+  guardar('rds_modo_sala',{codigo,host,id:'j'+Math.random().toString(36).slice(2,10),nombre});
+  bloqueoGuardar=true; localStorage.removeItem('rds_estado');                   // partida nueva de la sala: 100 €
+  location.reload();
 }
-function salirSala(llena){
-  if(salaCodigo && !llena) fetch(SALA_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({c:salaCodigo,p:idPartida(),salir:1}),keepalive:true}).catch(()=>{});
-  salaCodigo=''; guardar('rds_sala',''); salaLista=null; salaPuesto=0; salaError='';
-  pintarMarcador(); if($('panel').classList.contains('ver') && $('panelTit').textContent.includes('ONLINE')) repintarPanel();
+function salirDeSala(){
+  const propia=cargar('rds_estado_propio',null);
+  bloqueoGuardar=true;
+  if(propia) localStorage.setItem('rds_estado',JSON.stringify(propia)); else localStorage.removeItem('rds_estado');
+  localStorage.removeItem('rds_estado_propio'); localStorage.removeItem('rds_modo_sala');
+  try{ RED.peer&&RED.peer.destroy(); }catch(e){}
+  location.reload();
 }
 function abrirOnline(){
-  abrirPanel('👥 ONLINE CON AMIGOS',C=>{
-    const nombre = borradorNombre!==null ? borradorNombre : cargar('rds_nombre','');
-    C.insertAdjacentHTML('beforeend',`<p class="nota">Uno crea una sala y pasa el código; los demás se unen con él. Cada uno juega su partida y, abajo a la izquierda, veis en directo quién tiene más dinero (dinero + banco). Hasta 10 por sala.</p>
-      <div class="rankForm"><input id="onNombre" maxlength="16" placeholder="Tu nombre" value="${escHtml(nombre)}"></div>`);
-    const inp=$('onNombre'); inp.oninput=()=>{ borradorNombre=inp.value; };
-    const nom=()=>{ const n=inp.value.trim().slice(0,16); if(!n){ inp.focus(); aviso('Escribe tu nombre primero',true); return null; } guardar('rds_nombre',n); borradorNombre=null; return n; };
-    if(!salaCodigo){
-      if(salaError) C.insertAdjacentHTML('beforeend','<p class="nota" style="color:#ff8a8a">'+escHtml(salaError)+'</p>');
-      filaAccion(C,{ico:'➕',nombre:'Crear una sala',desc:'Te damos un código para tus amigos.',boton:'CREAR',accion:()=>{ if(!nom()) return; let c=''; for(let i=0;i<5;i++) c+=LETRAS_SALA[Math.floor(Math.random()*LETRAS_SALA.length)]; entrarSala(c); }});
+  abrirPanel('👥 JUGAR CON AMIGOS',C=>{
+    if(!MODO_SALA){
+      const nombre = borradorNombre!==null ? borradorNombre : cargar('rds_nombre','');
+      C.insertAdjacentHTML('beforeend',`<p class="nota">Estaréis en el mismo mundo: os veis andar, en las mesas, en coche, en barco y en el mismo avión (si estáis en la misma ciudad). Uno crea la sala y pasa el código; los demás se unen con él.</p>
+        <p class="nota">⚠️ Al entrar en una sala <b>empezáis todos con 100 €</b>. Tu partida de siempre se guarda y vuelve tal cual cuando salgas de la sala.</p>
+        <div class="rankForm"><input id="onNombre" maxlength="16" placeholder="Tu nombre" value="${escHtml(nombre)}"></div>`);
+      const inp=$('onNombre'); inp.oninput=()=>{ borradorNombre=inp.value; };
+      const nom=()=>{ const n=inp.value.trim().slice(0,16); if(!n){ inp.focus(); aviso('Escribe tu nombre primero',true); return null; } guardar('rds_nombre',n); borradorNombre=null; return n; };
+      filaAccion(C,{ico:'➕',nombre:'Crear una sala',desc:'Eres el anfitrión: te damos un código para tus amigos.',boton:'CREAR',accion:()=>{ if(!nom()) return; let c=''; for(let i=0;i<5;i++) c+=LETRAS_SALA[Math.floor(Math.random()*LETRAS_SALA.length)]; entrarEnSala(c,true); }});
       C.insertAdjacentHTML('beforeend','<div class="rankForm"><input id="onCodigo" maxlength="8" placeholder="Código de la sala" style="text-transform:uppercase"><button id="onUnirse">UNIRSE</button></div>');
       $('onUnirse').onclick=()=>{ if(!nom()) return; const c=$('onCodigo').value.trim().toUpperCase();
-        if(!/^[A-Z0-9]{4,8}$/.test(c)){ aviso('El código tiene de 4 a 8 letras o números',true); return; } entrarSala(c); };
+        if(!/^[A-Z0-9]{4,8}$/.test(c)){ aviso('El código tiene de 4 a 8 letras o números',true); return; } entrarEnSala(c,false); };
       return;
     }
-    inp.onchange=()=>{ if(nom()) avisarSala(); };
-    C.insertAdjacentHTML('beforeend',`<p class="nota" style="text-align:center">Código de tu sala<br><span class="salaCod">${salaCodigo}</span></p><table class="rank" id="onTabla"></table>`);
+    C.insertAdjacentHTML('beforeend',`<p class="nota" style="text-align:center">${MODO_SALA.host?'Has creado la sala':'Estás en la sala'} · eres <b>${escHtml(MODO_SALA.nombre)}</b><br><span class="salaCod">${salaCodigo}</span><br>${MODO_SALA.host?'Pásales el código a tus amigos. Si cierras el juego, la sala se para hasta que vuelvas.':'Si el que la creó cierra el juego, la sala se para hasta que vuelva.'}</p><table class="rank" id="onTabla"></table>`);
     pintarSala();
-    filaAccion(C,{ico:'🚪',nombre:'Salir de la sala',desc:'Dejas de competir con ellos. Tu partida sigue igual.',boton:'SALIR',accion:()=>salirSala()});
+    filaAccion(C,{ico:'🚪',nombre:'Salir de la sala',desc:'Vuelves a tu partida de siempre, con el dinero que tenías. Lo de esta sala se pierde.',boton:'SALIR',accion:()=>salirDeSala()});
   });
 }
+
 /* ---------- El móvil (en el avión): dinero, mensajes, tu sala y una minitragaperras ---------- */
 const MENSAJES_AZAR=[['👩 Mamá','¿Has llegado ya? Avisa cuando aterrices.'],['🎩 Don Fortunato','Tengo encargos nuevos para ti, joven.'],
   ['😎 Toni el Rápido','¿Una carrera cuando vuelvas?'],['🕴️ Tu guardaespaldas','Le esperamos en el aeropuerto, jefe.'],
@@ -2868,8 +2941,6 @@ function abrirMovil(){
     [...new Set([100,10000,Math.max(100,Math.floor(dinero*.01))])].forEach(a=>filaCompra(C,{ico:'🎰',nombre:'Tirar',desc:'Apuestas '+fmt(a)+'.',precio:a,boton:'TIRAR',accion:()=>tirarMovil(a)}));
   });
 }
-setInterval(avisarSala,5000);
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden) avisarSala(); });
 
 /* ---------- Encargos de Don Fortunato ---------- */
 // tipo + meta = se cuenta con eventos · cond = se cumple cuando pasa algo en tu partida
@@ -4000,6 +4071,69 @@ const SALA = (()=>{
     neon('AEROPUERTO',x+w/2-20,y+10,'#8fd3ff',15);
   }});
   let vuelo=null, vbEstado='';
+  // --- Amigos de la sala online ---
+  let pasajero=null;                     // id del amigo con el que vas de pasajero
+  const otrosRed=()=>Object.entries(RED.otros).filter(([,o])=>o.s);
+  const ROPA_DEF={piel:'#e0ac69',pelo:'#2b1b0e',camisa:'#1e6fd9',pant:'#222',zap:'#111'};
+  function etiqueta(txt,x,y,col){
+    c.font='6px '+FUENTE; c.textAlign='center'; c.textBaseline='middle';
+    const w=c.measureText(txt).width+6; c.fillStyle='rgba(0,0,0,.7)'; c.fillRect(Math.round(x-w/2),Math.round(y-5),Math.round(w),9);
+    c.fillStyle=col||'#7bff9e'; c.fillText(txt,Math.round(x),Math.round(y));
+  }
+  function personaAmigo(o,x,y,extra){
+    const st=o.s; o.paso=(o.paso||0)+(st.anda?1.2:0);
+    persona(Object.assign({x,y,dir:st.dir||'d',anda:!!st.anda,paso:o.paso,ropa:st.ropa&&typeof st.ropa==='object'?st.ropa:ROPA_DEF},extra||{}));
+  }
+  function estadoRed(){
+    const j=jugador, cc=conduciendo(), V=vuelo;
+    const st={x:Math.round(j.x),y:Math.round(j.y),dir:j.dir,anda:!!j.anda,ropa:j.ropa,lg:V?'vuelo':enCasa?'casa':'mundo',
+      veh:cc?{id:cc.id,ang:+(cc.ang||0).toFixed(2)}:null, pas:pasajero};
+    if(V){ const pp=V.p||{}; st.vu={fid:V.fid||'',ori:V.ori||ciudadActual().id,dest:V.dest||'',fase:V.fase,e:+(V.e||0).toFixed(2),cr:V.crash??null,
+      as:V.asiento?V.asientos.indexOf(V.asiento):-1,p:{x:Math.round(pp.x||0),y:Math.round(pp.y||0),dir:pp.dir,anda:!!pp.anda},
+      rx:V.robo?+(V.robo.x/vw).toFixed(3):null,ry:V.robo?+(V.robo.y/vh).toFixed(3):null,ra:V.robo?+V.robo.ang.toFixed(2):0}; }
+    return st;
+  }
+  function amigoConVehiculoCerca(){
+    const j=jugador, ci=ciudadActual().id;
+    for(const [id,o] of otrosRed()){ const st=o.s; if(st.ci===ci && st.lg==='mundo' && st.veh && !st.pas && Math.hypot(st.x-j.x,st.y-j.y)<24) return id; }
+    return null;
+  }
+  const zonaSubirAmigo={txt:'',boton:'SUBIR',accion:()=>{ if(zonaSubirAmigo.id) subirDePasajero(zonaSubirAmigo.id); }};
+  const zonaBajarAmigo={txt:'Vas de pasajero',boton:'BAJAR',accion:()=>bajarDePasajero(false)};
+  function subirDePasajero(id){
+    const o=RED.otros[id]; if(!o||conduciendo()) return;
+    pasajero=id; jugador.ruta=[]; jugador.auto=null; teclas.clear(); pistaVista=undefined;
+    SFX.palanca(); avisoSala('🚗 Te subes de pasajero con '+o.s.n+'. Conduce '+o.s.n+'.');
+  }
+  function bajarDePasajero(forzado){
+    const j=jugador; let mejor=null, md=1e9;
+    for(let r=8;r<=(forzado?260:40);r+=6) for(let a=0;a<16;a++){ const x=j.x+Math.cos(a/16*TAU)*r, y=j.y+Math.sin(a/16*TAU)*r;
+      if(libre(x,y)){ const d=Math.hypot(x-j.x,y-j.y); if(d<md){ md=d; mejor={x,y}; } } }
+    if(!mejor && !forzado){ avisoSala('⚓ Acercaos a tierra para que puedas bajarte.',true); return; }
+    pasajero=null; if(mejor){ j.x=mejor.x; j.y=mejor.y; } j.dir='d'; j.ruta=[]; pistaVista=undefined;
+    escoltas.forEach((g,k)=>{ g.x=j.x+(k%2?10:-10); g.y=j.y+(k<2?8:-8); });
+  }
+  function seguirConductor(){             // de pasajero vas donde vaya el que conduce, también a otra ciudad por mar
+    const o=RED.otros[pasajero], st=o&&o.s, j=jugador;
+    if(!st || !st.veh || st.lg!=='mundo'){ const n=st?st.n:'Tu amigo'; bajarDePasajero(true); avisoSala('🚗 '+n+' se ha bajado: tú también.'); return; }
+    if(st.ci!==ciudadActual().id){ const id=pasajero; cambiarCiudad(st.ci,null,'avion'); pasajero=id; avisoSala('🌊 Llegáis por mar a '+nombreCiudad(st.ci)+'.'); }
+    j.x=st.x; j.y=st.y; j.anda=false; j.ruta=[];
+  }
+  function dibujarAmigos(lista,vis){
+    const ci=ciudadActual().id;
+    for(const [id,o] of otrosRed()){
+      const st=o.s; if(st.ci!==ci || st.lg!=='mundo' || st.pas) continue;
+      if(Math.hypot(st.x-o.x,st.y-o.y)>200){ o.x=st.x; o.y=st.y; } else { o.x+=(st.x-o.x)*.25; o.y+=(st.y-o.y)*.25; }
+      if(!vis(o.y)) continue;
+      const lleva=otrosRed().filter(([,q])=>q.s.pas===id).length+(pasajero===id?1:0);
+      const jugando=st.jg && st.jg!=='sala';
+      lista.push({y:o.y,dibujar:()=>{
+        if(st.veh){ const P={x:o.x,y:o.y,dir:st.dir,anda:false,ropa:st.ropa&&typeof st.ropa==='object'?st.ropa:ROPA_DEF}; conJinete(cocheDe({id:st.veh.id}),P,st.veh.ang||0); }
+        else personaAmigo(o,o.x,o.y,{sentado:jugando});
+        etiqueta(st.n+(lleva?' +'+lleva:'')+(jugando?' · JUGANDO':''),o.x,o.y-(st.veh?32:28));
+      }});
+    }
+  }
   function avionArriba(x,y,s,ang,sombra){          // el avión visto desde arriba (mira a la derecha)
     c.save(); c.translate(x,y); c.rotate(ang||0); c.scale(s,s);
     const col=k=>sombra?'rgba(0,0,0,.28)':k;
@@ -4040,7 +4174,8 @@ const SALA = (()=>{
     for(let r=0;r<13;r++) [30,48,102,120].forEach((y,q)=>asientos.push({x:84+r*34,y,r,q}));
     const mio=asientos.find(a=>a.r===3&&a.q===1);
     return {fase:'despegue',e:0,off:0,alt:0,dest:id,W,H,ox:0,oy:0,destino:null,asientos,asiento:mio,
-      pasajeros:asientos.filter(a=>a!==mio&&Math.random()<.6).map(a=>({x:a.x,y:a.y+5,dir:'l',ropa:ropaAzar(),sentado:true,paso:0})),
+      pasajeros:asientos.filter(a=>a!==mio&&Math.random()<.6).map(a=>({x:a.x,y:a.y+5,dir:'l',ropa:ropaAzar(),sentado:true,paso:0,as:asientos.indexOf(a)})),
+      ori:ciudadActual().id, fid:'',
       tro:{x:W-46,y:36}, azafata:{x:W-30,y:60,dir:'l',ropa:{piel:azar(PIELES),pelo:'#2b1b0e',camisa:'#1e3a6a',pant:'#1e3a6a',zap:'#111'},paso:0},
       p:{x:mio.x,y:76,dir:'l',ropa:jugador.ropa,paso:0,anda:false},
       crash: Math.random()<PROB_AVION ? 12+Math.random()*38 : null,
@@ -4056,8 +4191,43 @@ const SALA = (()=>{
     }
     if(!(B[id]>0)) return;
     B[id]--; guardarEstado();
-    vuelo=nuevoVuelo(id); teclas.clear(); pistaVista=undefined;
-    SFX.efecto(); avisoSala('🛫 Embarcas rumbo a '+nombreCiudad(id)+'. ¡Despegamos!');
+    vuelo=nuevoVuelo(id); teclas.clear(); pistaVista=undefined; SFX.efecto();
+    if(!MODO_SALA){ avisoSala('🛫 Embarcas rumbo a '+nombreCiudad(id)+'. ¡Despegamos!'); return; }
+    const amigo=vueloAmigo(id);
+    if(amigo){                              // te subes al avión de tu amigo: mismo vuelo, mismo momento
+      const u=amigo.s.vu; Object.assign(vuelo,{fid:u.fid,e:u.e,fase:u.e<0?'espera':'despegue',crash:u.cr});
+      elegirAsiento(); avisoSala('🛫 Te subes al mismo avión que '+amigo.s.n+'.');
+    } else {
+      Object.assign(vuelo,{fid:MODO_SALA.id+'-'+Date.now().toString(36),e:-12,fase:'espera'});
+      avisoSala('🛫 Embarcando: el avión sale en 12 segundos. Tus amigos con billete a '+nombreCiudad(id)+' pueden subirse.');
+    }
+  }
+  function vueloAmigo(dest){
+    const ci=ciudadActual().id;
+    return otrosRed().map(([,o])=>o).find(o=>{ const u=o.s.vu; return o.s.lg==='vuelo' && u && u.fid && u.ori===ci && u.dest===dest && u.e<3 && ['espera','despegue'].includes(u.fase); })||null;
+  }
+  const asientosAmigos=V=>otrosRed().map(([,o])=>o.s).filter(st=>st.lg==='vuelo'&&st.vu&&st.vu.fid&&st.vu.fid===V.fid).map(st=>st.vu.as);
+  function elegirAsiento(){
+    const V=vuelo, ocup=asientosAmigos(V);
+    const orden=[3,4,2,5,6,1,7].flatMap(r=>[1,2,0,3].map(q=>V.asientos.findIndex(a=>a.r===r&&a.q===q)));
+    const k=orden.find(i=>!ocup.includes(i)); if(k===undefined) return;
+    V.asiento=V.asientos[k]; V.p.x=V.asiento.x;
+    V.pasajeros=V.pasajeros.filter(g=>g.as!==k);
+  }
+  function robadorDe(V){ if(!MODO_SALA||!V.fid) return null;
+    return otrosRed().find(([,o])=>o.s.lg==='vuelo'&&o.s.vu&&o.s.vu.fid===V.fid&&o.s.vu.fase==='pirata')||null; }
+  function actualizarRehen(){              // tu amigo ha robado el avión en el que vas
+    const V=vuelo, o=RED.otros[V.robador], st=o&&o.s;
+    if(!st){ V.fase='aire'; V.robador=null; avisoSala('El que robó el avión se ha desconectado: el avión sigue su rumbo.'); return; }
+    if(st.lg==='vuelo' && st.vu && st.vu.fid===V.fid){
+      V.e=st.vu.e; V.dest=st.vu.dest||V.dest; if(st.vu.rx!=null){ V.rx=st.vu.rx; V.ry=st.vu.ry; V.ra=st.vu.ra; }
+      if(st.vu.fase==='cae'){ V.fase='cae'; V.tc=V.e; V.motivo='combustible'; avisoSala('⛽ ¡El avión robado se ha quedado sin combustible!',true); [800,600,800,600].forEach((f,k)=>tono(f,k*.3,.25,'square',.1)); }
+      else if(st.vu.fase==='aterrizaje'){ V.fase='aterrizaje'; V.ta=V.e; }
+      return;
+    }
+    vuelo=null; ponerPista(null);          // el que pilotaba ya está en tierra
+    if(st.ci!==ciudadActual().id){ cambiarCiudad(st.ci,null,'avion'); aviso('🛬 '+st.n+' ha aterrizado el avión robado en '+nombreCiudad(st.ci)+'.'); }
+    else { Object.assign(jugador,{x:PUERTA_AERO.x,y:PUERTA_AERO.y,dir:'d',ruta:[]}); aviso('🚔 Los cazas han obligado a aterrizar. A '+st.n+' lo detienen; a ti te dejan ir.'); }
   }
   function levantarse(){ const V=vuelo; if(!V||V.fase!=='aire') return; V.fase='cabina'; V.ventana=false; V.p.x=V.asiento.x; V.p.y=76; V.p.dir='d'; V.destino=null; teclas.clear();
     tono(900,0,.05,'square',.06); avisoSala('🔓 Te desabrochas el cinturón. Puedes pasear por el avión.'); }
@@ -4209,6 +4379,11 @@ const SALA = (()=>{
       return;
     }
     V.e+=dt;
+    if(V.fase==='rehen'){ actualizarRehen(); if(!vuelo) return; }
+    if((V.fase==='aire'||V.fase==='cabina') && MODO_SALA){ const r=robadorDe(V);
+      if(r){ V.fase='rehen'; V.robador=r[0]; V.ventana=false; V.banio=0; V.p.oculto=false; V.rx=.45; V.ry=.5; V.ra=0;
+        avisoSala('🏴‍☠️ ¡'+r[1].s.n+' ha robado el avión! Vas con él.',true); [500,700,500,700].forEach((f,k)=>tono(f,k*.18,.15,'sawtooth',.08)); } }
+    if(V.fase==='espera' && V.e>=0){ V.fase='despegue'; avisoSala('🛫 ¡Despegamos!'); }
     if(V.fase==='pirata'){ actualizarRobo(dt); if(!vuelo) return; }
     eventosVuelo();
     if(V.crash!==null && V.e>=V.crash && (V.fase==='aire'||V.fase==='cabina')){
@@ -4217,7 +4392,7 @@ const SALA = (()=>{
     if(V.fase==='despegue' && V.e>=7){ V.fase='aire'; avisoSala('✈️ Ya estamos en el aire. Pulsa E (o LEVANTARSE) para desabrocharte el cinturón.'); }
     if(V.fase==='cabina' && V.e>=T_VUELO-6) sentarse(true);
     if((V.fase==='aire'||V.fase==='pirata') && V.e>=T_VUELO){ V.ventana=false; V.fase='aterrizaje'; V.ta=V.e; avisoSala('🛬 Aterrizando en '+nombreCiudad(V.dest)+'…'); }
-    const k = V.fase==='despegue' ? V.e : V.fase==='aterrizaje' ? Math.max(0,6-(V.e-V.ta))*1.2 : 7.2;
+    const k = V.fase==='espera' ? 0 : V.fase==='despegue' ? V.e : V.fase==='aterrizaje' ? Math.max(0,6-(V.e-V.ta))*1.2 : 7.2;
     V.alt=Math.min(1,Math.max(0,(k-4)/3)); V.vel=Math.min(1,k/4)*320; V.off+=V.vel*dt;
     if(V.fase==='aterrizaje' && V.e-V.ta>=6.5){
       const id=V.dest; vuelo=null; ponerPista(null); cambiarCiudad(id,null,'avion');
@@ -4232,7 +4407,7 @@ const SALA = (()=>{
       ponerPista(V.banio||V.caidoHasta>V.e ? null : p.x<72 ? zonaPilotos : p.x>V.W-34 && p.y>90 ? zonaBanio : Math.hypot(p.x-V.tro.x,p.y-V.tro.y)<32 ? zonaSouvenirs : Math.abs(p.x-V.asiento.x)<16 && p.y<84 ? zonaSentarse : null); }
     else ponerPista(V.fase==='aire'?zonaLevantarse:V.fase==='pirata'?zonaTurbo:null);
     const resta=Math.max(0,Math.ceil(T_VUELO-V.e));
-    ponerHud('✈️ '+nombreCiudad(V.dest)+' · '+Math.floor(resta/60)+':'+String(resta%60).padStart(2,'0')+(V.fase==='pirata'?' · 🏴‍☠️ avión robado':V.fase==='cabina'?' · 🔓 de pie':V.fase==='aire'?' · 🔒 sentado':''));
+    ponerHud('✈️ '+nombreCiudad(V.dest)+' · '+Math.floor(resta/60)+':'+String(resta%60).padStart(2,'0')+(V.fase==='pirata'?' · 🏴‍☠️ avión robado':V.fase==='rehen'?' · 🏴‍☠️ te llevan':V.fase==='espera'?' · embarcando':V.fase==='cabina'?' · 🔓 de pie':V.fase==='aire'?' · 🔒 sentado':''));
   }
   function camaraInt(V,p){
     V.ox = vw>=V.W ? Math.round((vw-V.W)/2) : Math.round(-Math.max(0,Math.min(V.W-vw,p.x-vw/2)));
@@ -4264,6 +4439,8 @@ const SALA = (()=>{
       [[40,120],[40,160],[240,120],[240,160]].forEach(([x,y])=>lista.push({y:y+9,dibujar:()=>{ c.fillStyle='#455a64'; c.fillRect(x,y,120,10); c.fillStyle='#607d8b'; for(let q=0;q<8;q++) c.fillRect(x+2+q*15,y+1,12,8); }}));
       V.agentes.forEach(g=>lista.push({y:g.y,dibujar:()=>persona(g)}));
       V.gente.forEach(g=>lista.push({y:g.y,dibujar:()=>persona(g)}));
+      if(MODO_SALA) otrosRed().forEach(([,o])=>{ const st=o.s; if(st.lg!=='vuelo'||!st.vu||st.vu.fase!=='terminal'||st.ci!==ciudadActual().id) return;
+        const u=st.vu.p; lista.push({y:u.y,dibujar:()=>{ personaAmigo({s:Object.assign({},st,{dir:u.dir,anda:u.anda}),paso:o.paso},u.x,u.y); etiqueta(st.n,u.x,u.y-24); }}); });
       lista.push({y:V.p.y,dibujar:()=>persona(V.p)});
       lista.sort((a,b)=>a.y-b.y).forEach(o=>o.dibujar());
       return;
@@ -4285,7 +4462,11 @@ const SALA = (()=>{
       V.asientos.forEach(a=>lista.push({y:a.y-1,dibujar:()=>{ c.fillStyle=a===V.asiento?'#c9940a':'#3a4a9a'; c.fillRect(a.x-7,a.y-7,14,14); c.fillStyle='#0004'; c.fillRect(a.x+4,a.y-7,3,14); }}));
       const T2=V.tro; lista.push({y:T2.y+6,dibujar:()=>{ c.fillStyle='#ccc'; c.fillRect(T2.x-8,T2.y-6,16,12); c.fillStyle='#d0021b'; c.fillRect(T2.x-8,T2.y-6,16,2);
         c.fillStyle='#ffd700'; c.fillRect(T2.x-5,T2.y-2,3,3); c.fillStyle='#ff5f6d'; c.fillRect(T2.x+1,T2.y-2,3,3); }});
-      V.pasajeros.forEach(g=>lista.push({y:g.y,dibujar:()=>persona(g)}));
+      const amigos=MODO_SALA?otrosRed().filter(([,o])=>o.s.lg==='vuelo'&&o.s.vu&&V.fid&&o.s.vu.fid===V.fid):[], ocup=amigos.map(([,o])=>o.s.vu.as);
+      V.pasajeros.forEach(g=>{ if(!ocup.includes(g.as)) lista.push({y:g.y,dibujar:()=>persona(g)}); });
+      amigos.forEach(([,o])=>{ const u=o.s.vu, a=V.asientos[u.as], dePie=u.fase==='cabina';
+        const x=dePie?u.p.x:(a?a.x:0), y=dePie?u.p.y:(a?a.y+5:0); if(!dePie&&!a) return;
+        lista.push({y,dibujar:()=>{ personaAmigo({s:Object.assign({},o.s,{dir:dePie?u.p.dir:'l',anda:dePie&&u.p.anda}),paso:o.paso},x,y,{sentado:!dePie}); etiqueta(o.s.n,x,y-24); }}); });
       lista.push({y:V.azafata.y,dibujar:()=>persona(V.azafata)});
       if(V.colaHasta>t) lista.push({y:112,dibujar:()=>persona(V.colaP||(V.colaP={x:W-42,y:112,dir:'r',ropa:ropaAzar(),paso:0,burbuja:{txt:'¡Hay cola!',hasta:t+2}}))});
       lista.push({y:V.p.y,dibujar:()=>persona(V.p)});
@@ -4296,7 +4477,7 @@ const SALA = (()=>{
     // el avión visto desde fuera
     c.setTransform(1,0,0,1,sx,sy);
     const cx=vw/2, cy=vh/2, alt=V.alt;
-    if(V.fase==='aire'||V.fase==='cae'||V.fase==='pirata'){
+    if(V.fase==='aire'||V.fase==='cae'||V.fase==='pirata'||V.fase==='rehen'){
       c.fillStyle='#2a7fd4'; c.fillRect(0,0,vw,vh);
       c.fillStyle='#bfe6ff'; for(let y=6;y<vh;y+=18) for(let x=0;x<vw+40;x+=40){ const xx=((x-V.off*.15+(y%36?20:0))%(vw+40)+vw+40)%(vw+40)-20; c.fillRect(xx,y,10,1); }
       for(let q=0;q<3;q++){ const xx=((q*vw*.6-V.off*.12)%(vw*1.8)+vw*1.8)%(vw*1.8)-vw*.4, yy=vh*(.2+q*.3);
@@ -4315,6 +4496,9 @@ const SALA = (()=>{
       else { const r=(e-3.2)*90; c.fillStyle='#ff7f2a'; c.beginPath(); c.arc(cx,cy+60,r,0,TAU); c.fill();
         c.fillStyle='#ffd23f'; c.beginPath(); c.arc(cx,cy+60,r*.6,0,TAU); c.fill(); c.fillStyle='rgba(255,255,255,'+Math.max(0,.8-(e-3.2))+')'; c.fillRect(0,0,vw,vh); }
     } else if(V.fase==='pirata') dibujarRobo(V);
+    else if(V.fase==='rehen'){ const x=V.rx*vw, y=V.ry*vh; avionArriba(x+18,y+18,.72,V.ra,true); avionArriba(x,y,.8,V.ra);
+      const o=RED.otros[V.robador]; c.font='6px '+FUENTE; c.textAlign='center'; c.textBaseline='middle'; c.fillStyle='#ffcc33';
+      c.fillText(((o&&o.s.n)||'TU AMIGO').toUpperCase()+' HA ROBADO EL AVION',cx,60); }
     else {
       const s=1+alt*.8, bob=V.fase==='aire'?Math.sin(V.e*2)*2:0;
       avionArriba(cx+10+alt*30,cy+10+alt*30,s*.9,0,true);
@@ -4328,6 +4512,7 @@ const SALA = (()=>{
     c.fillText(ciudadActual().nombre.toUpperCase(),16,vh-35); c.textAlign='right'; c.fillText(nombreCiudad(V.dest).toUpperCase(),vw-16,vh-35);
     if(V.fase==='aire'){ c.textAlign='center'; c.fillStyle='#fff'; c.fillText('E: LEVANTARTE · M: MOVIL · V: VENTANILLA',cx,vh-52); }
     if(V.fase==='pirata'){ c.textAlign='center'; c.fillStyle='#fff'; c.fillText('FLECHAS: PILOTAR · ESPACIO: TURBO',cx,vh-52); }
+    if(V.fase==='espera'){ c.textAlign='center'; c.fillStyle='#fff'; c.fillText('EMBARCANDO... EL AVION SALE EN '+Math.ceil(-V.e)+' S',cx,vh-52); }
   }
 
   const INTERIOR_COCHE=R(0,0,960,426);
@@ -5147,7 +5332,7 @@ const SALA = (()=>{
   function volverAEntrar(){
     for(let i=gente.length-1;i>=0;i--) if(gente[i].tipo==='guardia') gente.splice(i,1);
     cine=null; Object.assign(jugador,{x:18*T,y:24*T+6,dir:'u',oculto:false,salto:0,ruta:[],auto:null,autoCoche:-1,vuelta:null,burbuja:null});
-    ladrones.length=0; escoltas.length=0; misiones.length=0; ninos.length=0; vuelo=null; pirata=null;
+    ladrones.length=0; escoltas.length=0; misiones.length=0; ninos.length=0; vuelo=null; pirata=null; pasajero=null;
     policias.length=0; busca=0; carrera=null; mascota=null; jugador.ropa=aspectoJugador(); enCasa=null; for(const k in zcache) delete zcache[k]; rejilla=null;
     CASAS.forEach(k=>{ k.vecino.oculto=true; k.cerrada=false; k.msg=null; k.minimo=0; k.paciencia=3; k.enfado=0; k.contra=0; });
   }
@@ -5165,6 +5350,7 @@ const SALA = (()=>{
     if(teclas.has('ArrowLeft')||teclas.has('KeyA')) dx--; if(teclas.has('ArrowRight')||teclas.has('KeyD')) dx++;
     if(teclas.has('ArrowUp')||teclas.has('KeyW')) dy--;   if(teclas.has('ArrowDown')||teclas.has('KeyS')) dy++;
     if(carrera && carrera.fase==='cuenta'){ dx=0; dy=0; }
+    if(pasajero){ dx=0; dy=0; jugador.ruta=[]; }
     const j=jugador, cc=conduciendo(), sinGas=cc&&(cc.gas??100)<=0, vel=cc?cocheDe(cc).vel*(sinGas?(cocheDe(cc).agua?0:.25):1):72, barco=cc&&cocheDe(cc).agua, lib=barco?libreBarco:cc?libreCoche:libre;
     const x0=j.x, y0=j.y;
     if(dx||dy){
@@ -5183,6 +5369,7 @@ const SALA = (()=>{
     if(barco && !libreBarco(j.x,j.y)){ j.x=x0; j.y=y0; j.ruta=[]; j.anda=false; }
     if(!barco || j.y<WH-60) finMar=false;
     else if(j.y>WH-22 && !finMar){ finMar=true; j.ruta=[]; teclas.clear(); setTimeout(abrirViajeMar,0); }   // final del mar: ¿a qué ciudad?
+    if(pasajero) seguirConductor();
     if(cc){
       cc.x=j.x; cc.y=j.y;
       const dist=Math.hypot(j.x-x0,j.y-y0);
@@ -5219,11 +5406,14 @@ const SALA = (()=>{
     }
     actualizarCalle(dt);
     // sitio donde puedes jugar (o subir/bajar del coche)
-    let z=null;
-    if(cc && barco) z = dentro(j.x,j.y,MUELLE_GAS) && (cc.gas??100)<99.5 ? zonaGasPuerto : sinGas ? zonaRemolque : zonaCoche(bienes.conduce,true);
+    let z=null, amigo=null;
+    if(pasajero){ const o=RED.otros[pasajero]; zonaBajarAmigo.txt=o?'Vas de pasajero con '+o.s.n:'Vas de pasajero'; z=zonaBajarAmigo; }
+    else if(cc && barco) z = dentro(j.x,j.y,MUELLE_GAS) && (cc.gas??100)<99.5 ? zonaGasPuerto : sinGas ? zonaRemolque : zonaCoche(bienes.conduce,true);
     else if(cc) z = dentro(j.x,j.y,GAS_ZONA) ? zonaGas : (!carrera && dentro(j.x,j.y,CARRERA_ZONA)) ? zonaCarrera : zonaCoche(bienes.conduce,true);
     else { const i=bienes.coches.findIndex(k=>!k.alquiler && Math.hypot(k.x-j.x,k.y-j.y)<18);
-      z = i>=0 ? zonaCoche(i,false) : (zonas.find(z=>(!z.si||z.si())&&dentro(j.x,j.y,z))||null); }
+      if(i<0 && MODO_SALA) amigo=amigoConVehiculoCerca();
+      if(amigo){ const o=RED.otros[amigo]; zonaSubirAmigo.id=amigo; zonaSubirAmigo.txt=cocheDe({id:o.s.veh.id}).nombre+' de '+o.s.n; if(pistaVista===zonaSubirAmigo) $('salaTxt').textContent=zonaSubirAmigo.txt; }
+      z = i>=0 ? zonaCoche(i,false) : amigo ? zonaSubirAmigo : (zonas.find(z=>(!z.si||z.si())&&dentro(j.x,j.y,z))||null); }
     if(z!==pistaVista){
       pistaVista=z; const P=$('salaPista');
       if(z){ $('salaTxt').textContent=z.txt; $('btnEntrar').textContent=z.boton; P.classList.add('ver'); } else P.classList.remove('ver');
@@ -5273,7 +5463,8 @@ const SALA = (()=>{
     bienes.coches.forEach((k,i)=>{ if(i!==bienes.conduce && !k.alquiler && vis(k.y)) lista.push({y:k.y,dibujar:()=>dibujaCocheModelo(cocheDe(k),k.x,k.y,k.ang)}); });
     trafico.forEach(v=>{ const q=enRecorrido(v.d); if(vis(q.y)) lista.push({y:q.y,dibujar:()=>dibujaCocheModelo(v.m,q.x,q.y,q.ang)}); });
     if(pirata && pirata.x!==undefined){ const P=pirata; lista.push({y:P.y,dibujar:()=>{ c.globalAlpha=P.hundida?Math.max(0,P.hundida/1.5):1; dibujaCocheModelo(LANCHA_NEGRA,P.x,P.y,P.ang); c.globalAlpha=1; }}); }
-    lista.push(cc ? {y:j.y,dibujar:()=>conJinete(cocheDe(cc),j,cc.ang)} : {y:j.y,dibujar:()=>persona(j)});
+    if(MODO_SALA) dibujarAmigos(lista,vis);
+    if(!pasajero) lista.push(cc ? {y:j.y,dibujar:()=>conJinete(cocheDe(cc),j,cc.ang)} : {y:j.y,dibujar:()=>persona(j)});
     lista.sort((a,b)=>a.y-b.y).forEach(o=>o.dibujar());
     ladrones.forEach(l=>{ if(l.estado!=='ko') return; for(let k=0;k<3;k++){ const a=t*6+k*2.1; c.fillStyle='#ffd700'; c.fillRect(Math.round(l.x+Math.cos(a)*6)-1,Math.round(l.y-20+Math.sin(a)*2)-1,2,2); } });
     efectos2.forEach(e=>{ c.strokeStyle=e.tipo==='taser'?'#7fe9ff':e.tipo==='pistola'?'#fff27a':'#ffffff'; c.lineWidth=e.tipo==='porra'?2:1;
@@ -5346,6 +5537,7 @@ const SALA = (()=>{
       if(vuelo.fase==='terminal'||vuelo.fase==='cabina') vuelo.destino={x:(e.clientX-r.left)/r.width*vw-vuelo.ox, y:(e.clientY-r.top)/r.height*vh-vuelo.oy}; return; }
     if(enCasa){ enCasa.destino={x:(e.clientX-r.left)/r.width*vw-enCasa.ox, y:(e.clientY-r.top)/r.height*vh-enCasa.oy}; return; }
     const wx=camX+(e.clientX-r.left)/r.width*vw, wy=camY+(e.clientY-r.top)/r.height*vh;
+    if(pasajero) return;
     jugador.autoCoche=-1;
     if(conduciendo() && cocheDe(conduciendo()).agua){ jugador.ruta=[{x:wx,y:wy}]; jugador.auto=null; return; }
     if(conduciendo()){
@@ -5409,7 +5601,7 @@ const SALA = (()=>{
     atacar, ladrones, escoltas, CASAS, TIENDAS, mandar, misiones, ninos, robarCoches, empezarCarrera, policias, subirBusca, llenarDeposito,
     get carrera(){ return carrera; }, entrarCasa, salirCasa, echarDelCasino, atraco, get enCasa(){ return !!enCasa; }, get casaActual(){ return enCasa; },
     get enElCasino(){ return !enCasa && !fuera(jugador.x,jugador.y); }, dormir, get busca(){ return busca; }, get mascota(){ return mascota; }, aplicarAspecto(){ jugador.ropa=aspectoJugador(); },
-    get guardiasLibres(){ ajustarEscoltas(); return escoltas.filter(g=>!g.mision).length; }, subir, bajar, nuevoLadron, llegar, ponerPrecios, refrescarCiudad, remolcar, entrarAeropuerto, salirAeropuerto, embarcar, levantarse, sentarse, robarAvion, iniciarRobo, irAlBanio, alternarVentana, decirAzafata(txt){ if(vuelo&&vuelo.azafata) vuelo.azafata.burbuja={txt,hasta:t+2}; }, get vuelo(){ return vuelo; }, GRUPOS, AEROPUERTO, lanzarPirata(){ pirata={espera:t}; }, get pirata(){ return pirata; }, get conduciendo(){ return conduciendo(); }, fuera,
+    get guardiasLibres(){ ajustarEscoltas(); return escoltas.filter(g=>!g.mision).length; }, subir, bajar, nuevoLadron, estadoRed, get pasajero(){ return pasajero; }, subirDePasajero, bajarDePasajero, llegar, ponerPrecios, refrescarCiudad, remolcar, entrarAeropuerto, salirAeropuerto, embarcar, levantarse, sentarse, robarAvion, iniciarRobo, irAlBanio, alternarVentana, decirAzafata(txt){ if(vuelo&&vuelo.azafata) vuelo.azafata.burbuja={txt,hasta:t+2}; }, get vuelo(){ return vuelo; }, GRUPOS, AEROPUERTO, lanzarPirata(){ pirata={espera:t}; }, get pirata(){ return pirata; }, get conduciendo(){ return conduciendo(); }, fuera,
   };
 })();
 
@@ -5431,7 +5623,7 @@ $('btnCerrarPanel').onclick=cerrarPanel;
 $('btnRanking').onclick=()=>{ audio(); abrirRanking(); };
 $('btnOnline').onclick=()=>{ audio(); abrirOnline(); };
 $('marcadorOnline').onclick=()=>{ audio(); abrirOnline(); };
-pintarMarcador(); setTimeout(avisarSala,1500);
+pintarMarcador(); conectarSala();
 $('panel').onclick=e=>{ if(e.target.id==='panel') cerrarPanel(); };
 $('bar').onclick=e=>{ if(e.target.id==='bar') cerrarBar(); };
 $('btnTirar').onclick=()=>tirar();
@@ -5523,7 +5715,7 @@ window.__R={RULETAS,elegirCasilla, forzar:null, get dinero(){return dinero}, set
   forzarTraga:null, bjCartas:null, rapido:false, SIMBOLOS, pagoTraga, puntos, cambiarJuego, tirar, repartir, pedir, plantarse, doblar,
   get BJ(){return BJ}, get TR(){return TR}, get juego(){return juego}, MUS, SALA, COCHES, ARMAS, CASAS_TIPO, negociar, oferta, abrirCajaVip, abrirAgencia, abrirPortero,
   get bienes(){return bienes}, abrirMiCasino, avanzarHora, saltarAManana, get hora(){return hora}, set hora(v){hora=v}, get dia(){return dia}, minutoCasino, casinoCerrado, abrirMisCosas, abrirBanco, abrirRanking, abrirEncargos, abrirCajaVip, patrimonio, evento, tickMinuto, ENCARGOS, ROPA, MASCOTAS, abrirExcusa, inventarExcusa, abrirAlquilerCoche, PODERES_JUEGO, prepJuego, usarPJ, pintarTiendaJuego, get invJuego(){return invJuego}, cobrarAlquileres, fichaCasaMia, CA, PK, caJugar, caCobrar, pkRepartir, pkPasar, pkApostar, pkIgualar, pkRetirarse, mejorMano, NOMBRES_MANO,
-  caCartas:null, pkCartas:null, BEBIDAS, precioBebida, comprarBebida, abrirBar, abrirMovil, tirarMovil, abrirOnline, entrarSala, salirSala, avisarSala, get salaLista(){return salaLista}, abrirPuerto, abrirViajes, abrirViajeMar, abrirSouvenirs, disponible, puedeDesbloquear, CIUDADES, ciudadCompleta, cambiarCiudad, ciudadActual, morir,
+  caCartas:null, pkCartas:null, BEBIDAS, precioBebida, comprarBebida, abrirBar, abrirMovil, tirarMovil, abrirOnline, entrarEnSala, salirDeSala, RED, get MODO_SALA(){return MODO_SALA}, get salaLista(){return salaLista}, abrirPuerto, abrirViajes, abrirViajeMar, abrirSouvenirs, disponible, puedeDesbloquear, CIUDADES, ciudadCompleta, cambiarCiudad, ciudadActual, morir,
   get suerte(){return suerte}, set suerte(v){suerte=v;refrescar()}};
 })();
 </script>

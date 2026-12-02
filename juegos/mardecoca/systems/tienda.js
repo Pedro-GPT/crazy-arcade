@@ -32,7 +32,7 @@ export const TIENDAS = { armas: 'Armería', coches: 'Concesionario', ropa: 'Ropa
 // Lo que se ofrece ahora. j: {dinero, inv, armaId, ropa, reserva, chaleco}; historial: delitos pendientes
 // accion: 'comprar' | 'usar' (ya es tuyo) | 'puesto' (no hay nada que hacer)
 export function catalogo(tipo, j, historial = {}) {
-  const l = [], pon = (id, nombre, texto, precio, accion = 'comprar') => l.push({ id, nombre, texto, precio, accion, puede: accion === 'usar' || (accion === 'comprar' && j.dinero >= precio) });
+  const l = [], pon = (id, nombre, texto, precio, accion = 'comprar') => l.push({ id, nombre, texto, precio, accion, puede: accion === 'usar' || accion === 'examen' || (accion === 'comprar' && j.dinero >= precio) });
   if (tipo === 'armas' || tipo === 'negro') {
     for (const k in ARMAS) { const a = ARMAS[k]; if (a.fabricada || !a.negro !== (tipo === 'armas')) continue; const mia = j.inv.armas.includes(k); pon(k, a.nombre, a.blanca ? a.texto : `${a.texto || 'La de siempre'} · cargador de ${a.cap}`, mia ? 0 : a.precio, !mia ? 'comprar' : j.armaId === k ? 'puesto' : 'usar'); }
     pon('balas', 'Munición (+24)', `Llevas ${j.reserva} de reserva`, 40);
@@ -43,8 +43,8 @@ export function catalogo(tipo, j, historial = {}) {
   } else if (tipo === 'coches') for (const k in COCHES) { const c = COCHES[k], mio = j.inv.coches.includes(k); pon(k, c.nombre, c.texto + (mio ? ' · te lo sacan a la puerta' : ''), mio ? 0 : c.precio, mio ? 'usar' : 'comprar'); }
   else if (tipo === 'estanco') { const n = j.inv.tabaco || 0; pon('tabaco', `Cajetilla de tabaco (${TABACO.cajetilla})`, n ? `Te quedan ${n} cigarrillos · T: fumar` : 'T: fumar', TABACO.precio, n + TABACO.cajetilla > TABACO.max ? 'puesto' : 'comprar'); }
   else if (tipo === 'autoescuela') { const p = j.puntos ?? CARNET.inicial;
-    if (p > 0) pon('curso', `Curso de recuperación (+${CARNET.curso.puntos} puntos)`, `Tienes ${p} de ${CARNET.max}`, CARNET.curso.precio, p >= CARNET.max ? 'puesto' : 'comprar');
-    else pon('nuevo', 'Volver a sacarte el carnet', `Te lo retiraron. Sales con ${CARNET.nuevo.puntos} puntos`, CARNET.nuevo.precio); }
+    if (p > 0) pon('curso', `Curso de recuperación (+${CARNET.curso.puntos} puntos)`, `Tienes ${p} de ${CARNET.max} · examen de 3 preguntas`, 0, p >= CARNET.max ? 'puesto' : 'examen');
+    else pon('nuevo', 'Volver a sacarte el carnet', `Te lo retiraron. Examen de 3 preguntas: sales con ${CARNET.nuevo.puntos} puntos`, 0, 'examen'); }
   else if (tipo === 'ropa') PRENDAS.forEach((n, k) => { const mia = j.inv.ropas.includes(k); pon(k, n, k ? 'Si no te ven cambiarte, despista' : 'La tuya', mia ? 0 : PRECIO_ROPA, j.ropa === k ? 'puesto' : mia ? 'usar' : 'comprar'); });
   else if (tipo === 'abogado') {
     pon('iguala', 'Contratarlo por adelantado', 'La próxima condena te la rebaja sin cobrarte y no pierdes nada', 600, j.inv.abogado ? 'puesto' : 'comprar');

@@ -48,26 +48,29 @@ export class Ley {
     if (this.fin) return;
     const j = this.jug;
     if (this.testigoPolicial(radio)) { const antes = this.b.estrellas; this.b.delito(tipo, j); this.b.desc = { ropa: j.ropa, coche: j.coche }; if (this.b.estrellas > antes) this.visto = 1; return; }
-    const v = this.peatones.l.filter(p => p.viva && !p.llama && dist(p, j) < Math.max(28, radio)).sort((a, b) => dist(a, j) - dist(b, j))[0];
+    // Testigo: un disparo lo oye cualquiera cerca; lo demás (navajazos, atracos…) solo quien te está viendo de verdad
+    const testigo = (p) => radio >= 30 ? dist(p, j) < radio : ve({ x: p.x, y: 1.6, z: p.z, th: p.th }, { x: j.x, y: 1.2, z: j.z }, 30, 1.4, this.ciudad.col) != null;
+    const v = this.peatones.l.filter(p => p.viva && !p.llama && p.estado !== 'atracado' && dist(p, j) < Math.max(30, radio) && testigo(p)).sort((a, b) => dist(a, j) - dist(b, j))[0];
     if (v && this.llamadas < 2) { v.llama = 4; v.delito = tipo; v.vio = { ropa: j.ropa, coche: j.coche, x: j.x, z: j.z }; v.mira(j.x, j.z, 1); this.llamadas++; }
   }
   llamada(p) { this.llamadas--; if (!p.vio) return; this.b.delito(p.delito, p.vio); this.b.desc = { ropa: p.vio.ropa, coche: p.vio.coche }; this.di('Radio: un vecino ha llamado. Unidad de camino.'); }
   // Disparo del jugador: devuelve la distancia al blanco alcanzado o null
   impacto(o, d, max, perdigon) { // perdigon: 2.º y siguientes de un disparo de escopeta (no se cuentan como otro disparo)
     const oye = this.jug.inv.silenciador ? 14 : 45; if (!perdigon) this.peatones.asusta(this.jug.x, this.jug.z, oye); let m = null, t = max;
-    for (const p of this.personas) if (p.viva && p.modo !== 'sigue') { // cápsula vertical aproximada
+    const carcel = this.jug.x > 1000; // en la cárcel (revolución): las balas dan a presos y guardias, y no hay delitos de la ciudad
+    for (const p of [...this.personas, ...(carcel ? this.objetivosGolpe?.() || [] : [])]) if (p.viva && p.modo !== 'sigue') { // cápsula vertical aproximada
       const A = d.x * d.x + d.z * d.z; if (A < 1e-6) continue; const u = ((p.x - o.x) * d.x + (p.z - o.z) * d.z) / A; if (u < 0 || u > t) continue;
       const y = o.y + d.y * u - p.y; if (y < 0 || y > 1.8 || Math.hypot(o.x + d.x * u - p.x, o.z + d.z * u - p.z) > .32) continue; m = p; t = u; p.cabezazo = y > 1.5;
     }
     for (const c of this.camaras) if (c.vida) { const v = new THREE.Vector3(c.x - o.x, c.y + .25 - o.y, c.z - o.z), u = v.dot(d); if (u > 0 && u < t + .6 && v.addScaledVector(d, -u).length() < .35) { c.rompe(); this.delito('disparo', oye); return u; } }
-    if (m) { const cae = m.herir(m.cabezazo ? this.jug.esp.cabeza : this.jug.esp.dano), pol = m.tipo === 'policia' || m.tipo === 'paisano'; if (cae) m.llama = 0; this.delito(pol ? (cae ? 'matarPolicia' : 'agredirPolicia') : cae ? 'matar' : 'herir', oye); return t; }
-    if (!perdigon) this.delito('disparo', oye); return null;
+    if (m) { const cae = m.herir(m.cabezazo ? this.jug.esp.cabeza : this.jug.esp.dano), pol = m.tipo === 'policia' || m.tipo === 'paisano'; if (cae) m.llama = 0; if (carcel) { this.alGolpear?.(m, cae); return t; } this.delito(pol ? (cae ? 'matarPolicia' : 'agredirPolicia') : cae ? 'matar' : 'herir', oye); return t; }
+    if (!perdigon && !carcel) this.delito('disparo', oye); return null;
   }
   // Golpe cuerpo a cuerpo del jugador: al primero que tenga delante, a su alcance
   // Personas de pie con las que choca el jugador a pie
   cuerpos() { return [...this.personas, ...(this.objetivosGolpe?.() || [])].filter(p => p.viva && p.modo !== 'sigue' && p !== this.jug && !p.enCoche); }
   golpe(j, A) {
-    const f = { x: Math.sin(j.th), z: Math.cos(j.th) }, blancos = [...this.personas, ...(this.objetivosGolpe?.() || [])].filter(p => p.viva && p.modo !== 'sigue' && p !== j);
+    const f = { x: Math.sin(j.th), z: Math.cos(j.th) }, blancos = [...this.personas, ...(this.objetivosGolpe?.() || []), ...(j.x < 1000 ? this.peatones.l : [])].filter(p => p.viva && p.modo !== 'sigue' && p !== j);
     let m = null, b = 1e9; for (const p of blancos) { const dx = p.x - j.x, dz = p.z - j.z, d = Math.hypot(dx, dz); if (d < A.alcance && (dx * f.x + dz * f.z) / (d || 1) > .45 && d < b) { b = d; m = p; } }
     if (!m) return null;
     // Los presos que pelean se cubren: si ya estaban en guardia o reaccionan a tiempo, paran casi todo (los puños) o la mitad (un arma)
@@ -87,7 +90,7 @@ export class Ley {
   // Accidente al volante: apunta los puntos que te quitarán en comisaría
   accidente(tipo) {
     const j = this.jug, n = accidente(j, tipo, this.t); if (!n) return; // los puntos se quitan en comisaría (main.js → atestado)
-    this.di(`Accidente de tráfico: la policía te llevará a comisaría y te quitarán ${pendientes(j)} punto${pendientes(j) > 1 ? 's' : ''}.`);
+    this.di(`Accidente de tráfico: ${pendientes(j)} punto${pendientes(j) > 1 ? 's' : ''} pendiente${pendientes(j) > 1 ? 's' : ''}. Te los quitarán si la policía te detiene.`);
   }
   // ---- Interacciones del jugador a pie (contenedor, ropa). Devuelve true si se ha usado E ----
   interaccion(j, en) {

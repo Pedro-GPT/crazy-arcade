@@ -6,6 +6,10 @@ import { Persona, vistePreso } from './gente.js';
 import { X } from './historia.js';
 import { recoge } from './fabricar.js';
 import { barraEnManos } from './acciones.js';
+import { ARMAS } from './tienda.js';
+import { material, REVOLUCION } from './revolucion.js';
+// Tu caja (en tu celda, junto a la puerta): lo que guardas no se pierde si te tumban
+export const CAJA = [X - .9, -17.3];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // Trabajos con animación: te colocas, lo haces unos segundos y cobras (una vez por fase cada uno)
 export const TRABAJOS = {
@@ -25,7 +29,7 @@ export const PULSO = { pulsar: .05, baja: (nivel) => .25 + nivel * .06, apuesta:
 export class VidaCarcel {
   constructor(h) {
     this.h = h; const o = h;
-    this.yunque = new Persona(o.escena, o.mod, 'fuerte', 3); Object.assign(this.yunque, { preso: true, nombre: 'El Yunque', apodo: 'El Yunque' });
+    this.yunque = new Persona(o.escena, o.mod, 'fuerte', 4); vistePreso(this.yunque, { outfit_top: '#e8e4da', outfit_bottom: '#e07b2a', footwear: '#2a2a2a' }); Object.assign(this.yunque, { preso: true, nombre: 'El Yunque', apodo: 'El Yunque' });
     this.tahur = new Persona(o.escena, o.mod, 'civil', 45); vistePreso(this.tahur, { outfit_top: '#e07b2a', outfit_bottom: '#e07b2a', footwear: '#2a2a2a' }); Object.assign(this.tahur, { preso: true, apodo: 'El Tahúr' });
     this.ramos = new Persona(o.escena, o.mod, 'policia', 24); Object.assign(this.ramos, { apodo: 'Funcionario Ramos', guardia: true, preso: true });
     h.presos.forEach((p, k) => { p.apodo = APODOS[k]; });
@@ -34,6 +38,40 @@ export class VidaCarcel {
     this.aros = Object.values(TRABAJOS).map(t => { const m = new THREE.Mesh(new THREE.RingGeometry(.42, .5, 28).rotateX(-Math.PI / 2), aro); m.position.set(t.en[0], .04, t.en[1]); m.visible = false; o.escena.add(m); return m; });
     this.signo = this._signo('!', '#ffd23a'); this.diana = this._signo('!', '#ff4a3a'); o.escena.add(this.signo, this.diana);
     this.t = 0; this.espera = 0;
+    const caja = new THREE.Mesh(new THREE.BoxGeometry(.6, .42, .42), new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: .8 })); caja.position.set(CAJA[0], .21, CAJA[1]); caja.castShadow = true; o.escena.add(caja);
+    const tapa = new THREE.Mesh(new THREE.BoxGeometry(.64, .05, .46), new THREE.MeshStandardMaterial({ color: 0x4e341c, roughness: .8 })); tapa.position.set(CAJA[0], .44, CAJA[1]); o.escena.add(tapa);
+  }
+  // Caja: E guarda todo lo que llevas (materiales, tabaco, armas, balas); G lo saca todo
+  caja(j, en) {
+    if (dist(j, { x: CAJA[0], z: CAJA[1] }) > 1.2) return false;
+    const c = this.e.caja ||= { materiales: {}, tabaco: 0, armas: [], balas: 0, cargas: {} }, nm = Object.values(c.materiales).reduce((a, b) => a + b, 0);
+    const hay = [nm && `${nm} materiales`, c.tabaco && `${c.tabaco} cigarrillos`, c.armas.length && c.armas.map(a => ARMAS[a]?.nombre || a).join(', '), c.balas && `${c.balas} balas`].filter(Boolean);
+    j.aviso = `Tu caja: ${hay.length ? hay.join(' · ') : 'vacía'}  ·  E: guardar lo que llevas  ·  G: sacarlo todo`;
+    if (en.pulsada('KeyE')) {
+      for (const [k, n] of Object.entries(j.inv.materiales || {})) c.materiales[k] = (c.materiales[k] || 0) + n; j.inv.materiales = {};
+      c.tabaco += j.inv.tabaco || 0; j.inv.tabaco = 0; for (const a of j.inv.armas) if (a !== 'punos' && !c.armas.includes(a)) { c.armas.push(a); c.cargas[a] = j.cargas?.[a] || 0; }
+      j.inv.armas = ['punos']; c.balas += j.reserva || 0; j.reserva = 0; j.equipa('punos'); this.h.ley.di('Lo guardas todo en tu caja.'); this.h.sonido?.pon('paso_suave');
+    }
+    if (en.pulsada('KeyG')) {
+      for (const [k, n] of Object.entries(c.materiales)) recoge(j.inv, k, n); j.inv.tabaco = (j.inv.tabaco || 0) + c.tabaco;
+      for (const a of c.armas) if (!j.inv.armas.includes(a)) { j.inv.armas.push(a); j.cargas[a] = c.cargas[a] || 0; } j.reserva = (j.reserva || 0) + c.balas;
+      this.e.caja = { materiales: {}, tabaco: 0, armas: [], balas: 0, cargas: {} }; this.h.ley.di('Sacas todo de tu caja.'); this.h.sonido?.pon('compra');
+    }
+    return true;
+  }
+  // Cachear a un guardia tumbado (mantén E 2 s): tabaco, a veces balas y alguna pistola
+  cachear(j, en) {
+    const g = [...this.h.guardias, this.h.ronda, ...(this.h.rev?.extras || [])].find(p => p.activa && p.estado === 'caida' && !p.cacheado && dist(j, p) < 1.5);
+    if (!g) { this.tCacheo = 0; return false; }
+    if (!en.tiene('KeyE')) { j.aviso = 'Mantén E: cachear al guardia'; this.tCacheo = 0; this.h.mm.progreso = 0; return true; }
+    j.vel = 0; j.cavando = true; this.tCacheo = (this.tCacheo || 0) + 1 / 60; this.h.mm.progreso = this.tCacheo / 2; j.aviso = 'Cacheando…';
+    if (this.tCacheo < 2) return true;
+    g.cacheado = true; this.tCacheo = 0; this.h.mm.progreso = 0; const e = this.e, l = []; e.cacheos = (e.cacheos || 0) + 1;
+    const t = 2 + Math.floor(Math.random() * 5); j.inv.tabaco = (j.inv.tabaco || 0) + t; l.push(`${t} cigarrillos`);
+    if (Math.random() < .65) { j.reserva = (j.reserva || 0) + 12; l.push('12 balas'); }
+    if (!j.inv.armas.includes('pistola') && (Math.random() < .45 || e.cacheos >= 3)) { j.inv.armas.push('pistola'); j.cargas.pistola = ARMAS.pistola.cap; l.push('una pistola'); }
+    this.h.ley.di(`Le quitas al guardia: ${l.join(', ')}.` + (j.inv.armas.includes('pistola') ? ' (La pistola solo sirve en la revolución: escóndela en tu caja)' : '')); this.h.sonido?.pon('compra');
+    return true;
   }
   get e() { return this.h.e; }
   get jug() { return this.h.jug; }
@@ -102,6 +140,10 @@ export class VidaCarcel {
       j.aviso = 'E: esconder el paquete'; if (en.pulsada('KeyE')) { c.estado = 'vuelve'; this.h.mm.punto = null; this.h.ley.di(`Escondido. Vuelve con ${c.da.apodo} (¡! amarillo).`); this.h.sonido?.pon('paso_suave'); }
       return true;
     }
+    // La revolución: se la propones al Flaco cuando tienes el material
+    const fl = this.h.flaco; if (fl.activa && fl.viva && dist(j, fl) < 1.6 && !this.h.rev.activa) { const m = material(j);
+      if (m.listo) { j.aviso = 'E: decirle al Flaco que empiece la revolución'; if (en.pulsada('KeyE')) this._charla([['Tú', 'Tengo una pistola, balas y tabaco para todos. Hoy se acaba esto.'], ['El Flaco', 'Pues que arda Cala Negra. Voy a avisar a todo el patio.']], fl).then(() => this.h.rev.empezar()); return true; }
+      if (m.pistola) { j.aviso = `Revolución: te falta ${[m.balas < REVOLUCION.balas && `balas (${m.balas}/${REVOLUCION.balas})`, !m.blanca && 'un arma blanca', m.tabaco < REVOLUCION.tabaco && `tabaco (${m.tabaco}/${REVOLUCION.tabaco})`].filter(Boolean).join(', ')}`; return true; } }
     // Trabajos y pesas
     for (const [id, t] of Object.entries(TRABAJOS)) if (dist(j, { x: t.en[0], z: t.en[1] }) < 1.3) {
       const hecho = hf[id], pesas = id === 'pesas';
@@ -167,6 +209,8 @@ export class VidaCarcel {
     const e = this.e, c = this.encargo, l = [{ titulo: 'Tabaco y fuerza', texto: `${this.jug.inv.tabaco || 0} cigarrillos · fuerza +${Math.round((e.fuerza || 0) * FUERZA.porNivel * 100)} %` }];
     if (c && c.estado !== 'oferta') l.push({ titulo: 'Encargo', texto: c.estado === 'vuelve' ? `Vuelve con ${c.da.apodo} a cobrar` : c.objetivo });
     else if (c) l.push({ titulo: 'Encargo', texto: `${c.da.apodo} tiene un encargo para ti (¡! amarillo)` });
+    const m = material(this.jug); l.push({ titulo: 'Revolución', texto: m.listo ? 'Lo tienes todo: habla con el Flaco' : `Pistola ${m.pistola ? '✓' : '✗ (cachea guardias tumbados)'} · balas ${m.balas}/${REVOLUCION.balas} · arma blanca ${m.blanca ? '✓' : '✗'} · tabaco ${m.tabaco}/${REVOLUCION.tabaco}` });
+    l.push({ titulo: 'Tu caja', texto: 'En tu celda, junto a la puerta: lo que guardas no se pierde si te tumban' });
     l.push({ titulo: 'De día', texto: 'Cocina y taller (tabaco) · pesas (fuerza) · pulsos con el Yunque y dados con el Tahúr (comedor) · Ramos vende a escondidas (patio, junto a las celdas)' });
     return l;
   }

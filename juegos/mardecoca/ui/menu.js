@@ -1,4 +1,5 @@
 // Menú principal, pausa, opciones y tiendas
+import { examen } from '../systems/carnet.js';
 const $ = (id) => document.getElementById(id), hace = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 export class Menu {
   constructor(op, alCambiar) { // op: opciones vivas; alCambiar(): se llama con cada cambio
@@ -34,10 +35,17 @@ export function pantallaTienda(titulo, dinero, lista, compra) {
     const pinta = () => {
       p.replaceChildren(hace('h2', '', titulo), hace('p', 'bolsa', dinero().toLocaleString('es-ES') + ' €')); const t = hace('section', 'tienda');
       for (const a of lista()) {
-        const f = hace('article'), x = hace('span'); x.append(hace('b', '', a.nombre), hace('i', '', a.texto)); const b = hace('button', '', a.accion === 'puesto' ? '✓' : a.accion === 'usar' ? 'Usar' : a.accion === 'vender' ? '+' + a.precio.toLocaleString('es-ES') + ' €' : a.precio.toLocaleString('es-ES') + ' €');
-        b.disabled = !a.puede; b.onclick = () => { msg = compra(a.id).msg; pinta(); }; f.append(x, b); t.append(f);
+        const f = hace('article'), x = hace('span'); x.append(hace('b', '', a.nombre), hace('i', '', a.texto)); const b = hace('button', '', a.accion === 'puesto' ? '✓' : a.accion === 'usar' ? 'Usar' : a.accion === 'examen' ? 'Examen' : a.accion === 'vender' ? '+' + a.precio.toLocaleString('es-ES') + ' €' : a.precio.toLocaleString('es-ES') + ' €');
+        b.disabled = !a.puede; b.onclick = () => { if (a.accion === 'examen') return pintaExamen(a, examen(3), 0); msg = compra(a.id).msg; pinta(); }; f.append(x, b); t.append(f);
       }
       const s = hace('button', '', 'Salir'); s.onclick = cierra; const d = hace('div'); d.append(s); p.append(t, hace('p', 'bolsa', msg || ' '), d);
+    };
+    // Examen teórico: una pregunta cada vez; un fallo y vuelves a la lista (otro intento, otras preguntas)
+    const pintaExamen = (a, l, k) => {
+      if (k === l.length) { msg = 'Examen aprobado. ' + compra(a.id).msg; return pinta(); }
+      const q = l[k], t = hace('section', 'tienda'); p.replaceChildren(hace('h2', '', `Examen teórico · pregunta ${k + 1} de ${l.length}`), hace('p', 'bolsa', q.p));
+      for (const o of q.ops) { const f = hace('article'), b = hace('button', '', o); b.onclick = () => { if (o === q.ok) pintaExamen(a, l, k + 1); else { msg = `Suspendido: la respuesta era «${q.ok}». Puedes repetirlo.`; pinta(); } }; f.append(hace('span', '', ''), b); t.append(f); }
+      const s = hace('button', '', 'Dejarlo'); s.onclick = () => { msg = ''; pinta(); }; const d = hace('div'); d.append(s); p.append(t, d);
     };
     addEventListener('keydown', tecla, true); pinta();
   });
