@@ -249,6 +249,15 @@ function merge(l,quiet){
   if(!quiet){ tone(520+l*30,0.25,'sine',0.07); refresh(true); }
   return true;
 }
+// Vender: solo una moneda que esté sola en su nivel, y nunca la última del hexágono
+function canSell(l){ return countIn()[l]===1 && coins.length>1; }
+function sell(l){
+  if(!canSell(l)) return false;
+  const c=coins.find(o=>o.lv===l&&o.state==='in');
+  coins=coins.filter(o=>o!==c); const v=VAL(l); st.money+=v;
+  popups.push({x:c.x,y:c.y,txt:'Vendida +'+fmtShort(v),col:colorOf(l),t:0});
+  tone(990,0.15,'square',0.05); refresh(true); return true;
+}
 function mergeAll(){
   let did=0;
   for(let guard=0;guard<300;guard++){
@@ -281,7 +290,10 @@ $('bBuy').onclick=buy; $('bShop').onclick=upShop; $('bBelt').onclick=addBelt;
 $('bSideL').onclick=()=>buySide('sL'); $('bSideR').onclick=()=>buySide('sR'); $('bAll').onclick=mergeAll;
 $('bMute').onclick=()=>{st.mute=!st.mute;refresh(true);};
 $('bReset').onclick=()=>{ if(confirm('¿Borrar todo el progreso y empezar de cero?')){ try{localStorage.removeItem(KEY);}catch(e){} st={money:0,total:0,shop:0,belts:1,sL:false,sR:false,mute:st.mute}; coins=[]; spawnOnBelt(0,0); refresh(true);} };
-$('merges').addEventListener('click',e=>{const b=e.target.closest('button[data-l]'); if(b) merge(+b.dataset.l);});
+$('merges').addEventListener('click',e=>{
+  const s=e.target.closest('button[data-sell]'); if(s){ sell(+s.dataset.sell); return; }
+  const b=e.target.closest('button[data-l]'); if(b) merge(+b.dataset.l);
+});
 window.addEventListener('pointerdown',audio,{passive:true});
 window.addEventListener('keydown',e=>{ audio(); if(e.key===' '||e.key==='c'||e.key==='C'){e.preventDefault();buy();} else if(e.key==='f'||e.key==='F') mergeAll(); });
 
@@ -312,12 +324,16 @@ function refresh(force){
       const col=colorOf(l), sw=LEVELS[l][1]==='rainbow'?'background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)':'background:'+col;
       const wait=ca[l]-ci[l];
       h+=`<div class="row"><div class="sw" style="${sw}"></div><div class="info"><b>${LEVELS[l][0]}</b> · ${eur(VAL(l))}/rebote<br>${ci[l]} dentro${wait?` (+${wait} llegando)`:''}</div>`+
+        (ci[l]===1?`<button data-sell="${l}">Vender<br>${eur(VAL(l))}</button>`:'')+
         (l<MAXL-1?`<button data-l="${l}" data-c="${mergeCost(l)}">→ ${LEVELS[l+1][0]}<br>${eur(mergeCost(l))}</button>`:`<button disabled>Máximo</button>`)+`</div>`;
     }
     $('merges').innerHTML=h;
   }
   for(const b of $('merges').querySelectorAll('button[data-l]')){
     const l=+b.dataset.l, ok=ci[l]>=2&&st.money>=mergeCost(l); b.disabled=!ok; b.classList.toggle('ok',ok);
+  }
+  for(const b of $('merges').querySelectorAll('button[data-sell]')){
+    const ok=canSell(+b.dataset.sell); b.disabled=!ok; b.title=ok?'':'No puedes vender tu única moneda';
   }
 }
 
@@ -435,7 +451,7 @@ function frame(now){
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) save(); last=performance.now(); });
 window.addEventListener('pagehide',save);
 load(); refresh(true);
-window.__HX={get st(){return st;},get coins(){return coins;},buy,merge,mergeAll,addBelt,buySide,upShop,save,VAL};
+window.__HX={get st(){return st;},get coins(){return coins;},buy,merge,mergeAll,sell,addBelt,buySide,upShop,save,VAL};
 requestAnimationFrame(frame);
 })();
 </script>
