@@ -463,7 +463,7 @@ function ahorroJuego(C){
   //      automática del navegador. Los que ha pausado el propio juego (suspend) se respetan.
   try{
     var AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw 0;
-    var PA=AC.prototype,rs=PA.resume,su=PA.suspend,ctxs=[],delJuego=new WeakSet();window.__mute=false;window.__ctxs=ctxs;
+    var PA=AC.prototype,rs=PA.resume,su=PA.suspend,ctxs=[],delJuego=new WeakSet();window.__mute=false;
     var parar=function(){return window.__mute||document.hidden;};
     var Sub=function(o){
       var c=Reflect.construct(AC,arguments,new.target||Sub);ctxs.push(c);
