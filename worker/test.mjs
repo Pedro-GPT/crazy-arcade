@@ -78,17 +78,20 @@ test('una sesión no puede cambiar de juego ni de persona', async () => {
   assert.equal(f.segundos, 0);
 });
 
-test('los 9 juegos del portal se aceptan', async () => {
+test('se aceptan todos los juegos del portal, también los que se añadan después', async () => {
   await limpiar();
-  const juegos = ['skillwar', 'atrapate', 'ultimo', 'salto', 'acero', 'cielo', 'parabolica', 'acero2', 'lajaula'];
-  for (const j of juegos) assert.equal((await evento({ s: `sesion-${j}`, p: 'persona-uno', j, seg: 0 })).status, 204);
-  assert.equal((await sesiones()).length, 9);
+  const html = readFileSync('../index.html', 'utf8');
+  const juegos = [...new Set([...html.matchAll(/data-game="([^"]+)"/g)].map(m => m[1])), 'juegonuevo2027'];
+  assert.ok(juegos.length >= 15);
+  for (const j of juegos) assert.equal((await evento({ s: `sesion-${j}`, p: 'persona-uno', j, seg: 0 })).status, 204, j);
+  assert.equal((await sesiones()).length, juegos.length);
 });
 
 test('rechaza datos no válidos, otras webs y cuerpos grandes', async () => {
   await limpiar();
   const ok = { s: 'sesion-valida', p: 'persona-uno', j: 'salto', seg: 0 };
-  assert.equal((await evento({ ...ok, j: 'inventado' })).status, 400);
+  assert.equal((await evento({ ...ok, j: 'No Vale!' })).status, 400);
+  assert.equal((await evento({ ...ok, j: 'x'.repeat(25) })).status, 400);
   assert.equal((await evento({ ...ok, s: 'x' })).status, 400);
   assert.equal((await evento({ ...ok, seg: -1 })).status, 400);
   assert.equal((await evento({ ...ok, seg: 1.5 })).status, 400);

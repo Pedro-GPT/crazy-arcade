@@ -1,5 +1,6 @@
 // Recibe los avisos del portal (POST /evento) y entrega las sesiones al dashboard (GET /datos).
-const JUEGOS = new Set(['skillwar', 'atrapate', 'ultimo', 'salto', 'acero', 'cielo', 'parabolica', 'acero2', 'lajaula']);
+// Cualquier juego del portal (su código en data-game): así los juegos nuevos se cuentan sin tocar el servicio.
+const JUEGO = /^[a-z0-9]{2,24}$/;
 const ID = /^[a-z0-9-]{8,40}$/i;
 const MAX_CUERPO = 300;
 const MARGEN_SEG = 5; // tolerancia entre el reloj del navegador y el del servidor
@@ -40,7 +41,7 @@ async function guardarEvento(request, env, origen) {
   let e;
   try { e = JSON.parse(texto); } catch { return responder({ error: 'json' }, 400, origen); }
   const seg = Number(e && e.seg);
-  const valido = e && ID.test(e.s) && ID.test(e.p) && JUEGOS.has(e.j) && Number.isInteger(seg) && seg >= 0;
+  const valido = e && ID.test(e.s) && ID.test(e.p) && JUEGO.test(e.j) && Number.isInteger(seg) && seg >= 0;
   if (!valido) return responder({ error: 'datos' }, 400, origen);
 
   await env.DB.prepare(GUARDAR).bind(e.s, e.p, e.j, Date.now(), seg, limpiarNombre(e.n)).run();

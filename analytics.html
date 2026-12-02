@@ -90,7 +90,7 @@
 
   .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px; min-width: 0; }
   .scroll { overflow-x: auto; }
-  .chart { min-width: 560px; }
+  .chart { min-width: 720px; }
   .chart svg { display: block; width: 100%; height: auto; }
   .ax text { fill: var(--muted); font-family: var(--font-body); font-size: 12px; }
   .ax path, .ax line { stroke: var(--line); }
@@ -181,7 +181,7 @@
     return h === 0 ? `${m} min` : (m === 0 ? `${h} h` : `${h} h ${m} min`);
   };
 
-  // Los 9 juegos de Crazy Arcade.
+  // Nombres de los juegos de Crazy Arcade. Un juego nuevo que no esté aquí sale igual, con su código.
   const JUEGOS = [
     {id: 'skillwar', nombre: 'Skill War'},
     {id: 'atrapate', nombre: 'Atrápate'},
@@ -191,8 +191,20 @@
     {id: 'cielo', nombre: 'Cielo contra Abismo'},
     {id: 'parabolica', nombre: 'Fast and Fuñius'},
     {id: 'acero2', nombre: 'Acero y Pólvora 2.0'},
-    {id: 'lajaula', nombre: 'La Jaula'}
+    {id: 'lajaula', nombre: 'La Jaula'},
+    {id: 'myworld', nombre: 'MyWorld'},
+    {id: 'ruleta', nombre: 'Ruleta de la Suerte'},
+    {id: 'frentecero', nombre: 'Frente Cero'},
+    {id: 'mardecoca', nombre: 'Mar de Coca'},
+    {id: 'hexagono', nombre: 'Hexágono de Monedas'}
   ];
+
+  // Los juegos de la lista más cualquier otro que aparezca en los datos.
+  function juegosCon(sesiones) {
+    const conocidos = new Set(JUEGOS.map(j => j.id));
+    const nuevos = [...new Set(sesiones.map(s => s.juego))].filter(id => !conocidos.has(id));
+    return [...JUEGOS, ...nuevos.map(id => ({id, nombre: id}))];
+  }
 
   // TODO(human): decidir qué partida cuenta como una "vez". s.segundos es el tiempo con la pestaña visible.
   function cuentaComoVisita(s) {
@@ -217,7 +229,7 @@
   }
 
   function procesarDatos(sesiones) {
-    const porJuego = JUEGOS.map(j => {
+    const porJuego = juegosCon(sesiones).map(j => {
       const filas = sesiones.filter(s => s.juego === j.id);
       return {
         ...j,
@@ -311,7 +323,7 @@
       'datos'
     );
 
-    $('odo').textContent = JUEGOS.length;
+    $('odo').textContent = r.porJuego.length;
     $('v-p').textContent = nf(0).format(r.personas);
     $('v-v').textContent = nf(0).format(r.veces);
     $('v-j').textContent = hay ? r.masJugado.nombre : 'Sin datos';
