@@ -39,6 +39,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .small{display:flex;gap:8px;margin-top:14px}
 .small button{flex:1;background:var(--card);border-radius:8px;padding:9px;font-size:13px;color:var(--dim)}
 #tip{font-size:12px;color:var(--dim);line-height:1.4;margin-top:10px}
+#away{display:none;position:absolute;left:50%;top:70px;transform:translateX(-50%);background:rgba(20,26,40,.94);border:2px solid var(--acc);border-radius:12px;padding:10px 18px;text-align:center;font-size:14px;color:var(--dim);cursor:pointer;z-index:2}
+#away b{display:block;font-size:24px;color:var(--acc);margin-top:2px}
 </style>
 </head>
 <body>
@@ -46,6 +48,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   <div id="stage">
     <canvas id="cv"></canvas>
     <div id="hud"><div id="money">0 €</div><div id="rate">0 €/s</div></div>
+    <div id="away" onclick="this.style.display='none'"></div>
   </div>
   <div id="panel">
     <h2>Tienda</h2>
@@ -104,7 +107,7 @@ const KEY='hexagono_monedas_v1';
 let st={money:0,total:0,shop:0,belts:1,sL:false,sR:false,mute:false};
 let coins=[];
 const popups=[], flashes=[];
-const incomeBuckets=new Array(5).fill(0); let bucketT=0;
+const incomeBuckets=new Array(30).fill(0); let bucketT=0;
 
 function radius(l){return 4.6+0.17*l;}
 function newCoin(l){return {lv:l,x:0,y:0,vx:0,vy:0,r:radius(l),state:'in',belt:0,s:0,cd:0};}
@@ -130,13 +133,39 @@ function load(){
       if(Array.isArray(d.coins)) for(const l of d.coins.slice(0,CAP)){
         if(Number.isInteger(l)&&l>=0&&l<MAXL){const c=newCoin(l);placeInside(c);coins.push(c);}
       }
+      // juego cerrado del todo: cobrar el tiempo desde el último guardado
+      if(Number.isFinite(d.lastSeen)&&Number.isFinite(d.rate)) awayCredit((Date.now()-d.lastSeen)/1000,d.rate);
     }
   }catch(e){}
   if(!coins.length) spawnOnBelt(0,0); // primera moneda gratis
 }
 function save(){
-  try{ localStorage.setItem(KEY,JSON.stringify({...st,coins:coins.map(c=>c.lv)})); }catch(e){}
+  try{ localStorage.setItem(KEY,JSON.stringify({...st,coins:coins.map(c=>c.lv),lastSeen:Date.now(),rate:curRate()})); }catch(e){}
 }
+
+// ---------- Ganar fuera del juego ----------
+// El navegador congela el juego al salir o apagar la pantalla. Al volver se cobra
+// el tiempo fuera al ritmo medio de los últimos 30 s (lo que se ganaba al salir).
+const RATE_SECS=30; let trackedSec=0;
+function curRate(){ const n=Math.max(1,Math.min(RATE_SECS-1,trackedSec)+bucketT); return incomeBuckets.reduce((a,b)=>a+b,0)/n; }
+function fmtTime(s){
+  s=Math.floor(s); const h=Math.floor(s/3600),m=Math.floor(s%3600/60);
+  return h?h+' h '+m+' min':m?m+' min':s+' s';
+}
+let pendingAway=null;
+function awayCredit(secs,rate){
+  if(!(secs>=10)||!(rate>0)) return;
+  const v=Math.floor(secs*rate); if(v<1) return;
+  st.money+=v; st.total+=v;
+  pendingAway={secs,v}; showAway();
+}
+function showAway(){
+  const el=document.getElementById('away'); if(!el||!pendingAway) return;
+  el.innerHTML='Mientras no estabas ('+fmtTime(pendingAway.secs)+')<br><b>+'+eur(pendingAway.v)+'</b>';
+  el.style.display='block'; pendingAway=null;
+  clearTimeout(showAway.t); showAway.t=setTimeout(()=>el.style.display='none',7000);
+}
+let hiddenAt=0, hiddenRate=0;
 
 // ---------- Sonido ----------
 let ac=null; let lastSnd=0;
@@ -301,7 +330,7 @@ function setBtn(id,enabled,price){ const b=$(id); b.disabled=!enabled; b.classLi
 let mergeKey='';
 function refresh(force){
   $('money').textContent=eur(st.money);
-  $('rate').textContent=eur(incomeBuckets.reduce((a,b)=>a+b,0)/5)+'/s · '+coins.length+'/'+CAP+' monedas';
+  $('rate').textContent=eur(incomeBuckets.slice(0,5).reduce((a,b)=>a+b,0)/5)+'/s · '+coins.length+'/'+CAP+' monedas';
   const full=coins.length>=CAP;
   $('bBuyT').textContent='Comprar moneda de '+eur(VAL(st.shop));
   $('bBuyS').textContent=full?'Hexágono lleno: fusiona monedas':(st.belts>1?'Entran '+Math.min(st.belts,CAP-coins.length)+' a la vez (una por cinta)':'Entra por la cinta');
@@ -442,16 +471,22 @@ function frame(now){
   for(let i=popups.length-1;i>=0;i--){popups[i].t+=dt; if(popups[i].t>0.8) popups.splice(i,1);}
   for(let i=flashes.length-1;i>=0;i--){flashes[i].t+=dt; if(flashes[i].t>0.5) flashes.splice(i,1);}
   beltPhase+=90*dt;
-  bucketT+=dt; if(bucketT>=1){bucketT-=1; incomeBuckets.pop(); incomeBuckets.unshift(0);}
+  bucketT+=dt; if(bucketT>=1){bucketT-=1; incomeBuckets.pop(); incomeBuckets.unshift(0); trackedSec++;}
   uiT+=dt; if(uiT>0.2){uiT=0;refresh(false);}
   saveT+=dt; if(saveT>5){saveT=0;save();}
   draw(now);
   requestAnimationFrame(frame);
 }
-document.addEventListener('visibilitychange',()=>{ if(document.hidden) save(); last=performance.now(); });
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){ hiddenAt=Date.now(); hiddenRate=curRate(); save(); }
+  else if(hiddenAt){ awayCredit((Date.now()-hiddenAt)/1000,hiddenRate); hiddenAt=0; save(); refresh(true); }
+  last=performance.now();
+});
 window.addEventListener('pagehide',save);
 load(); refresh(true);
-window.__HX={get st(){return st;},get coins(){return coins;},buy,merge,mergeAll,sell,addBelt,buySide,upShop,save,VAL};
+window.__HX={get st(){return st;},get coins(){return coins;},buy,merge,mergeAll,sell,curRate,
+  // prueba: simula haber salido hace "secs" segundos y vuelve
+  simAway(secs){ hiddenAt=Date.now()-secs*1000; hiddenRate=curRate(); document.dispatchEvent(new Event('visibilitychange')); },addBelt,buySide,upShop,save,VAL};
 requestAnimationFrame(frame);
 })();
 </script>
