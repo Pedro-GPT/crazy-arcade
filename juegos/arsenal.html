@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Arsenal Infinito</title>
+<style>
+:root{--bg:#111311;--panel:#0a0b0a;--txt:#e9ece6;--mute:#8c958a;--acc:#ff9f1c;--btn:#26301f;--btnoff:#1a1c19;--borde:#3d4a33}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;user-select:none;-webkit-user-select:none}
+#app{display:flex;height:100%}
+#izq{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;position:relative;overflow:hidden;
+  background:repeating-linear-gradient(45deg,#0000 0 22px,#ffffff05 22px 44px),radial-gradient(circle at 50% 58%,#2b3324 0,#111311 72%)}
+h1{margin:0 0 4px;font-size:clamp(22px,4vw,36px);letter-spacing:4px;text-transform:uppercase;font-weight:900;
+  background:linear-gradient(#ffd27a,#ff7b00);-webkit-background-clip:text;background-clip:text;color:transparent}
+#cuenta{font-size:clamp(28px,6vw,48px);font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums}
+#porseg{color:var(--mute);margin-bottom:12px;letter-spacing:1px;text-transform:uppercase;font-size:13px}
+#blanco{position:relative;width:min(42vw,52vh,330px);height:min(42vw,52vh,330px);cursor:crosshair;touch-action:manipulation}
+#diana{width:100%;height:100%;filter:drop-shadow(0 10px 16px #000a);transition:transform .05s}
+#blanco.golpe #diana{transform:scale(.96) rotate(-1.5deg)}
+.agujero{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(#000 0 40%,#3a2a1a 55%,#0000 72%);pointer-events:none;animation:apaga 6s forwards}
+@keyframes apaga{80%{opacity:1}to{opacity:0}}
+.chispa{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;border-radius:50%;
+  background:radial-gradient(#fff 0 12%,#ffd23f 25%,#ff6a00 45%,#0000 70%);animation:chispa .14s ease-out forwards}
+@keyframes chispa{from{transform:scale(.4)}to{transform:scale(1.3);opacity:0}}
+.flota{position:absolute;pointer-events:none;font-weight:900;color:var(--acc);font-size:22px;text-shadow:0 2px 4px #000;animation:sube .9s ease-out forwards}
+@keyframes sube{to{transform:translateY(-70px);opacity:0}}
+#der{width:clamp(230px,40vw,370px);background:var(--panel);display:flex;flex-direction:column;border-left:3px solid var(--borde)}
+#der h2{margin:12px 14px 6px;font-size:15px;letter-spacing:3px;text-transform:uppercase;color:var(--acc)}
+#tienda{flex:1;overflow-y:auto;padding:0 10px 10px}
+.item{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0;padding:10px;border:1px solid var(--borde);border-radius:4px;background:var(--btn);color:var(--txt);text-align:left;font:inherit;cursor:pointer;touch-action:manipulation;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+.item:not(:disabled):hover{background:#33402a}
+.item:disabled{background:var(--btnoff);color:#666d63;border-color:#262a23;cursor:default}
+.item svg{width:56px;height:32px;flex:none}
+.item:disabled svg{opacity:.4}
+.item .info{flex:1}
+.item .nom{font-weight:800;text-transform:uppercase;letter-spacing:1px;font-size:14px}
+.item .det{font-size:12px;color:var(--mute)}
+.item .num{font-size:22px;font-weight:900;opacity:.55}
+.precio{color:var(--acc);font-weight:700;font-size:13px}
+.item:disabled .precio{color:#a55}
+#pie{padding:8px 12px;font-size:12px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;gap:8px}
+#pie button{background:none;border:1px solid #fff3;color:var(--mute);border-radius:4px;padding:4px 8px;font:inherit;cursor:pointer}
+/* Móvil en vertical: diana arriba y armería debajo. En horizontal (o dentro del portal) van lado a lado. */
+@media (max-width:760px) and (max-aspect-ratio:1/1){
+  #app{flex-direction:column}
+  #izq{flex:0 0 auto;min-height:50%;padding:10px}
+  #der{width:100%;flex:1;min-height:0;border-left:0;border-top:3px solid var(--borde)}
+  #blanco{width:min(50vw,38vh);height:min(50vw,38vh)}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="izq">
+    <h1>Arsenal Infinito</h1>
+    <div id="cuenta">0 $</div>
+    <div id="porseg">0 $ por segundo</div>
+    <div id="blanco" aria-label="Diana: dispara pulsando">
+      <svg id="diana" viewBox="0 0 200 200">
+        <rect x="92" y="150" width="16" height="50" fill="#4a3a26"/>
+        <circle cx="100" cy="95" r="90" fill="#e8e1cf" stroke="#1b1b1b" stroke-width="4"/>
+        <circle cx="100" cy="95" r="72" fill="#1b1b1b"/>
+        <circle cx="100" cy="95" r="56" fill="#e8e1cf"/>
+        <circle cx="100" cy="95" r="40" fill="#b3201b"/>
+        <circle cx="100" cy="95" r="24" fill="#e8e1cf"/>
+        <circle cx="100" cy="95" r="10" fill="#b3201b"/>
+        <path d="M100 0v190M5 95h190" stroke="#0005" stroke-width="1.5"/>
+      </svg>
+    </div>
+  </div>
+  <div id="der">
+    <h2>Armería</h2>
+    <div id="tienda"></div>
+    <div id="pie"><span id="total">Total: 0 $</span><span><button id="sonido">🔊</button> <button id="borrar">Borrar partida</button></span></div>
+  </div>
+</div>
+<script>
+(()=>{
+const CLAVE='arsenal_infinito';
+// Siluetas de las armas (SVG 56x32 aprox., viewBox 0 0 112 64)
+const G='#9aa38f';
+const SIL={
+  mira:`<circle cx="56" cy="32" r="22" fill="none" stroke="#ff3b30" stroke-width="5"/><path d="M56 2v20M56 42v20M26 32h20M66 32h20" stroke="#ff3b30" stroke-width="5"/>`,
+  pistola:`<path d="M20 18h70v12H48l-6 26H28l6-26H20z" fill="${G}"/><rect x="88" y="20" width="6" height="6" fill="${G}"/>`,
+  escopeta:`<path d="M4 26h18l10-6h76v8H44v6H34l-12 14H8l8-12H4z" fill="${G}"/><rect x="50" y="30" width="40" height="5" fill="#6b5a3f"/>`,
+  subfusil:`<path d="M10 22h80v10H60v6H46l-4 20H32l4-20H22v-6H10z" fill="${G}"/><rect x="50" y="36" width="8" height="22" fill="${G}"/>`,
+  asalto:`<path d="M2 24h22l6-4h64v4h14v6H94v6H66l4 22H58l-6-22H40l-8 18H20l6-18H2z" fill="${G}"/><rect x="40" y="14" width="22" height="6" fill="${G}"/>`,
+  franco:`<path d="M2 28h20l8-4h80v5H54v7H30l-10 12H6l8-12H2z" fill="${G}"/><rect x="38" y="14" width="30" height="8" rx="3" fill="${G}"/><path d="M80 34l-6 20M80 34l6 20" stroke="${G}" stroke-width="3"/>`,
+  lanza:`<rect x="6" y="20" width="96" height="16" rx="6" fill="${G}"/><path d="M100 18l10 10-10 10z" fill="#c33"/><rect x="40" y="36" width="10" height="18" fill="${G}"/>`,
+  minigun:`<rect x="10" y="18" width="36" height="28" rx="4" fill="${G}"/><path d="M46 22h62M46 28h62M46 34h62M46 40h62" stroke="${G}" stroke-width="4"/><rect x="86" y="18" width="6" height="28" fill="${G}"/>`,
+  tanque:`<rect x="10" y="38" width="80" height="16" rx="8" fill="${G}"/><path d="M20 38l8-12h40l8 12z" fill="${G}"/><rect x="66" y="27" width="42" height="5" fill="${G}"/>`,
+  orbital:`<circle cx="30" cy="20" r="12" fill="${G}"/><rect x="2" y="16" width="16" height="8" fill="#4a8"/><rect x="42" y="16" width="16" height="8" fill="#4a8"/><path d="M34 30L86 60" stroke="#ff3b30" stroke-width="5"/>`
+};
+// base = precio inicial; ps = $ por segundo por unidad; clic = $ extra por disparo
+const MEJORAS=[
+  {id:'mira',    nom:'Mira láser',        base:15,     clic:1, det:'+1 $ por disparo'},
+  {id:'pistola', nom:'Pistola',           base:20,     ps:0.2},
+  {id:'escopeta',nom:'Escopeta',          base:110,    ps:1},
+  {id:'subfusil',nom:'Subfusil',          base:1200,   ps:8},
+  {id:'asalto',  nom:'Fusil de asalto',   base:13000,  ps:47},
+  {id:'franco',  nom:'Francotirador',     base:140000, ps:260},
+  {id:'lanza',   nom:'Lanzacohetes',      base:1.6e6,  ps:1400},
+  {id:'minigun', nom:'Ametralladora rotativa',base:2e7,ps:7800},
+  {id:'tanque',  nom:'Carro de combate',  base:3.3e8,  ps:44000},
+  {id:'orbital', nom:'Satélite láser',    base:5.1e9,  ps:260000}
+];
+const CRECE=1.15;
+let E={dinero:0,total:0,n:{}},mudo=false;
+const $=s=>document.querySelector(s);
+
+function cargar(){try{const d=JSON.parse(localStorage.getItem(CLAVE));if(d&&typeof d.dinero==='number'){E.dinero=d.dinero;E.total=d.total||0;E.n=d.n||{};mudo=!!d.mudo;
+  const fuera=Math.min((Date.now()-(d.t||Date.now()))/1000,8*3600),g=porSeg()*fuera;E.dinero+=g;E.total+=g;}}catch(e){}}
+function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify({dinero:E.dinero,total:E.total,n:E.n,mudo,t:Date.now()}))}catch(e){}}
+const cant=id=>E.n[id]||0;
+const precio=m=>Math.ceil(m.base*Math.pow(CRECE,cant(m.id)));
+function porSeg(){return MEJORAS.reduce((s,m)=>s+(m.ps||0)*cant(m.id),0)}
+function porClic(){return 1+MEJORAS.reduce((s,m)=>s+(m.clic||0)*cant(m.id),0)}
+const SUF=['','mil','M','mil M','B','mil B'];
+function fmt(x){x=Math.floor(x);if(x<1e4)return x.toLocaleString('es-ES');let i=0;while(x>=1000&&i<SUF.length-1){x/=1000;i++}
+  return (x<100?x.toFixed(1).replace(/\.0$/,''):Math.floor(x)).toString().replace('.',',')+' '+SUF[i]}
+function fmtps(x){return x<10?x.toFixed(1).replace('.',','):fmt(x)}
+
+// ---- Sonido sintetizado (Web Audio) ----
+let AC=null,ruido=null;
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate*0.3;ruido=AC.createBuffer(1,n,AC.sampleRate);const d=ruido.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}catch(e){}}
+  if(AC&&AC.state==='suspended')AC.resume();return AC}
+function disparo(fuerte){if(mudo||!audio())return;const t=AC.currentTime;
+  const s=AC.createBufferSource();s.buffer=ruido;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(fuerte?2500:4000,t);f.frequency.exponentialRampToValueAtTime(300,t+0.15);
+  const g=AC.createGain();g.gain.setValueAtTime(fuerte?0.5:0.35,t);g.gain.exponentialRampToValueAtTime(0.001,t+(fuerte?0.3:0.15));s.connect(f).connect(g).connect(AC.destination);s.start(t);s.stop(t+0.3);
+  const o=AC.createOscillator(),og=AC.createGain();o.frequency.setValueAtTime(fuerte?90:160,t);o.frequency.exponentialRampToValueAtTime(40,t+0.12);og.gain.setValueAtTime(0.4,t);og.gain.exponentialRampToValueAtTime(0.001,t+0.12);o.connect(og).connect(AC.destination);o.start(t);o.stop(t+0.13)}
+function recarga(){if(mudo||!audio())return;const t=AC.currentTime;[0,0.09].forEach((dt,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=i?1400:900;
+  g.gain.setValueAtTime(0.08,t+dt);g.gain.exponentialRampToValueAtTime(0.001,t+dt+0.04);o.connect(g).connect(AC.destination);o.start(t+dt);o.stop(t+dt+0.05)})}
+
+// ---- Tienda ----
+const tienda=$('#tienda'),botones={};
+for(const m of MEJORAS){const b=document.createElement('button');b.className='item';
+  b.innerHTML=`<svg viewBox="0 0 112 64">${SIL[m.id]}</svg><span class="info"><div class="nom">${m.nom}</div><div class="det">${m.det||('+'+fmtps(m.ps)+' $ por segundo')}</div><div class="precio"></div></span><span class="num"></span>`;
+  b.onclick=()=>comprar(m);tienda.appendChild(b);botones[m.id]=b}
+function comprar(m){const p=precio(m);if(E.dinero<p)return;E.dinero-=p;E.n[m.id]=cant(m.id)+1;recarga();pintar();guardar()}
+
+// ---- Disparar a la diana ----
+const blanco=$('#blanco'),izq=$('#izq');
+function marca(clase,x,y,ms){const e=document.createElement('div');e.className=clase;e.style.left=x+'px';e.style.top=y+'px';blanco.appendChild(e);setTimeout(()=>e.remove(),ms)}
+blanco.addEventListener('pointerdown',ev=>{ev.preventDefault();disparar(ev.clientX,ev.clientY)});
+// Espacio: dispara a un punto al azar de la diana. Mantenerlo pulsado no cuenta (e.repeat) para que no sea autoclic.
+addEventListener('keydown',ev=>{if(ev.code!=='Space')return;ev.preventDefault();if(ev.repeat)return;
+  const r=blanco.getBoundingClientRect(),a=Math.random()*6.28,d=Math.random()*r.width*0.38;
+  disparar(r.left+r.width/2+Math.cos(a)*d,r.top+r.height*0.475+Math.sin(a)*d)});
+// Evita que el espacio "pulse" el último botón de la tienda que tenga el foco
+addEventListener('keyup',ev=>{if(ev.code==='Space')ev.preventDefault()});
+function disparar(cx,cy){const g=porClic();E.dinero+=g;E.total+=g;disparo(false);
+  const r=blanco.getBoundingClientRect(),x=cx-r.left,y=cy-r.top,ev={clientX:cx,clientY:cy};
+  marca('chispa',x,y,150);marca('agujero',x,y,6000);
+  const ags=blanco.querySelectorAll('.agujero');if(ags.length>40)ags[0].remove();
+  blanco.classList.add('golpe');setTimeout(()=>blanco.classList.remove('golpe'),50);
+  const ri=izq.getBoundingClientRect(),f=document.createElement('div');f.className='flota';f.textContent='+'+fmt(g)+' $';
+  f.style.left=(ev.clientX-ri.left-14)+'px';f.style.top=(ev.clientY-ri.top-30)+'px';izq.appendChild(f);setTimeout(()=>f.remove(),900);pintar()}
+
+// Las armas compradas también "disparan" a la diana de vez en cuando (solo efecto visual)
+setInterval(()=>{if(porSeg()<=0||document.hidden)return;const w=blanco.clientWidth,a=Math.random()*6.28,d=Math.random()*w*0.38;
+  const x=w/2+Math.cos(a)*d,y=w*0.475+Math.sin(a)*d;marca('agujero',x,y,6000);marca('chispa',x,y,150)},700);
+
+function pintar(){$('#cuenta').textContent=fmt(E.dinero)+' $';$('#porseg').textContent=fmtps(porSeg())+' $ por segundo';$('#total').textContent='Total: '+fmt(E.total)+' $';
+  $('#sonido').textContent=mudo?'🔇':'🔊';
+  for(const m of MEJORAS){const b=botones[m.id],p=precio(m);b.disabled=E.dinero<p;b.querySelector('.precio').textContent=fmt(p)+' $';b.querySelector('.num').textContent=cant(m.id)||''}}
+$('#sonido').onclick=()=>{mudo=!mudo;pintar();guardar()};
+$('#borrar').onclick=()=>{if(confirm('¿Borrar la partida y empezar de cero?')){E={dinero:0,total:0,n:{}};guardar();pintar()}};
+
+cargar();pintar();
+let ult=performance.now();
+setInterval(()=>{const a=performance.now(),dt=(a-ult)/1000;ult=a;const g=porSeg()*dt;E.dinero+=g;E.total+=g;pintar()},100);
+setInterval(guardar,5000);
+addEventListener('visibilitychange',()=>{if(document.hidden)guardar()});
+addEventListener('pagehide',guardar);
+window.__AI={E,MEJORAS,precio,porSeg,porClic,guardar};
+})();
+</script>
+</body>
+</html>
