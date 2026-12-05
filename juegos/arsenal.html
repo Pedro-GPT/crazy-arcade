@@ -259,8 +259,9 @@ function nuevoEnemigo(){
   if(jefe){aviso('¡Llega un jefe! Tienes '+en.t+' s');SND.alarma()}
 }
 function recompensa(){const base=Math.ceil(hpDe(en.L)*0.6)*(tiene('botin')?3:1);return base*(en.jefe?8:1)*bonus()}
-// Contra un jefe todo el daño (disparos y armas) cuenta doble; el dinero no cambia
-function danar(d){if(!en||en.muerto)return;en.hp-=d*(en.jefe?2:1);if(en.hp<=0)matar()}
+function danar(d){if(!en||en.muerto)return;en.hp-=d;if(en.hp<=0)matar()}
+// Contra un jefe el daño es el mismo, pero lo que ganas (disparos y armas) es el doble
+const multJefe=()=>en&&en.jefe&&!en.muerto?2:1;
 function matar(){
   const r=recompensa(),fueJefe=en.jefe;en.muerto=true;ganar(r);E.kills++;
   eneDiv.classList.add('muerto');marca('chispa grande',blanco.clientWidth/2,blanco.clientHeight/2,500);SND.boom();
@@ -278,11 +279,12 @@ function marca(clase,x,y,ms){const e=document.createElement('div');e.className=c
 function flotante(t,x,y,crit){const f=document.createElement('div');f.className='flota'+(crit?' crit':'');f.textContent=t;f.style.left=(x-20)+'px';f.style.top=(y-30)+'px';blanco.appendChild(f);setTimeout(()=>f.remove(),900)}
 function disparar(cx,cy){
   const crit=Math.random()<critProb(),g=porClic()*(crit?critMult():1);
-  E.disparos++;if(crit)E.crits++;ganar(g);SND.disparo(crit);
+  const dinero=g*multJefe();
+  E.disparos++;if(crit)E.crits++;ganar(dinero);SND.disparo(crit);
   const r=blanco.getBoundingClientRect(),x=cx-r.left,y=cy-r.top;
   marca('chispa',x,y,150);marca('agujero',x,y,5000);
   const ags=blanco.querySelectorAll('.agujero');if(ags.length>40)ags[0].remove();
-  flotante((crit?'¡CRÍTICO! +':'+')+fmt(g)+' $',x,y,crit);
+  flotante((crit?'¡CRÍTICO! +':'+')+fmt(dinero)+' $',x,y,crit);
   if(en&&!en.muerto){eneDiv.classList.add('golpe');setTimeout(()=>eneDiv.classList.remove('golpe'),60)}
   danar(g);pintar();
 }
@@ -360,7 +362,7 @@ function pintar(){
   const Z=infoZona(zonaDe(E.nivel));$('#zona').textContent=Z.n+' · Nivel '+E.nivel+(E.medallas?' · 🎖️'+E.medallas:'');
   if(en){const n=$('#enombre');n.textContent=en.nom;n.classList.toggle('jefe',en.jefe);
     $('#vida i').style.width=Math.max(0,en.hp/en.max*100)+'%';$('#vida b').textContent=fmt(Math.max(0,en.hp))+' / '+fmt(en.max);
-    $('#jtimer').textContent=en.jefe&&!en.muerto?'⏱ '+Math.ceil(en.t)+' s · Daño ×2':''}
+    $('#jtimer').textContent=en.jefe&&!en.muerto?'⏱ '+Math.ceil(en.t)+' s · Dinero ×2':''}
   $('#retar').hidden=!E.jefeFallado;
   const f=$('#frenesi');f.hidden=fr<=0;if(fr>0)f.textContent='FRENESÍ ×7 · '+Math.ceil(fr)+' s';
   for(const a of ARMAS){const b=botones[a.id],p=precio(a);b.disabled=E.dinero<p;
@@ -378,7 +380,7 @@ let ult=performance.now(),cadaSeg=0;
 setInterval(()=>{
   const a=performance.now(),dt=(a-ult)/1000;ult=a;
   if(document.hidden)return; // fuera de la pestaña se cobra todo junto al volver (ver más abajo)
-  ganar(porSeg()*Math.min(dt,1));
+  ganar(porSeg()*Math.min(dt,1)*multJefe());
   {
     const d=Math.min(dt,1);
     danar(porSeg()*d);
