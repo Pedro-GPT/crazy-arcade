@@ -160,17 +160,21 @@ const ARMAS=[
 ];
 const CRECE=1.15;
 // ---------- Mejoras ----------
+// Precios "redondos" en serie 1-5-10: 100, 500, 1000, 5000, 10 mil, 50 mil... (de 1 se multiplica ×5 y de 5, ×2)
+function redondo(x){const p=Math.pow(10,Math.floor(Math.log10(x))),m=x/p;return (m<=1?1:m<=5?5:10)*p}
+const siguiente=v=>String(v)[0]==='1'?v*5:v*2;
 const MEJ=[];
-{const N=['Cargador ampliado','Cañón estriado','Munición perforante','Calibre pesado'],U=[10,25,50,100],C=[20,200,5000,2e5];
- for(const a of ARMAS)if(a.ps)U.forEach((u,k)=>MEJ.push({id:a.id+'_'+k,arma:a.id,u,nom:N[k],det:a.nom+': produce el doble',precio:a.base*C[k]}));
- const NM=['Mira holográfica','Gatillo ligero','Retroceso cero','Puntería de élite'],UM=[1,5,15,30],CM=[100,1000,2e4,5e5];
- UM.forEach((u,k)=>MEJ.push({id:'mira_'+k,arma:'mira',u,nom:NM[k],det:'Tus disparos dan el doble',precio:CM[k]}));}
+{const U=[1,5,10,25,50,100,150,200,250,300]; // armas que hay que tener para que aparezca cada mejora
+ const N=['Cargador ampliado','Cañón estriado','Munición perforante','Calibre pesado','Mira térmica','Cadencia extrema','Proyectiles de uranio','Blindaje de élite','Tecnología secreta','Arsenal definitivo'];
+ const NM=['Mira holográfica','Gatillo ligero','Retroceso cero','Puntería de élite','Pulso de acero','Ojo biónico','Bala guiada','Disparo fantasma','Tirador nato','Leyenda del gatillo'];
+ for(const a of ARMAS){let p=redondo(a.base*5);
+   U.forEach((u,k)=>{MEJ.push({id:a.id+'_'+k,arma:a.id,u,nom:(a.clic?NM:N)[k],det:a.clic?'Tus disparos dan el triple':a.nom+': produce el triple',precio:p});p=siguiente(p)})}}
 MEJ.push(
-  {id:'trazadora',nom:'Munición trazadora',det:'Cada disparo suma también el 2 % de tus $/s',precio:25000,req:()=>E.total>=5000},
-  {id:'halcon',nom:'Ojo de halcón',det:'Críticos: del 5 % al 12 % de los disparos',precio:50000,req:()=>E.disparos>=500},
-  {id:'botin',nom:'Botín de guerra',det:'Las bajas dan el triple de dinero',precio:2e5,req:()=>E.kills>=25},
-  {id:'explosiva',nom:'Munición explosiva',det:'Los críticos pasan de ×10 a ×20',precio:5e5,req:()=>E.kills>=50},
-  {id:'reloj',nom:'Reloj táctico',det:'15 s más para derribar a los jefes',precio:1e6,req:()=>E.jefes>=2}
+  {id:'trazadora',nom:'Munición trazadora',det:'Cada disparo suma también el 5 % de tus $/s',precio:1e4,req:()=>E.total>=5000},
+  {id:'halcon',nom:'Ojo de halcón',det:'Críticos: del 5 % al 15 % de los disparos',precio:5e4,req:()=>E.disparos>=500},
+  {id:'botin',nom:'Botín de guerra',det:'Las bajas dan el triple de dinero',precio:1e5,req:()=>E.kills>=25},
+  {id:'explosiva',nom:'Munición explosiva',det:'Los críticos pasan de ×10 a ×30',precio:5e5,req:()=>E.kills>=50},
+  {id:'reloj',nom:'Reloj táctico',det:'El triple de tiempo para derribar a los jefes',precio:1e6,req:()=>E.jefes>=2}
 );
 // ---------- Zonas y enemigos (dibujos en viewBox 0 0 200 200) ----------
 const DIB={
@@ -206,14 +210,14 @@ function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(Object.assign({
 const cant=id=>E.n[id]||0;
 const tiene=id=>E.mej.includes(id);
 const precio=a=>Math.ceil(a.base*Math.pow(CRECE,cant(a.id)));
-function multArma(id){let m=1;for(const x of MEJ)if(x.arma===id&&tiene(x.id))m*=2;return m}
+function multArma(id){let m=1;for(const x of MEJ)if(x.arma===id&&tiene(x.id))m*=3;return m}
 const psDe=a=>(a.ps||0)*multArma(a.id);
 function porSegBase(){return ARMAS.reduce((s,a)=>s+psDe(a)*cant(a.id),0)}
 function bonus(){return (1+0.05*E.medallas)*(1+0.01*E.logros.length)*(fr>0?7:1)}
 function porSeg(){return porSegBase()*bonus()}
 function porClic(){const base=(1+ARMAS.reduce((s,a)=>s+(a.clic||0)*cant(a.id),0))*multArma('mira');
-  return (base+(tiene('trazadora')?0.02*porSegBase():0))*bonus()}
-const critProb=()=>tiene('halcon')?0.12:0.05, critMult=()=>tiene('explosiva')?20:10;
+  return (base+(tiene('trazadora')?0.05*porSegBase():0))*bonus()}
+const critProb=()=>tiene('halcon')?0.15:0.05, critMult=()=>tiene('explosiva')?30:10;
 function ganar(g){E.dinero+=g;E.total+=g;E.totalVida+=g}
 const SUF=['','mil','M','mil M','B','mil B','T','mil T','Qa','mil Qa','Qi','mil Qi'];
 function fmt(x){x=Math.floor(x);if(x<1e4)return x.toLocaleString('es-ES');let i=0;while(x>=1000&&i<SUF.length-1){x/=1000;i++}
@@ -248,7 +252,7 @@ function nuevoEnemigo(){
   const jefe=E.nivel%10===0&&!E.jefeFallado, L=E.jefeFallado?E.nivel-1:E.nivel, z=zonaDe(E.nivel), Z=infoZona(z);
   const tipo=jefe?(z%2?'tanquejefe':'heli'):Z.e;
   const max=hpDe(L)*(jefe?10:1);
-  en={jefe,L,max,hp:max,tipo,t:jefe?(30+(tiene('reloj')?15:0)):0,
+  en={jefe,L,max,hp:max,tipo,t:jefe?(tiene('reloj')?90:30):0,
       nom:jefe?(z%2?'Jefe: Tanque pesado':'Jefe: Helicóptero de asalto'):Z.en};
   eneDiv.className='';eneDiv.innerHTML=`<svg viewBox="0 0 200 200">${DIB[tipo]}</svg>`;
   blanco.querySelectorAll('.agujero').forEach(e=>e.remove());
@@ -327,12 +331,12 @@ for(const a of ARMAS){const b=document.createElement('button');b.className='item
   b.innerHTML=`<svg viewBox="0 0 112 64">${SIL[a.id]}</svg><span class="info"><div class="nom">${a.nom}</div><div class="det"></div><div class="precio"></div></span><span class="num"></span>`;
   b.onclick=()=>{const p=precio(a);if(E.dinero<p)return;E.dinero-=p;E.n[a.id]=cant(a.id)+1;SND.recarga();pintar();guardar()};
   $('#armeria').appendChild(b);botones[a.id]=b}
-const visibleMej=()=>MEJ.filter(m=>!tiene(m.id)&&(m.req?m.req():cant(m.arma)>=m.u));
+const visibleMej=()=>MEJ.filter(m=>!tiene(m.id)&&(m.req?m.req():cant(m.arma)>=m.u)).sort((a,b)=>a.precio-b.precio);
 let claveMej='',claveLog=-1;
 function pintarMejoras(){
   const v=visibleMej(),k=v.map(m=>m.id).join();
   if(k!==claveMej){claveMej=k;const cont=$('#mejoras');cont.innerHTML='';
-    if(!v.length)cont.innerHTML='<div class="vacio">Aún no hay mejoras. Aparecen al tener 10 de un arma, al comprar la Mira láser y al avanzar (dinero, disparos, bajas y jefes).</div>';
+    if(!v.length)cont.innerHTML='<div class="vacio">Aún no hay mejoras. Aparecen al comprar armas (1, 5, 10, 25, 50, 100… de cada una) y al avanzar (dinero, disparos, bajas y jefes).</div>';
     for(const m of v){const b=document.createElement('button');b.className='item';b.dataset.id=m.id;
       b.innerHTML=`<svg viewBox="0 0 112 64">${SIL[m.arma]||SIL.estrella}</svg><span class="info"><div class="nom">${m.nom}</div><div class="det">${m.det}</div><div class="precio">${fmt(m.precio)} $</div></span>`;
       b.onclick=()=>{if(E.dinero<m.precio||tiene(m.id))return;E.dinero-=m.precio;E.mej.push(m.id);SND.recarga();aviso('Mejora: '+m.nom);pintar();guardar()};
