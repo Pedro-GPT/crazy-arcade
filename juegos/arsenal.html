@@ -167,8 +167,11 @@ const MEJ=[];
 {const U=[1,5,10,25,50,100,150,200,250,300]; // armas que hay que tener para que aparezca cada mejora
  const N=['Cargador ampliado','Cañón estriado','Munición perforante','Calibre pesado','Mira térmica','Cadencia extrema','Proyectiles de uranio','Blindaje de élite','Tecnología secreta','Arsenal definitivo'];
  const NM=['Mira holográfica','Gatillo ligero','Retroceso cero','Puntería de élite','Pulso de acero','Ojo biónico','Bala guiada','Disparo fantasma','Tirador nato','Leyenda del gatillo'];
+ // De la ametralladora rotativa al cañón de riel, las 3 primeras mejoras son ×3, ×4 y ×5; el resto, ×3
+ const FUERTES=['minigun','tanque','orbital','bombardero','riel'],VECES={3:'el triple',4:'el cuádruple',5:'el quíntuple'};
  for(const a of ARMAS){let p=redondo(a.base*5);
-   U.forEach((u,k)=>{MEJ.push({id:a.id+'_'+k,arma:a.id,u,nom:(a.clic?NM:N)[k],det:a.clic?'Tus disparos dan el triple':a.nom+': produce el triple',precio:p});p=siguiente(p)})}}
+   U.forEach((u,k)=>{const f=FUERTES.includes(a.id)&&k<3?3+k:3;
+     MEJ.push({id:a.id+'_'+k,arma:a.id,u,f,nom:(a.clic?NM:N)[k],det:(a.clic?'Tus disparos dan ':a.nom+': produce ')+VECES[f],precio:p});p=siguiente(p)})}}
 MEJ.push(
   {id:'trazadora',nom:'Munición trazadora',det:'Cada disparo suma también el 5 % de tus $/s',precio:1e4,req:()=>E.total>=5000},
   {id:'halcon',nom:'Ojo de halcón',det:'Críticos: del 5 % al 15 % de los disparos',precio:5e4,req:()=>E.disparos>=500},
@@ -209,7 +212,7 @@ function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(Object.assign({
 const cant=id=>E.n[id]||0;
 const tiene=id=>E.mej.includes(id);
 const precio=a=>Math.ceil(a.base*Math.pow(CRECE,cant(a.id)));
-function multArma(id){let m=1;for(const x of MEJ)if(x.arma===id&&tiene(x.id))m*=3;return m}
+function multArma(id){let m=1;for(const x of MEJ)if(x.arma===id&&tiene(x.id))m*=x.f;return m}
 const psDe=a=>(a.ps||0)*multArma(a.id);
 function porSegBase(){return ARMAS.reduce((s,a)=>s+psDe(a)*cant(a.id),0)}
 function bonus(){return (1+0.05*E.medallas)*(1+0.01*E.logros.length)*(fr>0?7:1)}
