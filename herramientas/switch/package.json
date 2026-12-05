@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Construye las versiones para Nintendo Switch (switch/fast.html y switch/mardecoca.html)",
+  "dependencies": { "acorn": "^8.14.0", "esbuild": "^0.28.2", "three": "0.160.0" }
+}
