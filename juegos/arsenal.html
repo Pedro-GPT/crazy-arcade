@@ -259,7 +259,8 @@ function nuevoEnemigo(){
   if(jefe){aviso('¡Llega un jefe! Tienes '+en.t+' s');SND.alarma()}
 }
 function recompensa(){const base=Math.ceil(hpDe(en.L)*0.6)*(tiene('botin')?3:1);return base*(en.jefe?8:1)*bonus()}
-function danar(d){if(!en||en.muerto)return;en.hp-=d;if(en.hp<=0)matar()}
+// Contra un jefe todo el daño (disparos y armas) cuenta doble; el dinero no cambia
+function danar(d){if(!en||en.muerto)return;en.hp-=d*(en.jefe?2:1);if(en.hp<=0)matar()}
 function matar(){
   const r=recompensa(),fueJefe=en.jefe;en.muerto=true;ganar(r);E.kills++;
   eneDiv.classList.add('muerto');marca('chispa grande',blanco.clientWidth/2,blanco.clientHeight/2,500);SND.boom();
@@ -359,7 +360,7 @@ function pintar(){
   const Z=infoZona(zonaDe(E.nivel));$('#zona').textContent=Z.n+' · Nivel '+E.nivel+(E.medallas?' · 🎖️'+E.medallas:'');
   if(en){const n=$('#enombre');n.textContent=en.nom;n.classList.toggle('jefe',en.jefe);
     $('#vida i').style.width=Math.max(0,en.hp/en.max*100)+'%';$('#vida b').textContent=fmt(Math.max(0,en.hp))+' / '+fmt(en.max);
-    $('#jtimer').textContent=en.jefe&&!en.muerto?'⏱ '+Math.ceil(en.t)+' s':''}
+    $('#jtimer').textContent=en.jefe&&!en.muerto?'⏱ '+Math.ceil(en.t)+' s · Daño ×2':''}
   $('#retar').hidden=!E.jefeFallado;
   const f=$('#frenesi');f.hidden=fr<=0;if(fr>0)f.textContent='FRENESÍ ×7 · '+Math.ceil(fr)+' s';
   for(const a of ARMAS){const b=botones[a.id],p=precio(a);b.disabled=E.dinero<p;
