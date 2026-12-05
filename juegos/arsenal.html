@@ -72,6 +72,17 @@ h1{margin:0;font-size:clamp(16px,3vw,26px);letter-spacing:4px;text-transform:upp
 .logro.no{opacity:.35}
 .logro span{font-size:18px}
 #asc p{font-size:13px;line-height:1.5;color:#cfd8c4}
+#rango{display:flex;gap:12px;align-items:center;margin:8px 0 4px;padding:10px;background:#1a2016;border:1px solid var(--borde);border-radius:4px}
+#rango svg{width:64px;height:86px;flex:none;filter:drop-shadow(0 3px 4px #000a)}
+#rango .rn{font-size:18px;font-weight:900;text-transform:uppercase;letter-spacing:1px;color:var(--acc)}
+#rango .rs{font-size:12px;color:var(--mute);line-height:1.5}
+#escala{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:6px}
+#escala div{text-align:center;font-size:10px;line-height:1.2;padding:4px 2px;border-radius:4px;background:#ffffff08}
+#escala svg{width:40px;height:54px;display:block;margin:0 auto 2px}
+#escala .no{opacity:.3;filter:grayscale(1)}
+#escala .yo{outline:2px solid var(--acc)}
+#escala i{display:block;font-style:normal;color:var(--mute)}
+#asc h3{margin:14px 0 2px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--acc)}
 #asc b{color:var(--acc)}
 #bAsc{width:100%;margin-top:8px;padding:12px;border:0;border-radius:4px;background:var(--acc);color:#1a1000;font:inherit;font-weight:900;text-transform:uppercase;letter-spacing:1px;cursor:pointer}
 #bAsc:disabled{background:#333;color:#777;cursor:default}
@@ -114,10 +125,13 @@ h1{margin:0;font-size:clamp(16px,3vw,26px);letter-spacing:4px;text-transform:upp
     <div class="pest" id="mejoras"></div>
     <div class="pest" id="logros"></div>
     <div class="pest" id="asc">
+      <div id="rango"></div>
       <p>Al ascender empiezas de cero (dinero, armas, mejoras y nivel), pero ganas <b>medallas</b>. Cada medalla da <b>+5 %</b> de dinero y daño para siempre. Los logros se conservan.</p>
       <p>Medallas: <b id="aMed">0</b> (bonus <b id="aBon">+0 %</b>)<br>Si asciendes ahora ganas: <b id="aGan">0</b> medallas</p>
       <p style="color:var(--mute);font-size:12px">La primera medalla llega al ganar 1 millón en esta partida. Cuanto más ganes, más medallas.</p>
       <button id="bAsc" disabled>Ascender</button>
+      <h3>Escalafón</h3>
+      <div id="escala"></div>
     </div>
     <div id="pie"><span id="total">Total: 0 $</span><span><button id="sonido">🔊</button> <button id="borrar">Borrar</button></span></div>
   </div>
@@ -354,15 +368,57 @@ function pintarLogros(){if(claveLog===E.logros.length)return;claveLog=E.logros.l
   $('#logros').innerHTML=`<div class="vacio">${E.logros.length} de ${LOGROS.length}. Cada logro da +1 % de dinero y daño.</div>`+
     LOGROS.map(([id,ico,nom])=>`<div class="logro${E.logros.includes(id)?'':' no'}"><span>${E.logros.includes(id)?ico:'🔒'}</span>${nom}</div>`).join('')}
 const medallasAGanar=()=>Math.floor(Math.sqrt(E.total/1e6));
+// ---------- Rangos según las medallas ----------
+// [medallas necesarias, nombre, tipo de insignia, cuántas marcas]
+// t = tropa (galones), s = suboficial (barras), o = oficial (estrellas de 6 puntas), j = jefe (estrellas de 8), g = general (sables y estrellas)
+const RANGOS=[
+  [0,'Recluta','t',0],[1,'Soldado','t',1],[3,'Soldado de primera','t',2],[5,'Cabo','t',3],[10,'Cabo primero','t',4],
+  [20,'Sargento','s',1],[35,'Sargento primero','s',2],[50,'Brigada','s',3],[75,'Subteniente','s',4],
+  [100,'Alférez','o',1],[150,'Teniente','o',2],[250,'Capitán','o',3],
+  [400,'Comandante','j',1],[600,'Teniente coronel','j',2],[1000,'Coronel','j',3],
+  [1500,'General de brigada','g',1],[2500,'General de división','g',2],[4000,'Teniente general','g',3],[6000,'General de ejército','g',4],[10000,'Capitán general','g',5]
+];
+const rangoDe=m=>{let i=0;RANGOS.forEach((r,k)=>{if(m>=r[0])i=k});return i};
+function estrella(cx,cy,r,puntas,color){let d='';for(let k=0;k<puntas*2;k++){const a=Math.PI*k/puntas-Math.PI/2,rr=k%2?r*0.45:r;d+=(k?'L':'M')+(cx+Math.cos(a)*rr).toFixed(1)+' '+(cy+Math.sin(a)*rr).toFixed(1)}
+  return `<path d="${d}Z" fill="${color}" stroke="#0006" stroke-width=".6"/>`}
+const CINTA={t:['#3d6b2f','#c9b458'],s:['#1f4e8c','#e8e1cf'],o:['#b3201b','#ffd23f'],j:['#5b2a86','#ffd23f'],g:['#b3201b','#ffd23f']};
+const METAL={t:['#c98a4b','#7a4a1e'],s:['#e3e6ea','#7c8590'],o:['#ffd86b','#a8740f'],j:['#ffd86b','#a8740f'],g:['#ffe58a','#b07a0a']};
+function insignia(i){
+  const [,,tipo,n]=RANGOS[i],[c1,c2]=CINTA[tipo],[m1,m2]=METAL[tipo],id='m'+i;
+  let s=`<svg viewBox="0 0 60 80"><defs><radialGradient id="${id}" cx="40%" cy="35%"><stop offset="0" stop-color="${m1}"/><stop offset="1" stop-color="${m2}"/></radialGradient></defs>`;
+  // cinta con rayas
+  s+=`<path d="M14 0H46L42 30H18Z" fill="${c1}"/><path d="M24 0H28L27 30H25ZM32 0H36L35 30H33Z" fill="${c2}"/><rect x="26" y="28" width="8" height="6" rx="2" fill="${m2}"/>`;
+  // medalla: redonda (tropa y suboficiales) o en estrella (oficiales en adelante)
+  s+=tipo==='t'||tipo==='s'?`<circle cx="30" cy="54" r="20" fill="url(#${id})" stroke="${m2}" stroke-width="2"/><circle cx="30" cy="54" r="15" fill="none" stroke="#0003"/>`
+    :estrella(30,54,tipo==='g'?25:23,tipo==='g'?8:6,`url(#${id})`)+`<circle cx="30" cy="54" r="12" fill="${c1}" stroke="${m2}" stroke-width="1.5"/>`;
+  const e='#2a1a08';
+  if(tipo==='t'){ if(!n)s+=`<circle cx="30" cy="54" r="4" fill="${e}"/>`;
+    for(let k=0;k<n;k++){const y=44+k*6-(n-1)*1.5;s+=`<path d="M21 ${y}L30 ${y+6}L39 ${y}" fill="none" stroke="#b3201b" stroke-width="3" stroke-linejoin="round"/>`}}
+  if(tipo==='s')for(let k=0;k<n;k++)s+=`<rect x="20" y="${54-n*3+k*6}" width="20" height="4" fill="${e}"/>`;
+  if(tipo==='o'||tipo==='j'){const pts=tipo==='o'?6:8,r=n>2?3.8:n>1?4.6:6;for(let k=0;k<n;k++)s+=estrella(30+(k-(n-1)/2)*(r*2),54,r,pts,'#ffd23f')}
+  if(tipo==='g'){s+=`<path d="M23 62L37 48M37 62L23 48" stroke="#e8e1cf" stroke-width="2.4"/>`;
+    for(let k=0;k<n;k++)s+=estrella(30+(k-(n-1)/2)*7,36,3.4,4,'#fff')}
+  return s+'</svg>'}
+let claveRango=-1,medPintadas=-1;
+function pintarRango(){
+  if(medPintadas===E.medallas)return;medPintadas=E.medallas;
+  const i=rangoDe(E.medallas);
+  const sig=RANGOS[i+1],falta=sig?`Siguiente: <b>${sig[1]}</b> con ${sig[0]} medallas (te faltan ${sig[0]-E.medallas})`:'Has llegado al rango más alto';
+  $('#rango').innerHTML=insignia(i)+`<div><div class="rn">${RANGOS[i][1]}</div><div class="rs">🎖️ ${E.medallas} medallas · +${E.medallas*5} %<br>${falta}</div></div>`;
+  if(claveRango===i)return;claveRango=i;
+  $('#escala').innerHTML=RANGOS.map((r,k)=>`<div class="${k>i?'no':''}${k===i?' yo':''}">${insignia(k)}${r[1]}<i>${r[0]} 🎖️</i></div>`).join('');
+}
 $('#bAsc').onclick=()=>{const g=medallasAGanar();if(!g)return;
   if(!confirm('¿Ascender? Pierdes dinero, armas, mejoras y nivel, y ganas '+g+' medallas (+'+g*5+' % para siempre).'))return;
   const keep={medallas:E.medallas+g,ascensos:E.ascensos+1,logros:E.logros,totalVida:E.totalVida,nivelMax:E.nivelMax,disparos:E.disparos,crits:E.crits,kills:E.kills,jefes:E.jefes,cajas:E.cajas};
-  E=Object.assign(nuevoEstado(),keep);fr=0;window.__AI.E=E;claveMej='';claveLog=-1;nuevoEnemigo();aviso('🎖️ Has ascendido: '+E.medallas+' medallas');SND.premio();pintar();guardar()};
+  const antes=rangoDe(E.medallas);
+  E=Object.assign(nuevoEstado(),keep);fr=0;window.__AI.E=E;claveMej='';claveLog=-1;nuevoEnemigo();aviso('🎖️ Has ascendido: '+E.medallas+' medallas');
+  if(rangoDe(E.medallas)>antes)aviso('⭐ Nuevo rango: '+RANGOS[rangoDe(E.medallas)][1]);SND.premio();pintar();guardar()};
 
 function pintar(){
   $('#cuenta').textContent=fmt(E.dinero)+' $';$('#porseg').textContent=fmtps(porSeg())+' $ por segundo';$('#total').textContent='Total: '+fmt(E.total)+' $';
   $('#sonido').textContent=mudo?'🔇':'🔊';
-  const Z=infoZona(zonaDe(E.nivel));$('#zona').textContent=Z.n+' · Nivel '+E.nivel+(E.medallas?' · 🎖️'+E.medallas:'');
+  const Z=infoZona(zonaDe(E.nivel));$('#zona').textContent=Z.n+' · Nivel '+E.nivel+(E.medallas?' · '+RANGOS[rangoDe(E.medallas)][1]:'');
   if(en){const n=$('#enombre');n.textContent=en.nom;n.classList.toggle('jefe',en.jefe);
     $('#vida i').style.width=Math.max(0,en.hp/en.max*100)+'%';$('#vida b').textContent=fmt(Math.max(0,en.hp))+' / '+fmt(en.max);
     $('#jtimer').textContent=en.jefe&&!en.muerto?'⏱ '+Math.ceil(en.t)+' s · Dinero ×2':''}
@@ -373,6 +429,7 @@ function pintar(){
     b.querySelector('.precio').textContent=fmt(p)+' $';b.querySelector('.num').textContent=cant(a.id)||''}
   pintarMejoras();pintarLogros();
   $('#aMed').textContent=E.medallas;$('#aBon').textContent='+'+E.medallas*5+' %';const g=medallasAGanar();$('#aGan').textContent=g;$('#bAsc').disabled=!g;
+  if($('#asc').classList.contains('on'))pintarRango();
 }
 $('#sonido').onclick=()=>{mudo=!mudo;pintar();guardar()};
 $('#borrar').onclick=()=>{if(confirm('¿Borrar TODO (también medallas y logros) y empezar de cero?')){E=nuevoEstado();fr=0;window.__AI.E=E;claveMej='';claveLog=-1;nuevoEnemigo();guardar();pintar()}};
