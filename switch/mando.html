@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba de mandos</title>
+<style>
+body{margin:0;background:#0b0d12;color:#f3f0e6;font:20px/1.4 sans-serif;padding:24px}
+h1{margin:0 0 6px;font-size:30px;color:#ffb000}
+.c{background:#161a22;border-radius:12px;padding:14px 18px;margin:12px 0}
+b{color:#ffb000}
+.ok{color:#6fe08a}.no{color:#ff5b4a}
+#botones span{display:inline-block;min-width:64px;margin:3px;padding:6px 8px;border-radius:8px;background:#262b36;text-align:center;font-size:16px}
+#botones span.on{background:#ffb000;color:#111}
+pre{margin:0;font-size:16px;white-space:pre-wrap}
+a{color:#ffb000}
+</style></head><body>
+<h1>Prueba de mandos</h1>
+<p>Pulsa botones de los Joy-Con, mueve los sticks y la cruceta. Luego dile a Claude qué sale en cada cuadro (o haz una captura con el botón de captura).</p>
+<div class="c"><b>1. API de mandos:</b> <span id="api"></span></div>
+<div class="c"><b>2. Mandos detectados:</b><pre id="pads">ninguno todavía (pulsa un botón)</pre><div id="botones"></div></div>
+<div class="c"><b>3. Teclas recibidas:</b><pre id="teclas">ninguna</pre></div>
+<div class="c"><b>4. Puntero / clics:</b><pre id="raton">nada</pre></div>
+<div class="c"><b>5. 3D (WebGL):</b> <span id="gl"></span></div>
+<p><a href="./">Volver a la lista</a></p>
+<script>
+(function(){
+  var NOM=['B','A','Y','X','L','R','ZL','ZR','−','+','L3','R3','↑','↓','←','→','HOME','CAPT'];
+  var $=function(i){return document.getElementById(i)};
+  $('api').innerHTML = navigator.getGamepads ? '<span class="ok">sí existe</span>' : '<span class="no">no existe</span>';
+  try{ var c=document.createElement('canvas'); $('gl').innerHTML = (c.getContext('webgl')||c.getContext('experimental-webgl')) ? '<span class="ok">sí</span>' : '<span class="no">no</span>'; }catch(e){ $('gl').innerHTML='<span class="no">error</span>'; }
+  var ev=[]; function apunta(t){ ev.unshift(t); ev=ev.slice(0,8); $('teclas').textContent=ev.join('\n'); }
+  ['keydown','keyup'].forEach(function(t){ window.addEventListener(t,function(e){ apunta(t+'  key='+e.key+'  code='+e.code+'  keyCode='+e.keyCode); },true); });
+  var ra=[]; function rat(t){ ra.unshift(t); ra=ra.slice(0,6); $('raton').textContent=ra.join('\n'); }
+  ['mousedown','mouseup','click','touchstart','wheel'].forEach(function(t){ window.addEventListener(t,function(e){ rat(t+(e.clientX!=null?'  x='+Math.round(e.clientX)+' y='+Math.round(e.clientY):'')); },true); });
+  var mv=0; window.addEventListener('mousemove',function(e){ mv++; if(mv%15===0) rat('mousemove  x='+Math.round(e.clientX)+' y='+Math.round(e.clientY)+'  (movimientos: '+mv+')'); },true);
+  window.addEventListener('gamepadconnected',function(e){ apunta('gamepadconnected: '+e.gamepad.id); });
+  function paso(){
+    var p=[]; try{ p=navigator.getGamepads?navigator.getGamepads():[]; }catch(e){}
+    var txt=[], html='';
+    for(var i=0;i<(p?p.length:0);i++){ var g=p[i]; if(!g) continue;
+      var ax=[]; for(var a=0;a<g.axes.length;a++) ax.push(g.axes[a].toFixed(2));
+      var bs=[]; for(var b=0;b<g.buttons.length;b++){ var x=g.buttons[b], on=typeof x==='object'?(x.pressed||x.value>0.5):x>0.5;
+        if(on) bs.push(b+'('+(NOM[b]||'?')+')');
+        html+='<span class="'+(on?'on':'')+'">'+b+' '+(NOM[b]||'')+'</span>'; }
+      txt.push('#'+i+'  '+g.id+'\n   mapping='+(g.mapping||'(vacío)')+'  botones='+g.buttons.length+'  ejes='+g.axes.length+'\n   ejes: '+ax.join('  ')+'\n   pulsados: '+(bs.join(' ')||'—'));
+    }
+    if(txt.length){ $('pads').textContent=txt.join('\n'); $('botones').innerHTML=html; }
+    requestAnimationFrame(paso);
+  }
+  requestAnimationFrame(paso);
+})();
+</script>
+</body></html>
