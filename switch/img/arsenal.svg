@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360">
+  <defs>
+    <radialGradient id="f" cx="50%" cy="55%" r="70%"><stop offset="0" stop-color="#2f3a26"/><stop offset="1" stop-color="#0c0e0b"/></radialGradient>
+    <linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff7b00"/></linearGradient>
+    <radialGradient id="c"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffd23f"/><stop offset=".5" stop-color="#ff6a00"/><stop offset="1" stop-color="#ff6a00" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="480" height="360" fill="url(#f)"/>
+  <g opacity=".05" stroke="#fff" stroke-width="20"><path d="M-40 400L400 -40M40 400L480 -40M120 400L560 -40M-120 400L320 -40"/></g>
+  <g transform="translate(240 205)">
+    <circle r="112" fill="#e8e1cf" stroke="#1b1b1b" stroke-width="5"/>
+    <circle r="90" fill="#1b1b1b"/><circle r="70" fill="#e8e1cf"/><circle r="50" fill="#b3201b"/>
+    <circle r="30" fill="#e8e1cf"/><circle r="12" fill="#b3201b"/>
+    <g fill="#000"><circle cx="-38" cy="-22" r="6"/><circle cx="22" cy="40" r="6"/><circle cx="58" cy="-60" r="6"/><circle cx="-70" cy="52" r="6"/><circle cx="6" cy="-8" r="6"/></g>
+    <circle cx="6" cy="-8" r="34" fill="url(#c)"/>
+    <g stroke="#ff3b30" stroke-width="4" fill="none" opacity=".9"><circle cx="6" cy="-8" r="46"/><path d="M6 -70v36M6 18v36M-56 -8h36M32 -8h36"/></g>
+  </g>
+  <g fill="#9aa38f" transform="translate(300 268) scale(1.45)">
+    <path d="M2 24h22l6-4h64v4h14v6H94v6H66l4 22H58l-6-22H40l-8 18H20l6-18H2z"/><rect x="40" y="14" width="22" height="6"/>
+  </g>
+  <text x="240" y="62" text-anchor="middle" font-family="Impact,'Arial Black','Segoe UI',sans-serif" font-weight="900" font-size="40" letter-spacing="2" textLength="430" lengthAdjust="spacingAndGlyphs" fill="url(#t)" stroke="#000" stroke-width="2" paint-order="stroke">ARSENAL INFINITO</text>
+  <text x="240" y="90" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-weight="700" font-size="16" letter-spacing="4" fill="#ff9f1c">+1.000.000 $</text>
+</svg>
