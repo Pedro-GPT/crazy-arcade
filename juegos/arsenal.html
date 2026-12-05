@@ -202,8 +202,7 @@ function nuevoEstado(){return {dinero:0,total:0,totalVida:0,n:{},mej:[],logros:[
   disparos:0,crits:0,kills:0,jefes:0,cajas:0,ascensos:0}}
 let E=nuevoEstado(),mudo=false,en=null,fr=0,proxCaja=60+Math.random()*60;
 function cargar(){try{const d=JSON.parse(localStorage.getItem(CLAVE));if(d&&typeof d.dinero==='number'){
-  E=Object.assign(nuevoEstado(),d);if(!d.totalVida)E.totalVida=E.total;mudo=!!d.mudo;
-  const fuera=Math.min((Date.now()-(d.t||Date.now()))/1000,8*3600);ganar(porSeg()*fuera);}}catch(e){}}
+  E=Object.assign(nuevoEstado(),d);if(!d.totalVida)E.totalVida=E.total;mudo=!!d.mudo;}}catch(e){}}
 function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(Object.assign({},E,{mudo,t:Date.now()})))}catch(e){}}
 
 // ---------- Cálculos ----------
@@ -377,8 +376,9 @@ cargar();nuevoEnemigo();pintar();
 let ult=performance.now(),cadaSeg=0;
 setInterval(()=>{
   const a=performance.now(),dt=(a-ult)/1000;ult=a;
-  ganar(porSeg()*dt);
-  if(!document.hidden){
+  if(document.hidden)return; // fuera de la pestaña se cobra todo junto al volver (ver más abajo)
+  ganar(porSeg()*Math.min(dt,1));
+  {
     const d=Math.min(dt,1);
     danar(porSeg()*d);
     if(fr>0)fr=Math.max(0,fr-d);
@@ -389,10 +389,22 @@ setInterval(()=>{
   pintar();
 },100);
 setInterval(guardar,5000);
-addEventListener('visibilitychange',()=>{if(document.hidden)guardar()});
+// ---------- Ganar fuera del juego ----------
+// Solo mientras la pestaña sigue abierta: otra pestaña, otra app, ventana minimizada, tapa cerrada o
+// pantalla apagada. Al volver se cobra el tiempo fuera a tu ritmo de $/s (sin frenesí).
+// Si se cierra la pestaña o se sale del juego, la página desaparece y al abrirlo de nuevo no se cobra nada.
+let fueraDesde=0,ritmoFuera=0;
+function cobrarFuera(seg,ritmo){if(!(seg>=5)||!(ritmo>0))return;const g=seg*ritmo;ganar(g);
+  const h=Math.floor(seg/3600),m=Math.floor(seg%3600/60),t=h?h+' h '+m+' min':m?m+' min':Math.floor(seg)+' s';
+  aviso('Mientras no estabas ('+t+'): +'+fmt(g)+' $');SND.premio()}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){fueraDesde=Date.now();ritmoFuera=porSegBase()*(1+0.05*E.medallas)*(1+0.01*E.logros.length);guardar()}
+  else if(fueraDesde){cobrarFuera((Date.now()-fueraDesde)/1000,ritmoFuera);fueraDesde=0;ult=performance.now();guardar();pintar()}
+});
 addEventListener('pagehide',guardar);
 window.__AI={E,ARMAS,MEJ,LOGROS,precio,porSeg,porClic,guardar,get en(){return en},soltarCaja,nuevoEnemigo,
-  set(o){Object.assign(E,o)},estado:()=>E};
+  set(o){Object.assign(E,o)},estado:()=>E,
+  simFuera(seg){fueraDesde=Date.now()-seg*1000;ritmoFuera=porSegBase()*(1+0.05*E.medallas)*(1+0.01*E.logros.length);document.dispatchEvent(new Event('visibilitychange'))}};
 })();
 </script>
 </body>
