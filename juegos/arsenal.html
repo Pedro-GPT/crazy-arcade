@@ -5,80 +5,128 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Arsenal Infinito</title>
 <style>
-:root{--bg:#111311;--panel:#0a0b0a;--txt:#e9ece6;--mute:#8c958a;--acc:#ff9f1c;--btn:#26301f;--btnoff:#1a1c19;--borde:#3d4a33}
+:root{--bg:#111311;--panel:#0a0b0a;--txt:#e9ece6;--mute:#8c958a;--acc:#ff9f1c;--btn:#26301f;--btnoff:#1a1c19;--borde:#3d4a33;--rojo:#ff3b30}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden}
 #app{display:flex;height:100%}
-#izq{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;position:relative;overflow:hidden;
-  background:repeating-linear-gradient(45deg,#0000 0 22px,#ffffff05 22px 44px),radial-gradient(circle at 50% 58%,#2b3324 0,#111311 72%)}
-h1{margin:0 0 4px;font-size:clamp(22px,4vw,36px);letter-spacing:4px;text-transform:uppercase;font-weight:900;
+#izq{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 12px;position:relative;overflow:hidden;min-width:0;transition:background 1s}
+#izq::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,#0000 0 22px,#ffffff05 22px 44px);pointer-events:none}
+#izq>*{position:relative}
+h1{margin:0;font-size:clamp(16px,3vw,26px);letter-spacing:4px;text-transform:uppercase;font-weight:900;
   background:linear-gradient(#ffd27a,#ff7b00);-webkit-background-clip:text;background-clip:text;color:transparent}
-#cuenta{font-size:clamp(28px,6vw,48px);font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums}
-#porseg{color:var(--mute);margin-bottom:12px;letter-spacing:1px;text-transform:uppercase;font-size:13px}
-#blanco{position:relative;width:min(42vw,52vh,330px);height:min(42vw,52vh,330px);cursor:crosshair;touch-action:manipulation}
-#diana{width:100%;height:100%;filter:drop-shadow(0 10px 16px #000a);transition:transform .05s}
-#blanco.golpe #diana{transform:scale(.96) rotate(-1.5deg)}
-.agujero{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(#000 0 40%,#3a2a1a 55%,#0000 72%);pointer-events:none;animation:apaga 6s forwards}
+#cuenta{font-size:clamp(24px,5vw,42px);font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums;line-height:1.1}
+#porseg{color:var(--mute);letter-spacing:1px;text-transform:uppercase;font-size:12px}
+#zona{margin-top:4px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#cfd8c4;background:#0006;padding:2px 10px;border-radius:3px}
+#eninfo{margin-top:8px;width:min(320px,90%);text-align:center}
+#enombre{font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:1px}
+#enombre.jefe{color:var(--rojo)}
+#vida{position:relative;height:14px;background:#000a;border:1px solid #fff3;border-radius:3px;overflow:hidden;margin-top:3px}
+#vida i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ff6a4a,#b3201b);transition:width .08s}
+#vida b{position:absolute;inset:0;font-size:10px;line-height:13px;font-weight:700;text-shadow:0 1px 2px #000}
+#jtimer{font-size:13px;font-weight:800;color:var(--rojo);min-height:17px;margin-top:2px}
+#blanco{position:relative;width:min(40vw,40vh,300px);height:min(40vw,40vh,300px);cursor:crosshair;touch-action:manipulation;margin-top:2px}
+#enemigo{width:100%;height:100%;animation:flota 1.6s ease-in-out infinite alternate}
+#enemigo svg{width:100%;height:100%;filter:drop-shadow(0 10px 14px #000a);transition:filter .06s,opacity .3s,transform .3s}
+#enemigo.golpe svg{filter:brightness(2.2) drop-shadow(0 0 8px #fff)}
+#enemigo.muerto svg{opacity:0;transform:scale(1.3) rotate(8deg)}
+@keyframes flota{to{transform:translateY(-6px)}}
+.rotor{transform-box:fill-box;transform-origin:center;animation:gira .12s linear infinite}
+@keyframes gira{50%{transform:scaleX(.15)}}
+.agujero{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(#000 0 40%,#3a2a1a 55%,#0000 72%);pointer-events:none;animation:apaga 5s forwards}
 @keyframes apaga{80%{opacity:1}to{opacity:0}}
 .chispa{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;border-radius:50%;
   background:radial-gradient(#fff 0 12%,#ffd23f 25%,#ff6a00 45%,#0000 70%);animation:chispa .14s ease-out forwards}
+.chispa.grande{width:220px;height:220px;margin:-110px 0 0 -110px;animation-duration:.5s}
 @keyframes chispa{from{transform:scale(.4)}to{transform:scale(1.3);opacity:0}}
-.flota{position:absolute;pointer-events:none;font-weight:900;color:var(--acc);font-size:22px;text-shadow:0 2px 4px #000;animation:sube .9s ease-out forwards}
+.flota{position:absolute;pointer-events:none;font-weight:900;color:var(--acc);font-size:20px;text-shadow:0 2px 4px #000;animation:sube .9s ease-out forwards;white-space:nowrap;z-index:3}
+.flota.crit{color:var(--rojo);font-size:26px}
 @keyframes sube{to{transform:translateY(-70px);opacity:0}}
-#der{width:clamp(230px,40vw,370px);background:var(--panel);display:flex;flex-direction:column;border-left:3px solid var(--borde)}
-#der h2{margin:12px 14px 6px;font-size:15px;letter-spacing:3px;text-transform:uppercase;color:var(--acc)}
-#tienda{flex:1;overflow-y:auto;padding:0 10px 10px}
-.item{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0;padding:10px;border:1px solid var(--borde);border-radius:4px;background:var(--btn);color:var(--txt);text-align:left;font:inherit;cursor:pointer;touch-action:manipulation;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+#retar{margin-top:6px;background:var(--rojo);color:#fff;border:0;border-radius:4px;padding:8px 16px;font:inherit;font-weight:900;letter-spacing:1px;text-transform:uppercase;cursor:pointer;animation:late 1s infinite}
+@keyframes late{50%{transform:scale(1.06)}}
+#frenesi{position:absolute;top:8px;right:8px;background:#ff3b30;color:#fff;font-weight:900;padding:4px 10px;border-radius:4px;font-size:13px;animation:late .6s infinite;z-index:4}
+#avisos{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:5;pointer-events:none;width:92%}
+.aviso{background:#000d;border:1px solid var(--acc);color:var(--txt);padding:6px 12px;border-radius:4px;font-size:13px;font-weight:700;animation:aviso 3.2s forwards;text-align:center}
+@keyframes aviso{0%{opacity:0;transform:translateY(-10px)}8%,85%{opacity:1;transform:none}to{opacity:0}}
+.caja{position:absolute;top:-90px;width:64px;height:90px;z-index:6;cursor:pointer;animation:cae 10s linear forwards;touch-action:manipulation}
+@keyframes cae{0%{transform:translateY(0) rotate(-6deg)}25%{transform:translateY(25vh) rotate(6deg)}50%{transform:translateY(50vh) rotate(-6deg)}75%{transform:translateY(75vh) rotate(6deg)}to{transform:translateY(110vh) rotate(-6deg)}}
+#der{width:clamp(230px,40vw,370px);background:var(--panel);display:flex;flex-direction:column;border-left:3px solid var(--borde);min-height:0}
+#tabs{display:flex;border-bottom:2px solid var(--borde)}
+#tabs button{flex:1;background:none;border:0;color:var(--mute);font:inherit;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:10px 2px;cursor:pointer;position:relative}
+#tabs button.on{color:var(--acc);background:#1a2016}
+#tabs .bola{position:absolute;top:3px;right:3px;background:var(--rojo);color:#fff;border-radius:8px;font-size:10px;padding:0 5px;line-height:15px}
+.pest{flex:1;overflow-y:auto;padding:4px 10px 10px;display:none}
+.pest.on{display:block}
+.item{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0;padding:9px;border:1px solid var(--borde);border-radius:4px;background:var(--btn);color:var(--txt);text-align:left;font:inherit;cursor:pointer;touch-action:manipulation;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
 .item:not(:disabled):hover{background:#33402a}
 .item:disabled{background:var(--btnoff);color:#666d63;border-color:#262a23;cursor:default}
-.item svg{width:56px;height:32px;flex:none}
+.item svg{width:52px;height:30px;flex:none}
 .item:disabled svg{opacity:.4}
-.item .info{flex:1}
-.item .nom{font-weight:800;text-transform:uppercase;letter-spacing:1px;font-size:14px}
+.item .info{flex:1;min-width:0}
+.item .nom{font-weight:800;text-transform:uppercase;letter-spacing:1px;font-size:13px}
 .item .det{font-size:12px;color:var(--mute)}
 .item .num{font-size:22px;font-weight:900;opacity:.55}
 .precio{color:var(--acc);font-weight:700;font-size:13px}
 .item:disabled .precio{color:#a55}
-#pie{padding:8px 12px;font-size:12px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vacio{color:var(--mute);font-size:13px;padding:10px 4px;line-height:1.5}
+.logro{display:flex;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid #ffffff10;font-size:13px}
+.logro.no{opacity:.35}
+.logro span{font-size:18px}
+#asc p{font-size:13px;line-height:1.5;color:#cfd8c4}
+#asc b{color:var(--acc)}
+#bAsc{width:100%;margin-top:8px;padding:12px;border:0;border-radius:4px;background:var(--acc);color:#1a1000;font:inherit;font-weight:900;text-transform:uppercase;letter-spacing:1px;cursor:pointer}
+#bAsc:disabled{background:#333;color:#777;cursor:default}
+#pie{padding:6px 10px;font-size:11px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;gap:6px;border-top:1px solid #ffffff10}
 #pie button{background:none;border:1px solid #fff3;color:var(--mute);border-radius:4px;padding:4px 8px;font:inherit;cursor:pointer}
-/* Móvil en vertical: diana arriba y armería debajo. En horizontal (o dentro del portal) van lado a lado. */
+/* Móvil en vertical: combate arriba y panel debajo. En horizontal (o dentro del portal) van lado a lado. */
 @media (max-width:760px) and (max-aspect-ratio:1/1){
   #app{flex-direction:column}
-  #izq{flex:0 0 auto;min-height:50%;padding:10px}
-  #der{width:100%;flex:1;min-height:0;border-left:0;border-top:3px solid var(--borde)}
-  #blanco{width:min(50vw,38vh);height:min(50vw,38vh)}
+  #izq{flex:0 0 auto;min-height:56%;padding:8px}
+  #der{width:100%;flex:1;border-left:0;border-top:3px solid var(--borde)}
+  #blanco{width:min(56vw,30vh);height:min(56vw,30vh)}
 }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="izq">
+    <div id="avisos"></div>
+    <div id="frenesi" hidden></div>
     <h1>Arsenal Infinito</h1>
     <div id="cuenta">0 $</div>
     <div id="porseg">0 $ por segundo</div>
-    <div id="blanco" aria-label="Diana: dispara pulsando">
-      <svg id="diana" viewBox="0 0 200 200">
-        <rect x="92" y="150" width="16" height="50" fill="#4a3a26"/>
-        <circle cx="100" cy="95" r="90" fill="#e8e1cf" stroke="#1b1b1b" stroke-width="4"/>
-        <circle cx="100" cy="95" r="72" fill="#1b1b1b"/>
-        <circle cx="100" cy="95" r="56" fill="#e8e1cf"/>
-        <circle cx="100" cy="95" r="40" fill="#b3201b"/>
-        <circle cx="100" cy="95" r="24" fill="#e8e1cf"/>
-        <circle cx="100" cy="95" r="10" fill="#b3201b"/>
-        <path d="M100 0v190M5 95h190" stroke="#0005" stroke-width="1.5"/>
-      </svg>
+    <div id="zona"></div>
+    <div id="eninfo">
+      <div id="enombre"></div>
+      <div id="vida"><i></i><b></b></div>
+      <div id="jtimer"></div>
     </div>
+    <div id="blanco" aria-label="Enemigo: dispara pulsando o con espacio"><div id="enemigo"></div></div>
+    <button id="retar" hidden>Retar al jefe</button>
   </div>
   <div id="der">
-    <h2>Armería</h2>
-    <div id="tienda"></div>
-    <div id="pie"><span id="total">Total: 0 $</span><span><button id="sonido">🔊</button> <button id="borrar">Borrar partida</button></span></div>
+    <div id="tabs">
+      <button data-p="armeria" class="on">Armería</button>
+      <button data-p="mejoras">Mejoras<span class="bola" hidden></span></button>
+      <button data-p="logros">Logros</button>
+      <button data-p="asc">Ascender</button>
+    </div>
+    <div class="pest on" id="armeria"></div>
+    <div class="pest" id="mejoras"></div>
+    <div class="pest" id="logros"></div>
+    <div class="pest" id="asc">
+      <p>Al ascender empiezas de cero (dinero, armas, mejoras y nivel), pero ganas <b>medallas</b>. Cada medalla da <b>+5 %</b> de dinero y daño para siempre. Los logros se conservan.</p>
+      <p>Medallas: <b id="aMed">0</b> (bonus <b id="aBon">+0 %</b>)<br>Si asciendes ahora ganas: <b id="aGan">0</b> medallas</p>
+      <p style="color:var(--mute);font-size:12px">La primera medalla llega al ganar 1 millón en esta partida. Cuanto más ganes, más medallas.</p>
+      <button id="bAsc" disabled>Ascender</button>
+    </div>
+    <div id="pie"><span id="total">Total: 0 $</span><span><button id="sonido">🔊</button> <button id="borrar">Borrar</button></span></div>
   </div>
 </div>
 <script>
 (()=>{
 const CLAVE='arsenal_infinito';
-// Siluetas de las armas (SVG 56x32 aprox., viewBox 0 0 112 64)
+const $=s=>document.querySelector(s);
+// ---------- Armas (siluetas en viewBox 0 0 112 64) ----------
 const G='#9aa38f';
 const SIL={
   mira:`<circle cx="56" cy="32" r="22" fill="none" stroke="#ff3b30" stroke-width="5"/><path d="M56 2v20M56 42v20M26 32h20M66 32h20" stroke="#ff3b30" stroke-width="5"/>`,
@@ -90,90 +138,257 @@ const SIL={
   lanza:`<rect x="6" y="20" width="96" height="16" rx="6" fill="${G}"/><path d="M100 18l10 10-10 10z" fill="#c33"/><rect x="40" y="36" width="10" height="18" fill="${G}"/>`,
   minigun:`<rect x="10" y="18" width="36" height="28" rx="4" fill="${G}"/><path d="M46 22h62M46 28h62M46 34h62M46 40h62" stroke="${G}" stroke-width="4"/><rect x="86" y="18" width="6" height="28" fill="${G}"/>`,
   tanque:`<rect x="10" y="38" width="80" height="16" rx="8" fill="${G}"/><path d="M20 38l8-12h40l8 12z" fill="${G}"/><rect x="66" y="27" width="42" height="5" fill="${G}"/>`,
-  orbital:`<circle cx="30" cy="20" r="12" fill="${G}"/><rect x="2" y="16" width="16" height="8" fill="#4a8"/><rect x="42" y="16" width="16" height="8" fill="#4a8"/><path d="M34 30L86 60" stroke="#ff3b30" stroke-width="5"/>`
+  orbital:`<circle cx="30" cy="20" r="12" fill="${G}"/><rect x="2" y="16" width="16" height="8" fill="#4a8"/><rect x="42" y="16" width="16" height="8" fill="#4a8"/><path d="M34 30L86 60" stroke="#ff3b30" stroke-width="5"/>`,
+  bombardero:`<path d="M6 30L80 26L106 32L80 38L6 34Z" fill="${G}"/><path d="M40 30L60 4H70L58 30ZM40 34L60 60H70L58 34Z" fill="${G}"/><path d="M8 32L2 20H10L18 30Z" fill="${G}"/>`,
+  riel:`<rect x="4" y="20" width="40" height="24" rx="4" fill="${G}"/><path d="M44 24h64M44 40h64" stroke="${G}" stroke-width="5"/><path d="M50 32h56" stroke="#3ad1ff" stroke-width="3"/>`,
+  estrella:`<path d="M56 4l8 18 20 2-15 13 5 20-18-11-18 11 5-20-15-13 20-2z" fill="#ffd23f"/>`
 };
-// base = precio inicial; ps = $ por segundo por unidad; clic = $ extra por disparo
-const MEJORAS=[
-  {id:'mira',    nom:'Mira láser',        base:15,     clic:1, det:'+1 $ por disparo'},
-  {id:'pistola', nom:'Pistola',           base:20,     ps:0.2},
-  {id:'escopeta',nom:'Escopeta',          base:110,    ps:1},
-  {id:'subfusil',nom:'Subfusil',          base:1200,   ps:8},
-  {id:'asalto',  nom:'Fusil de asalto',   base:13000,  ps:47},
-  {id:'franco',  nom:'Francotirador',     base:140000, ps:260},
-  {id:'lanza',   nom:'Lanzacohetes',      base:1.6e6,  ps:1400},
-  {id:'minigun', nom:'Ametralladora rotativa',base:2e7,ps:7800},
-  {id:'tanque',  nom:'Carro de combate',  base:3.3e8,  ps:44000},
-  {id:'orbital', nom:'Satélite láser',    base:5.1e9,  ps:260000}
+// base = precio inicial; ps = $ y daño por segundo por unidad; clic = $ y daño extra por disparo
+const ARMAS=[
+  {id:'mira',      nom:'Mira láser',            base:15,     clic:1},
+  {id:'pistola',   nom:'Pistola',               base:20,     ps:0.2},
+  {id:'escopeta',  nom:'Escopeta',              base:110,    ps:1},
+  {id:'subfusil',  nom:'Subfusil',              base:1200,   ps:8},
+  {id:'asalto',    nom:'Fusil de asalto',       base:13000,  ps:47},
+  {id:'franco',    nom:'Francotirador',         base:140000, ps:260},
+  {id:'lanza',     nom:'Lanzacohetes',          base:1.6e6,  ps:1400},
+  {id:'minigun',   nom:'Ametralladora rotativa',base:2e7,    ps:7800},
+  {id:'tanque',    nom:'Carro de combate',      base:3.3e8,  ps:44000},
+  {id:'orbital',   nom:'Satélite láser',        base:5.1e9,  ps:260000},
+  {id:'bombardero',nom:'Bombardero',            base:7.5e10, ps:1.6e6},
+  {id:'riel',      nom:'Cañón de riel',         base:1e12,   ps:1e7}
 ];
 const CRECE=1.15;
-let E={dinero:0,total:0,n:{}},mudo=false;
-const $=s=>document.querySelector(s);
+// ---------- Mejoras ----------
+const MEJ=[];
+{const N=['Cargador ampliado','Cañón estriado','Munición perforante','Calibre pesado'],U=[10,25,50,100],C=[20,200,5000,2e5];
+ for(const a of ARMAS)if(a.ps)U.forEach((u,k)=>MEJ.push({id:a.id+'_'+k,arma:a.id,u,nom:N[k],det:a.nom+': produce el doble',precio:a.base*C[k]}));
+ const NM=['Mira holográfica','Gatillo ligero','Retroceso cero','Puntería de élite'],UM=[1,5,15,30],CM=[100,1000,2e4,5e5];
+ UM.forEach((u,k)=>MEJ.push({id:'mira_'+k,arma:'mira',u,nom:NM[k],det:'Tus disparos dan el doble',precio:CM[k]}));}
+MEJ.push(
+  {id:'trazadora',nom:'Munición trazadora',det:'Cada disparo suma también el 2 % de tus $/s',precio:25000,req:()=>E.total>=5000},
+  {id:'halcon',nom:'Ojo de halcón',det:'Críticos: del 5 % al 12 % de los disparos',precio:50000,req:()=>E.disparos>=500},
+  {id:'botin',nom:'Botín de guerra',det:'Las bajas dan el triple de dinero',precio:2e5,req:()=>E.kills>=25},
+  {id:'explosiva',nom:'Munición explosiva',det:'Los críticos pasan de ×10 a ×20',precio:5e5,req:()=>E.kills>=50},
+  {id:'reloj',nom:'Reloj táctico',det:'15 s más para derribar a los jefes',precio:1e6,req:()=>E.jefes>=2}
+);
+// ---------- Zonas y enemigos (dibujos en viewBox 0 0 200 200) ----------
+const DIB={
+  diana:`<rect x="92" y="150" width="16" height="50" fill="#4a3a26"/><circle cx="100" cy="95" r="90" fill="#e8e1cf" stroke="#1b1b1b" stroke-width="4"/><circle cx="100" cy="95" r="72" fill="#1b1b1b"/><circle cx="100" cy="95" r="56" fill="#e8e1cf"/><circle cx="100" cy="95" r="40" fill="#b3201b"/><circle cx="100" cy="95" r="24" fill="#e8e1cf"/><circle cx="100" cy="95" r="10" fill="#b3201b"/>`,
+  soldado:`<ellipse cx="100" cy="193" rx="45" ry="6" fill="#0005"/><rect x="78" y="120" width="16" height="66" rx="5" fill="#4b5320"/><rect x="106" y="120" width="16" height="66" rx="5" fill="#4b5320"/><rect x="72" y="182" width="24" height="10" rx="3" fill="#222"/><rect x="104" y="182" width="24" height="10" rx="3" fill="#222"/><rect x="68" y="70" width="64" height="60" rx="12" fill="#5d6b2f"/><rect x="74" y="82" width="52" height="30" rx="4" fill="#3f4a1e"/><circle cx="100" cy="52" r="20" fill="#c9966a"/><path d="M76 52Q100 16 124 52Z" fill="#4b5320"/><rect x="86" y="52" width="28" height="7" rx="3" fill="#111"/><rect x="56" y="78" width="16" height="40" rx="7" fill="#5d6b2f"/><rect x="40" y="94" width="112" height="9" rx="3" fill="#2a2a2a"/><rect x="146" y="90" width="34" height="5" fill="#2a2a2a"/>`,
+  dron:`<ellipse cx="100" cy="190" rx="40" ry="5" fill="#0004"/><path d="M42 70L158 130M158 70L42 130" stroke="#333" stroke-width="8"/><ellipse class="rotor" cx="42" cy="66" rx="30" ry="5" fill="#8899aa" opacity=".8"/><ellipse class="rotor" cx="158" cy="66" rx="30" ry="5" fill="#8899aa" opacity=".8"/><ellipse class="rotor" cx="42" cy="126" rx="30" ry="5" fill="#8899aa" opacity=".8"/><ellipse class="rotor" cx="158" cy="126" rx="30" ry="5" fill="#8899aa" opacity=".8"/><rect x="68" y="78" width="64" height="44" rx="14" fill="#39424e"/><circle cx="100" cy="100" r="12" fill="#111"/><circle cx="100" cy="100" r="5" fill="#ff3b30"/><rect x="84" y="122" width="32" height="10" fill="#2a2f36"/>`,
+  blindado:`<ellipse cx="100" cy="184" rx="88" ry="7" fill="#0005"/><rect x="16" y="140" width="168" height="38" rx="19" fill="#2b2b2b"/><g fill="#555"><circle cx="38" cy="159" r="12"/><circle cx="72" cy="159" r="12"/><circle cx="106" cy="159" r="12"/><circle cx="140" cy="159" r="12"/><circle cx="166" cy="159" r="10"/></g><path d="M24 142L40 100H160L178 142Z" fill="#59623a"/><rect x="74" y="76" width="52" height="28" rx="6" fill="#4b5330"/><rect x="120" y="84" width="64" height="9" fill="#333"/><rect x="48" y="112" width="24" height="9" fill="#222"/>`,
+  robot:`<rect x="72" y="130" width="18" height="56" fill="#556"/><rect x="110" y="130" width="18" height="56" fill="#556"/><rect x="64" y="182" width="30" height="10" rx="3" fill="#333"/><rect x="106" y="182" width="30" height="10" rx="3" fill="#333"/><rect x="60" y="70" width="80" height="66" rx="10" fill="#7a8494"/><rect x="78" y="34" width="44" height="36" rx="8" fill="#5f6878"/><rect x="84" y="47" width="32" height="9" rx="4" fill="#ff2d2d"/><rect x="28" y="80" width="34" height="20" rx="6" fill="#4a5260"/><rect x="138" y="80" width="34" height="20" rx="6" fill="#4a5260"/><rect x="6" y="85" width="24" height="10" fill="#333"/><rect x="170" y="85" width="24" height="10" fill="#333"/><circle cx="100" cy="103" r="12" fill="#3ad1ff"/>`,
+  heli:`<rect class="rotor" x="8" y="38" width="184" height="6" rx="3" fill="#222"/><rect x="97" y="42" width="6" height="18" fill="#333"/><path d="M30 74Q50 58 112 60L146 72L146 108Q114 124 58 118Q26 108 30 74Z" fill="#3e4a2c"/><path d="M140 80L190 84L190 92L140 100Z" fill="#3e4a2c"/><rect x="184" y="68" width="7" height="32" fill="#222"/><path d="M36 76Q50 66 74 66V96H38Z" fill="#9fd3ff" opacity=".85"/><rect x="66" y="110" width="34" height="9" fill="#222"/><rect x="104" y="110" width="34" height="9" fill="#222"/><path d="M54 134H146M68 120L64 134M132 120L136 134" stroke="#222" stroke-width="5"/>`,
+  tanquejefe:`<ellipse cx="100" cy="186" rx="94" ry="7" fill="#0006"/><rect x="8" y="136" width="184" height="46" rx="23" fill="#2a2a2a"/><g fill="#555"><circle cx="32" cy="159" r="14"/><circle cx="68" cy="159" r="14"/><circle cx="104" cy="159" r="14"/><circle cx="140" cy="159" r="14"/><circle cx="170" cy="159" r="12"/></g><path d="M14 138L34 104H170L188 138Z" fill="#5a5f34"/><path d="M58 106L70 72H138L150 106Z" fill="#4d522c"/><rect x="134" y="80" width="66" height="11" fill="#3a3d22"/><rect x="86" y="58" width="28" height="16" rx="4" fill="#3a3d22"/><path d="M92 92l8-10 8 10z" fill="#b3201b"/>`
+};
+const ZONAS=[
+  {n:'Campo de tiro',  e:'diana',   en:'Diana',          bg:'#2b3324'},
+  {n:'Desierto',       e:'soldado', en:'Soldado enemigo',bg:'#5e4a2a'},
+  {n:'Ciudad en ruinas',e:'dron',   en:'Dron de ataque', bg:'#2c3440'},
+  {n:'Base enemiga',   e:'blindado',en:'Blindado',       bg:'#432626'},
+  {n:'Órbita',         e:'robot',   en:'Mecha de combate',bg:'#162040'}
+];
+const zonaDe=L=>Math.floor((L-1)/10);
+const infoZona=z=>{const b=ZONAS[z%5],r=Math.floor(z/5);return {...b,n:b.n+(r?' '+(r+1):'')}};
+const hpDe=L=>Math.ceil(10*Math.pow(1.3,L-1));
 
-function cargar(){try{const d=JSON.parse(localStorage.getItem(CLAVE));if(d&&typeof d.dinero==='number'){E.dinero=d.dinero;E.total=d.total||0;E.n=d.n||{};mudo=!!d.mudo;
-  const fuera=Math.min((Date.now()-(d.t||Date.now()))/1000,8*3600),g=porSeg()*fuera;E.dinero+=g;E.total+=g;}}catch(e){}}
-function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify({dinero:E.dinero,total:E.total,n:E.n,mudo,t:Date.now()}))}catch(e){}}
+// ---------- Estado ----------
+function nuevoEstado(){return {dinero:0,total:0,totalVida:0,n:{},mej:[],logros:[],medallas:0,nivel:1,nivelMax:1,jefeFallado:false,
+  disparos:0,crits:0,kills:0,jefes:0,cajas:0,ascensos:0}}
+let E=nuevoEstado(),mudo=false,en=null,fr=0,proxCaja=60+Math.random()*60;
+function cargar(){try{const d=JSON.parse(localStorage.getItem(CLAVE));if(d&&typeof d.dinero==='number'){
+  E=Object.assign(nuevoEstado(),d);if(!d.totalVida)E.totalVida=E.total;mudo=!!d.mudo;
+  const fuera=Math.min((Date.now()-(d.t||Date.now()))/1000,8*3600);ganar(porSeg()*fuera);}}catch(e){}}
+function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(Object.assign({},E,{mudo,t:Date.now()})))}catch(e){}}
+
+// ---------- Cálculos ----------
 const cant=id=>E.n[id]||0;
-const precio=m=>Math.ceil(m.base*Math.pow(CRECE,cant(m.id)));
-function porSeg(){return MEJORAS.reduce((s,m)=>s+(m.ps||0)*cant(m.id),0)}
-function porClic(){return 1+MEJORAS.reduce((s,m)=>s+(m.clic||0)*cant(m.id),0)}
-const SUF=['','mil','M','mil M','B','mil B'];
+const tiene=id=>E.mej.includes(id);
+const precio=a=>Math.ceil(a.base*Math.pow(CRECE,cant(a.id)));
+function multArma(id){let m=1;for(const x of MEJ)if(x.arma===id&&tiene(x.id))m*=2;return m}
+const psDe=a=>(a.ps||0)*multArma(a.id);
+function porSegBase(){return ARMAS.reduce((s,a)=>s+psDe(a)*cant(a.id),0)}
+function bonus(){return (1+0.05*E.medallas)*(1+0.01*E.logros.length)*(fr>0?7:1)}
+function porSeg(){return porSegBase()*bonus()}
+function porClic(){const base=(1+ARMAS.reduce((s,a)=>s+(a.clic||0)*cant(a.id),0))*multArma('mira');
+  return (base+(tiene('trazadora')?0.02*porSegBase():0))*bonus()}
+const critProb=()=>tiene('halcon')?0.12:0.05, critMult=()=>tiene('explosiva')?20:10;
+function ganar(g){E.dinero+=g;E.total+=g;E.totalVida+=g}
+const SUF=['','mil','M','mil M','B','mil B','T','mil T','Qa','mil Qa','Qi','mil Qi'];
 function fmt(x){x=Math.floor(x);if(x<1e4)return x.toLocaleString('es-ES');let i=0;while(x>=1000&&i<SUF.length-1){x/=1000;i++}
   return (x<100?x.toFixed(1).replace(/\.0$/,''):Math.floor(x)).toString().replace('.',',')+' '+SUF[i]}
 function fmtps(x){return x<10?x.toFixed(1).replace('.',','):fmt(x)}
 
-// ---- Sonido sintetizado (Web Audio) ----
+// ---------- Sonido sintetizado ----------
 let AC=null,ruido=null;
-function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate*0.3;ruido=AC.createBuffer(1,n,AC.sampleRate);const d=ruido.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}catch(e){}}
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate;ruido=AC.createBuffer(1,n,AC.sampleRate);const d=ruido.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}catch(e){}}
   if(AC&&AC.state==='suspended')AC.resume();return AC}
-function disparo(fuerte){if(mudo||!audio())return;const t=AC.currentTime;
-  const s=AC.createBufferSource();s.buffer=ruido;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(fuerte?2500:4000,t);f.frequency.exponentialRampToValueAtTime(300,t+0.15);
-  const g=AC.createGain();g.gain.setValueAtTime(fuerte?0.5:0.35,t);g.gain.exponentialRampToValueAtTime(0.001,t+(fuerte?0.3:0.15));s.connect(f).connect(g).connect(AC.destination);s.start(t);s.stop(t+0.3);
-  const o=AC.createOscillator(),og=AC.createGain();o.frequency.setValueAtTime(fuerte?90:160,t);o.frequency.exponentialRampToValueAtTime(40,t+0.12);og.gain.setValueAtTime(0.4,t);og.gain.exponentialRampToValueAtTime(0.001,t+0.12);o.connect(og).connect(AC.destination);o.start(t);o.stop(t+0.13)}
-function recarga(){if(mudo||!audio())return;const t=AC.currentTime;[0,0.09].forEach((dt,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=i?1400:900;
-  g.gain.setValueAtTime(0.08,t+dt);g.gain.exponentialRampToValueAtTime(0.001,t+dt+0.04);o.connect(g).connect(AC.destination);o.start(t+dt);o.stop(t+dt+0.05)})}
+function ruidoSuave(dur,f0,f1,vol){const t=AC.currentTime,s=AC.createBufferSource();s.buffer=ruido;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);s.connect(f).connect(g).connect(AC.destination);s.start(t);s.stop(t+dur+0.05)}
+function tono(tipo,f0,f1,dur,vol,ret){const t=AC.currentTime+(ret||0),o=AC.createOscillator(),g=AC.createGain();o.type=tipo;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+0.02)}
+const SND={
+  disparo(c){if(mudo||!audio())return;ruidoSuave(c?0.3:0.15,c?2500:4000,300,c?0.5:0.35);tono('sine',c?90:160,40,0.12,0.4)},
+  recarga(){if(mudo||!audio())return;tono('square',900,0,0.04,0.08);tono('square',1400,0,0.04,0.08,0.09)},
+  boom(){if(mudo||!audio())return;ruidoSuave(0.8,1800,60,0.7);tono('sine',70,30,0.5,0.6)},
+  alarma(){if(mudo||!audio())return;for(let i=0;i<4;i++)tono('square',i%2?600:800,0,0.18,0.07,i*0.2)},
+  premio(){if(mudo||!audio())return;[523,659,784,1047].forEach((f,i)=>tono('triangle',f,0,0.18,0.15,i*0.08))},
+  mal(){if(mudo||!audio())return;tono('sawtooth',300,80,0.6,0.15)}
+};
 
-// ---- Tienda ----
-const tienda=$('#tienda'),botones={};
-for(const m of MEJORAS){const b=document.createElement('button');b.className='item';
-  b.innerHTML=`<svg viewBox="0 0 112 64">${SIL[m.id]}</svg><span class="info"><div class="nom">${m.nom}</div><div class="det">${m.det||('+'+fmtps(m.ps)+' $ por segundo')}</div><div class="precio"></div></span><span class="num"></span>`;
-  b.onclick=()=>comprar(m);tienda.appendChild(b);botones[m.id]=b}
-function comprar(m){const p=precio(m);if(E.dinero<p)return;E.dinero-=p;E.n[m.id]=cant(m.id)+1;recarga();pintar();guardar()}
+// ---------- Avisos ----------
+// Como mucho 3 a la vez: si llegan más, se quita el más antiguo
+function aviso(t){const c=$('#avisos'),d=document.createElement('div');d.className='aviso';d.textContent=t;c.appendChild(d);
+  while(c.children.length>3)c.firstChild.remove();setTimeout(()=>d.remove(),3300)}
 
-// ---- Disparar a la diana ----
-const blanco=$('#blanco'),izq=$('#izq');
+// ---------- Enemigo ----------
+const blanco=$('#blanco'),eneDiv=$('#enemigo'),izq=$('#izq');
+function nuevoEnemigo(){
+  const jefe=E.nivel%10===0&&!E.jefeFallado, L=E.jefeFallado?E.nivel-1:E.nivel, z=zonaDe(E.nivel), Z=infoZona(z);
+  const tipo=jefe?(z%2?'tanquejefe':'heli'):Z.e;
+  const max=hpDe(L)*(jefe?10:1);
+  en={jefe,L,max,hp:max,tipo,t:jefe?(30+(tiene('reloj')?15:0)):0,
+      nom:jefe?(z%2?'Jefe: Tanque pesado':'Jefe: Helicóptero de asalto'):Z.en};
+  eneDiv.className='';eneDiv.innerHTML=`<svg viewBox="0 0 200 200">${DIB[tipo]}</svg>`;
+  blanco.querySelectorAll('.agujero').forEach(e=>e.remove());
+  izq.style.background=`radial-gradient(circle at 50% 60%,${Z.bg} 0,#0b0c0a 75%)`;
+  if(jefe){aviso('¡Llega un jefe! Tienes '+en.t+' s');SND.alarma()}
+}
+function recompensa(){const base=Math.ceil(hpDe(en.L)*0.6)*(tiene('botin')?3:1);return base*(en.jefe?8:1)*bonus()}
+function danar(d){if(!en||en.muerto)return;en.hp-=d;if(en.hp<=0)matar()}
+function matar(){
+  const r=recompensa(),fueJefe=en.jefe;en.muerto=true;ganar(r);E.kills++;
+  eneDiv.classList.add('muerto');marca('chispa grande',blanco.clientWidth/2,blanco.clientHeight/2,500);SND.boom();
+  flotante('+'+fmt(r)+' $',blanco.clientWidth/2,blanco.clientHeight*0.3,false);
+  if(fueJefe){E.jefes++;E.nivel++;aviso('¡Jefe derribado! +'+fmt(r)+' $');SND.premio()}
+  else if(!E.jefeFallado)E.nivel++;
+  if(E.nivel>E.nivelMax){E.nivelMax=E.nivel;if(E.nivel%10===1)setTimeout(()=>aviso('Nueva zona: '+infoZona(zonaDe(E.nivel)).n),600)}
+  setTimeout(nuevoEnemigo,450);
+}
+function jefeEscapa(){E.jefeFallado=true;aviso('El jefe ha escapado. Hazte más fuerte y vuelve a retarlo');SND.mal();nuevoEnemigo()}
+$('#retar').onclick=()=>{E.jefeFallado=false;nuevoEnemigo();pintar()};
+
+// ---------- Disparar ----------
 function marca(clase,x,y,ms){const e=document.createElement('div');e.className=clase;e.style.left=x+'px';e.style.top=y+'px';blanco.appendChild(e);setTimeout(()=>e.remove(),ms)}
-blanco.addEventListener('pointerdown',ev=>{ev.preventDefault();disparar(ev.clientX,ev.clientY)});
-// Espacio: dispara a un punto al azar de la diana. Mantenerlo pulsado no cuenta (e.repeat) para que no sea autoclic.
-addEventListener('keydown',ev=>{if(ev.code!=='Space')return;ev.preventDefault();if(ev.repeat)return;
-  const r=blanco.getBoundingClientRect(),a=Math.random()*6.28,d=Math.random()*r.width*0.38;
-  disparar(r.left+r.width/2+Math.cos(a)*d,r.top+r.height*0.475+Math.sin(a)*d)});
-// Evita que el espacio "pulse" el último botón de la tienda que tenga el foco
-addEventListener('keyup',ev=>{if(ev.code==='Space')ev.preventDefault()});
-function disparar(cx,cy){const g=porClic();E.dinero+=g;E.total+=g;disparo(false);
-  const r=blanco.getBoundingClientRect(),x=cx-r.left,y=cy-r.top,ev={clientX:cx,clientY:cy};
-  marca('chispa',x,y,150);marca('agujero',x,y,6000);
+function flotante(t,x,y,crit){const f=document.createElement('div');f.className='flota'+(crit?' crit':'');f.textContent=t;f.style.left=(x-20)+'px';f.style.top=(y-30)+'px';blanco.appendChild(f);setTimeout(()=>f.remove(),900)}
+function disparar(cx,cy){
+  const crit=Math.random()<critProb(),g=porClic()*(crit?critMult():1);
+  E.disparos++;if(crit)E.crits++;ganar(g);SND.disparo(crit);
+  const r=blanco.getBoundingClientRect(),x=cx-r.left,y=cy-r.top;
+  marca('chispa',x,y,150);marca('agujero',x,y,5000);
   const ags=blanco.querySelectorAll('.agujero');if(ags.length>40)ags[0].remove();
-  blanco.classList.add('golpe');setTimeout(()=>blanco.classList.remove('golpe'),50);
-  const ri=izq.getBoundingClientRect(),f=document.createElement('div');f.className='flota';f.textContent='+'+fmt(g)+' $';
-  f.style.left=(ev.clientX-ri.left-14)+'px';f.style.top=(ev.clientY-ri.top-30)+'px';izq.appendChild(f);setTimeout(()=>f.remove(),900);pintar()}
+  flotante((crit?'¡CRÍTICO! +':'+')+fmt(g)+' $',x,y,crit);
+  if(en&&!en.muerto){eneDiv.classList.add('golpe');setTimeout(()=>eneDiv.classList.remove('golpe'),60)}
+  danar(g);pintar();
+}
+blanco.addEventListener('pointerdown',ev=>{ev.preventDefault();disparar(ev.clientX,ev.clientY)});
+function puntoAlAzar(){const r=blanco.getBoundingClientRect(),a=Math.random()*6.28,d=Math.random()*r.width*0.3;return [r.left+r.width/2+Math.cos(a)*d,r.top+r.height*0.5+Math.sin(a)*d]}
+// Espacio: dispara a un punto al azar. Mantenerlo pulsado no cuenta (e.repeat) para que no sea autoclic.
+addEventListener('keydown',ev=>{if(ev.code!=='Space')return;ev.preventDefault();if(ev.repeat)return;disparar(...puntoAlAzar())});
+addEventListener('keyup',ev=>{if(ev.code==='Space')ev.preventDefault()});
+// Las armas compradas también disparan al enemigo (efecto visual; el daño va en el bucle principal)
+setInterval(()=>{if(porSegBase()<=0||document.hidden||!en||en.muerto)return;const [cx,cy]=puntoAlAzar(),r=blanco.getBoundingClientRect();marca('agujero',cx-r.left,cy-r.top,5000);marca('chispa',cx-r.left,cy-r.top,150)},600);
 
-// Las armas compradas también "disparan" a la diana de vez en cuando (solo efecto visual)
-setInterval(()=>{if(porSeg()<=0||document.hidden)return;const w=blanco.clientWidth,a=Math.random()*6.28,d=Math.random()*w*0.38;
-  const x=w/2+Math.cos(a)*d,y=w*0.475+Math.sin(a)*d;marca('agujero',x,y,6000);marca('chispa',x,y,150)},700);
+// ---------- Caja de suministros ----------
+const CAJA_SVG=`<svg viewBox="0 0 64 90"><path d="M4 30Q32 -8 60 30Z" fill="#c9c2a8"/><path d="M4 30Q18 18 32 30Q46 18 60 30" fill="none" stroke="#8d8670" stroke-width="2"/><path d="M6 30L22 58M58 30L42 58M32 30V58" stroke="#ddd" stroke-width="1.5"/><rect x="14" y="56" width="36" height="30" rx="3" fill="#7a5a2e" stroke="#3e2c14" stroke-width="3"/><path d="M14 71H50M32 56V86" stroke="#3e2c14" stroke-width="3"/><circle cx="32" cy="71" r="7" fill="#ff9f1c"/></svg>`;
+function soltarCaja(){
+  const c=document.createElement('div');c.className='caja';c.innerHTML=CAJA_SVG;c.style.left=(8+Math.random()*75)+'%';
+  c.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();c.remove();E.cajas++;SND.premio();
+    if(Math.random()<0.5){fr=30;aviso('¡FRENESÍ! Todo ×7 durante 30 s')}
+    else{const g=Math.max(porSeg()*600,porClic()*100,50);ganar(g);aviso('¡Botín! +'+fmt(g)+' $')}
+    pintar()});
+  c.addEventListener('animationend',()=>c.remove());izq.appendChild(c);
+}
 
-function pintar(){$('#cuenta').textContent=fmt(E.dinero)+' $';$('#porseg').textContent=fmtps(porSeg())+' $ por segundo';$('#total').textContent='Total: '+fmt(E.total)+' $';
+// ---------- Logros (+1 % cada uno) ----------
+const maxArmas=()=>Math.max(0,...ARMAS.map(a=>cant(a.id)));
+const LOGROS=[
+  ['d1','🎯','Primer disparo',()=>E.disparos>=1],['d100','🔫','100 disparos',()=>E.disparos>=100],['d1k','🔥','1.000 disparos',()=>E.disparos>=1000],['d10k','💥','10.000 disparos',()=>E.disparos>=1e4],
+  ['c1','❗','Primer crítico',()=>E.crits>=1],['c100','‼️','100 críticos',()=>E.crits>=100],
+  ['k1','💀','Primera baja',()=>E.kills>=1],['k100','☠️','100 bajas',()=>E.kills>=100],['k1k','⚰️','1.000 bajas',()=>E.kills>=1000],
+  ['j1','🚁','Primer jefe derribado',()=>E.jefes>=1],['j10','🏆','10 jefes derribados',()=>E.jefes>=10],
+  ['z1','🏜️','Llegas al Desierto',()=>E.nivelMax>=11],['z2','🏚️','Llegas a la Ciudad en ruinas',()=>E.nivelMax>=21],['z3','🏴','Asaltas la Base enemiga',()=>E.nivelMax>=31],['z4','🛰️','Combates en Órbita',()=>E.nivelMax>=41],
+  ['m1','💵','1.000 $ ganados',()=>E.totalVida>=1e3],['m2','💰','1 millón ganado',()=>E.totalVida>=1e6],['m3','🏦','Mil millones ganados',()=>E.totalVida>=1e9],['m4','👑','Un billón ganado',()=>E.totalVida>=1e12],
+  ['a10','📦','10 armas de un tipo',()=>maxArmas()>=10],['a100','🏭','100 armas de un tipo',()=>maxArmas()>=100],
+  ['t1','🪖','Tu primer carro de combate',()=>cant('tanque')>=1],['t2','📡','Satélite en órbita',()=>cant('orbital')>=1],
+  ['me10','⭐','10 mejoras compradas',()=>E.mej.length>=10],
+  ['cj1','🪂','Caja atrapada',()=>E.cajas>=1],['cj10','🎁','10 cajas atrapadas',()=>E.cajas>=10],
+  ['as1','🎖️','Primer ascenso',()=>E.ascensos>=1],['as5','🌟','5 ascensos',()=>E.ascensos>=5]
+];
+function revisarLogros(){for(const [id,ico,nom,ok] of LOGROS)if(!E.logros.includes(id)&&ok()){E.logros.push(id);aviso(ico+' Logro: '+nom+' (+1 %)');SND.premio()}}
+
+// ---------- Panel ----------
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.pest').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));pintar(true)});
+const botones={};
+for(const a of ARMAS){const b=document.createElement('button');b.className='item';
+  b.innerHTML=`<svg viewBox="0 0 112 64">${SIL[a.id]}</svg><span class="info"><div class="nom">${a.nom}</div><div class="det"></div><div class="precio"></div></span><span class="num"></span>`;
+  b.onclick=()=>{const p=precio(a);if(E.dinero<p)return;E.dinero-=p;E.n[a.id]=cant(a.id)+1;SND.recarga();pintar();guardar()};
+  $('#armeria').appendChild(b);botones[a.id]=b}
+const visibleMej=()=>MEJ.filter(m=>!tiene(m.id)&&(m.req?m.req():cant(m.arma)>=m.u));
+let claveMej='',claveLog=-1;
+function pintarMejoras(){
+  const v=visibleMej(),k=v.map(m=>m.id).join();
+  if(k!==claveMej){claveMej=k;const cont=$('#mejoras');cont.innerHTML='';
+    if(!v.length)cont.innerHTML='<div class="vacio">Aún no hay mejoras. Aparecen al tener 10 de un arma, al comprar la Mira láser y al avanzar (dinero, disparos, bajas y jefes).</div>';
+    for(const m of v){const b=document.createElement('button');b.className='item';b.dataset.id=m.id;
+      b.innerHTML=`<svg viewBox="0 0 112 64">${SIL[m.arma]||SIL.estrella}</svg><span class="info"><div class="nom">${m.nom}</div><div class="det">${m.det}</div><div class="precio">${fmt(m.precio)} $</div></span>`;
+      b.onclick=()=>{if(E.dinero<m.precio||tiene(m.id))return;E.dinero-=m.precio;E.mej.push(m.id);SND.recarga();aviso('Mejora: '+m.nom);pintar();guardar()};
+      cont.appendChild(b)}}
+  let asequibles=0;
+  for(const b of $('#mejoras').querySelectorAll('.item')){const m=MEJ.find(x=>x.id===b.dataset.id);b.disabled=E.dinero<m.precio;if(!b.disabled)asequibles++}
+  const bola=$('#tabs .bola');bola.hidden=!asequibles;bola.textContent=asequibles;
+}
+function pintarLogros(){if(claveLog===E.logros.length)return;claveLog=E.logros.length;
+  $('#logros').innerHTML=`<div class="vacio">${E.logros.length} de ${LOGROS.length}. Cada logro da +1 % de dinero y daño.</div>`+
+    LOGROS.map(([id,ico,nom])=>`<div class="logro${E.logros.includes(id)?'':' no'}"><span>${E.logros.includes(id)?ico:'🔒'}</span>${nom}</div>`).join('')}
+const medallasAGanar=()=>Math.floor(Math.sqrt(E.total/1e6));
+$('#bAsc').onclick=()=>{const g=medallasAGanar();if(!g)return;
+  if(!confirm('¿Ascender? Pierdes dinero, armas, mejoras y nivel, y ganas '+g+' medallas (+'+g*5+' % para siempre).'))return;
+  const keep={medallas:E.medallas+g,ascensos:E.ascensos+1,logros:E.logros,totalVida:E.totalVida,nivelMax:E.nivelMax,disparos:E.disparos,crits:E.crits,kills:E.kills,jefes:E.jefes,cajas:E.cajas};
+  E=Object.assign(nuevoEstado(),keep);fr=0;window.__AI.E=E;claveMej='';claveLog=-1;nuevoEnemigo();aviso('🎖️ Has ascendido: '+E.medallas+' medallas');SND.premio();pintar();guardar()};
+
+function pintar(){
+  $('#cuenta').textContent=fmt(E.dinero)+' $';$('#porseg').textContent=fmtps(porSeg())+' $ por segundo';$('#total').textContent='Total: '+fmt(E.total)+' $';
   $('#sonido').textContent=mudo?'🔇':'🔊';
-  for(const m of MEJORAS){const b=botones[m.id],p=precio(m);b.disabled=E.dinero<p;b.querySelector('.precio').textContent=fmt(p)+' $';b.querySelector('.num').textContent=cant(m.id)||''}}
+  const Z=infoZona(zonaDe(E.nivel));$('#zona').textContent=Z.n+' · Nivel '+E.nivel+(E.medallas?' · 🎖️'+E.medallas:'');
+  if(en){const n=$('#enombre');n.textContent=en.nom;n.classList.toggle('jefe',en.jefe);
+    $('#vida i').style.width=Math.max(0,en.hp/en.max*100)+'%';$('#vida b').textContent=fmt(Math.max(0,en.hp))+' / '+fmt(en.max);
+    $('#jtimer').textContent=en.jefe&&!en.muerto?'⏱ '+Math.ceil(en.t)+' s':''}
+  $('#retar').hidden=!E.jefeFallado;
+  const f=$('#frenesi');f.hidden=fr<=0;if(fr>0)f.textContent='FRENESÍ ×7 · '+Math.ceil(fr)+' s';
+  for(const a of ARMAS){const b=botones[a.id],p=precio(a);b.disabled=E.dinero<p;
+    b.querySelector('.det').textContent=a.clic?'+'+fmt(multArma('mira')*bonus())+' $ por disparo':'+'+fmtps(psDe(a)*bonus())+' $/s y daño';
+    b.querySelector('.precio').textContent=fmt(p)+' $';b.querySelector('.num').textContent=cant(a.id)||''}
+  pintarMejoras();pintarLogros();
+  $('#aMed').textContent=E.medallas;$('#aBon').textContent='+'+E.medallas*5+' %';const g=medallasAGanar();$('#aGan').textContent=g;$('#bAsc').disabled=!g;
+}
 $('#sonido').onclick=()=>{mudo=!mudo;pintar();guardar()};
-$('#borrar').onclick=()=>{if(confirm('¿Borrar la partida y empezar de cero?')){E={dinero:0,total:0,n:{}};guardar();pintar()}};
+$('#borrar').onclick=()=>{if(confirm('¿Borrar TODO (también medallas y logros) y empezar de cero?')){E=nuevoEstado();fr=0;window.__AI.E=E;claveMej='';claveLog=-1;nuevoEnemigo();guardar();pintar()}};
 
-cargar();pintar();
-let ult=performance.now();
-setInterval(()=>{const a=performance.now(),dt=(a-ult)/1000;ult=a;const g=porSeg()*dt;E.dinero+=g;E.total+=g;pintar()},100);
+// ---------- Bucle ----------
+cargar();nuevoEnemigo();pintar();
+let ult=performance.now(),cadaSeg=0;
+setInterval(()=>{
+  const a=performance.now(),dt=(a-ult)/1000;ult=a;
+  ganar(porSeg()*dt);
+  if(!document.hidden){
+    const d=Math.min(dt,1);
+    danar(porSeg()*d);
+    if(fr>0)fr=Math.max(0,fr-d);
+    if(en&&en.jefe&&!en.muerto){en.t-=d;if(en.t<=0)jefeEscapa()}
+    proxCaja-=d;if(proxCaja<=0){proxCaja=60+Math.random()*90;soltarCaja()}
+  }
+  cadaSeg+=dt;if(cadaSeg>=1){cadaSeg=0;revisarLogros()}
+  pintar();
+},100);
 setInterval(guardar,5000);
 addEventListener('visibilitychange',()=>{if(document.hidden)guardar()});
 addEventListener('pagehide',guardar);
-window.__AI={E,MEJORAS,precio,porSeg,porClic,guardar};
+window.__AI={E,ARMAS,MEJ,LOGROS,precio,porSeg,porClic,guardar,get en(){return en},soltarCaja,nuevoEnemigo,
+  set(o){Object.assign(E,o)},estado:()=>E};
 })();
 </script>
 </body>
