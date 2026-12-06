@@ -36,11 +36,12 @@ export class Robo {
     }
     if (j.modo !== 'pie') return this._suelta();
     const c = CASAS.find(([x, z]) => Math.hypot(j.x - x, j.z - z) < 1.6); if (!c) return this._suelta();
-    if (!libre) { j.aviso = 'Termina la misión que llevas para poder robar en esta casa'; return false; }
+    // Con una misión en curso también se puede: la misión queda para luego (main.js: pausaMision / retomaMision)
+    const deja = !libre && this.mision?.(); const extra = deja ? ` (la misión «${deja}» queda para luego)` : '';
     if (this.ley.b.estrellas) { j.aviso = 'Con la policía detrás no puedes entrar a robar'; return false; }
     const k = c.join(','), falta = ESPERA_CASA - (this.reloj - (this.robadas.get(k) ?? -1e9)); if (falta > 0) { j.aviso = `Ya has robado aquí. Vuelve dentro de ${Math.ceil(falta / 60)} min`; return true; }
-    if (!en.tiene('KeyE')) { this.t = 0; j.aviso = 'Mantén E: forzar la puerta y entrar a robar'; return true; }
-    if ((this.t += this.dt || 1 / 60) >= FORZAR) { this.t = 0; this.entrar(c); return true; }
+    if (!en.tiene('KeyE')) { this.t = 0; j.aviso = 'Mantén E: forzar la puerta y entrar a robar' + extra; return true; }
+    if ((this.t += this.dt || 1 / 60) >= FORZAR) { this.t = 0; if (!libre) { this.pausaMision?.(); this.cortada = true; } this.entrar(c); return true; }
     const q = Math.round(this.t / FORZAR * 8); j.aviso = 'Forzando la cerradura… ' + '▮'.repeat(q) + '▯'.repeat(8 - q); if (Math.random() < .05) this.sonido?.pon('recarga'); return true;
   }
   _suelta() { this.t = 0; return false; }
@@ -52,6 +53,7 @@ export class Robo {
   salir() {
     const d = this.dentro; this.dentro = null; for (const o of d.objetos) if (o.malla) this.D.casa.g.remove(o.malla);
     this.mm._fuera(); this.robadas.set(d.casa.join(','), this.reloj); this.sonido?.pon('puerta');
+    if (this.cortada) { this.cortada = false; this.retomaMision?.(); } // Salvatierra vuelve a llamar
     if (d.suena) { this.mm.poner({ estrellas: 2 }); this.ley.di('La policía llega por la alarma. ¡Escapa!'); }
     else if (d.plan.vecino) { this.mm.poner({ estrellas: 1 }); this.ley.di('Un vecino te ha visto salir y ha llamado a la policía.'); }
     else this.ley.di(`Sales sin que nadie te vea. Llevas ${this.jug.inv.botin?.length || 0} objetos para vender en el mercado negro.`);

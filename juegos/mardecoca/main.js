@@ -124,6 +124,8 @@ async function arranca() {
   };
   const vigilaBanco = () => { if (!enBanco || mis.activa || mm.int !== 'banco' || !(jug.mirando || jug.tDisparo < .3)) return; enBanco = false; for (const p of mm.gente || []) p.fija = 'rendirse'; sonido.pon('grito', jug); atracoLibre(true); };
   const robo = new Robo({ escena, D: cine.D, jug, ley, mm, sonido });
+  // Casas: se puede robar aunque lleves una misión; esa misión queda para luego y Salvatierra vuelve a llamar al salir
+  Object.assign(robo, { mision: () => mis.activa && !mis.activa.libre ? mis.activa.titulo : '', pausaMision: () => mis.corta(), retomaMision: () => campanaDesde(partida.siguiente) });
   const carcel = new CarcelJuego({ escena, mod, ciudad, jug, ley, mm, sonido }); carcel.soldado = !!yo.ropaPreso || per.url.startsWith('http'); mm.mundo.carcel = carcel;
   // Cala Negra · modo historia: otro juego dentro del juego (partida aparte, clave mdc_carcel)
   const CLAVE_HISTORIA = 'mdc_carcel', leeHistoria = () => { try { const g = JSON.parse(guardado?.getItem(CLAVE_HISTORIA) || 'null'); return g?.v === 1 && g.estado ? g : null; } catch { return null; } };
