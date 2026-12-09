@@ -9,3 +9,7 @@ ALLOWED_ORIGINS = "https://pedro-gpt.github.io"
 binding = "DB"
 database_name = "crazy-arcade-visitas"
 database_id = "c2db5554-7be2-49da-a5c7-9e6a1e2b3277"
+
+[ai]
+binding = "AI"
+remote = true

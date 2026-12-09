@@ -144,6 +144,27 @@ header h1{font-family:Bungee,Impact,sans-serif;font-size:20px;letter-spacing:1px
 #salaPista.ver{display:flex}
 #salaTxt{font:10px "Press Start 2P",monospace;color:#fff;line-height:1.4}
 #salaPista .btnJuego{font-size:16px;padding:8px 16px}
+#zonaSala.chateando #salaPista{display:none!important}
+#chatChica{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(560px,94%);display:none;flex-direction:column;gap:6px;
+  background:#000e;border:2px solid #ff5f9e;border-radius:12px;padding:8px;z-index:6;font:13px system-ui,sans-serif;color:#fff}
+#chatChica.ver{display:flex}
+#chatChica .cab{display:flex;align-items:center;gap:8px}
+#chNombre{font:9px "Press Start 2P",monospace;color:#ff9ec7;flex:1;line-height:1.5}
+#chCorazon{display:flex;align-items:center;gap:4px;font-size:11px;color:#ff9ec7}
+#chCorazon .barra{width:70px;height:7px;background:#333;border-radius:4px;overflow:hidden}
+#chCorazon .barra i{display:block;height:100%;background:linear-gradient(90deg,#ff5f9e,#ff2b55);transition:width .5s}
+#chCerrar{background:#333;color:#fff;border:none;border-radius:6px;padding:3px 8px;cursor:pointer}
+#chLog{max-height:130px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+#chLog .msg{padding:4px 9px;border-radius:9px;max-width:85%;line-height:1.3}
+#chLog .yo{align-self:flex-end;background:#1e6fd9}
+#chLog .ella{align-self:flex-start;background:#8c1450}
+#chLog .sis{align-self:center;color:#ffcc33;font-size:12px;text-align:center}
+#chLog .escribe{opacity:.7;font-style:italic}
+#chAcc{display:flex;flex-wrap:wrap;gap:5px}
+#chAcc button{font-size:12px;background:#2a1a2a;color:#ffd6e8;border:1px solid #ff5f9e;border-radius:12px;padding:3px 9px;cursor:pointer}
+#chForm{display:flex;gap:6px}
+#chTxt{flex:1;font-size:15px;padding:7px 9px;border-radius:8px;border:none;min-width:0}
+#chForm button{background:#ff5f9e;color:#fff;border:none;border-radius:8px;padding:0 14px;font-weight:bold;cursor:pointer}
 .oculto{display:none!important}
 #btnMusica{font-size:20px;padding:4px 8px;border-radius:8px;background:#221f2b}
 #btnMusica.off{opacity:.35;text-decoration:line-through}
@@ -548,7 +569,7 @@ table.rank tr.top td{color:#ffd700;font-weight:800}
 #bjOtros .bjOtro.turno{outline:2px solid #ffcc33}
 #bjOtros .rojo{color:#ff6b6b}
 </style>
-<script src="https://pedro-gpt.github.io/crazy-arcade/visitas.js" data-juego="ruleta" defer></script></head>
+</head>
 <body>
 <header>
   <h1>RULETA DE LA SUERTE</h1>
@@ -576,6 +597,9 @@ table.rank tr.top td{color:#ffd700;font-weight:800}
   <canvas id="sala"></canvas>
   <div id="salaAyuda"></div>
   <div id="salaPista"><span id="salaTxt"></span><button id="btnEntrar" class="btnJuego">JUGAR</button></div>
+  <div id="chatChica"><div class="cab"><span id="chNombre"></span><span id="chCorazon"></span><button id="chCerrar" title="Dejar de hablar">✖</button></div>
+    <div id="chLog"></div><div id="chAcc"></div>
+    <form id="chForm" autocomplete="off"><input id="chTxt" maxlength="200" placeholder="Escribe lo que le dices..."><button>ENVIAR</button></form></div>
   <div id="salaHud"></div>
   <button id="btnMisCosas">📋 MIS COSAS</button>
   <div id="vueloBtns"><button id="btnMovil">📱 MÓVIL (M)</button><button id="btnVentana">🪟 VENTANILLA (V)</button></div>
@@ -3682,6 +3706,8 @@ const SALA = (()=>{
       c.fillStyle=C.zap;  c.fillRect(x-3,y-(f>0?2:1),2,1); c.fillRect(x+1,y-(f<0?2:1),2,1);
     } else { c.fillStyle=C.pant; c.fillRect(x-3,y-3,6,2); }
     c.fillStyle=C.camisa; c.fillRect(x-4,yb,8,6);
+    if(C.falda){ c.fillStyle=C.falda; c.fillRect(x-4,yb+4,8,p.sentado?3:4); }
+    if(C.vestido){ c.fillStyle=C.vestido; c.fillRect(x-5,yb+5,10,y-yb-5); c.fillStyle='#e4e4ee'; c.fillRect(x-5,y-2,10,1); }
     if(C.chaleco) chaleco(x,yb);
     const ba = p.brazo ? -4 : 0;
     if(d!=='l'){ c.fillStyle=C.camisa; c.fillRect(x+4,yb+1+(f<0?1:0)+ba,1,4); c.fillStyle=C.piel; c.fillRect(x+4,yb+5+(f<0?1:0)+ba,1,1); }
@@ -3693,6 +3719,7 @@ const SALA = (()=>{
     if(d==='l') c.fillRect(x+1,yh,2,3);
     if(d==='r') c.fillRect(x-3,yh,2,3);
     if(d==='d'){ c.fillRect(x-3,yh,1,2); c.fillRect(x+2,yh,1,2); }
+    if(C.melena){ if(d==='u') c.fillRect(x-3,yh+4,6,3); else if(d==='d'){ c.fillRect(x-4,yh,1,6); c.fillRect(x+3,yh,1,6); } else if(d==='l') c.fillRect(x+1,yh+3,3,4); else c.fillRect(x-4,yh+3,3,4); }
     c.fillStyle='#111';
     if(d==='d'){ c.fillRect(x-2,yh+2,1,1); c.fillRect(x+1,yh+2,1,1); }
     if(d==='l') c.fillRect(x-2,yh+2,1,1);
@@ -3709,8 +3736,13 @@ const SALA = (()=>{
     if(C.pajarita){ c.fillStyle='#fff'; c.fillRect(x-1,yb,2,3); c.fillStyle='#d0021b'; c.fillRect(x-2,yb,4,1); }
     if(C.brilla && Math.floor(t*4)%2){ c.fillStyle='#fff'; c.fillRect(x-2,yb+2,1,1); c.fillRect(x+1,yb+4,1,1); }
     if(p.bandeja){ c.fillStyle='#ccc'; c.fillRect(x+3,yb-1,7,1); c.fillStyle='#ffcc33'; c.fillRect(x+5,yb-4,2,3); }
+    if(C.velo){ c.fillStyle='rgba(255,255,255,.8)'; c.fillRect(x-4,yh-2,8,1); if(d==='u') c.fillRect(x-4,yh-1,8,9); else { c.fillRect(x-5,yh-1,1,8); c.fillRect(x+4,yh-1,1,8); } }
+    if(p.ramo){ c.fillStyle='#2e8a3a'; c.fillRect(x,yb+5,1,3); c.fillStyle='#ff5f9e'; c.fillRect(x-1,yb+3,3,2); c.fillStyle='#fff'; c.fillRect(x,yb+3,1,1); }
+    if(C.alzacuellos){ c.fillStyle='#fff'; c.fillRect(x-1,yb,2,1); }
     if(p.burbuja && p.burbuja.hasta>t) burbuja(x,yh-4,p.burbuja.txt);
+    else if(p.corazon) corazonPix(x,yh-7+Math.round(Math.sin(t*4)));
   }
+  function corazonPix(x,y,col){ c.fillStyle=col||'#ff2b55'; c.fillRect(x-2,y,2,1); c.fillRect(x+1,y,2,1); c.fillRect(x-2,y+1,5,1); c.fillRect(x-1,y+2,3,1); c.fillRect(x,y+3,1,1); }
   function burbuja(x,y,txt){
     c.font='8px '+FUENTE; const w=Math.ceil(c.measureText(txt).width)+6;
     const bx=Math.round(x-w/2), by=y-12;
@@ -4155,6 +4187,375 @@ const SALA = (()=>{
     }});
     grupo(s.id,mk);
   });
+  /* ---------- Ligar: chicas por la calle (habla una IA), restaurante, citas y boda ---------- */
+  const CHICA_URL=cargar('rds_chica_url','')||'https://crazy-arcade-visitas.crazy-arcade-visitas.workers.dev/chica';
+  const CHICAS_CIUDAD={suerte:['Laura','Lucía','Carmen','Marta','Paula'], montecarlo:['Chloé','Sofía','Valentina','Camille','Giulia'],
+    vegas:['Jessica','Ashley','Daniela','Emily','Vanessa'], macao:['Mei','Lin','Xiao','Ana','Yuki']};
+  const PELO_CHICA=['#2b1b0e','#4a2c14','#c9a227','#a33a1a','#111','#e8c070'];
+  const VESTIR_CHICA=[['#ff5f9e','#2b3a8c'],['#ffffff','#d0021b'],['#7bff9e','#111111'],['#ffcc33','#6a0d3a'],['#4aa3ff','#f4f4f4'],['#c77dff','#111111']];
+  const ESTADO_TXT={desconocida:'No os conocéis',conocida:'Tiene tu número 📱',novia:'Tu novia ❤️',prometida:'Tu prometida 💍',esposa:'Tu mujer 💒'};
+  const amor=()=>bienes.amor||(bienes.amor={chicas:{},cita:null,anillo:0,esposa:null});
+  const datosChica=id=>amor().chicas[id]||(amor().chicas[id]={a:0,s:'desconocida',h:[],citas:0});
+  const parejaId=()=>{ const A=amor(); return Object.keys(A.chicas).find(k=>['novia','prometida','esposa'].includes(A.chicas[k].s))||null; };
+  const corto=s=>s.length>28?s.slice(0,26)+'…':s;
+  const CHICAS=[];
+  for(let k=0;k<5;k++){ const p={x:1160+k*230,y:520,dir:'d',ropa:{},tipo:'paseo',fuera:true,ruta:[],espera:Math.random()*3,paso:0,chica:null}; CHICAS.push(p); gente.push(p); }
+  function asignarChicas(){           // en cada ciudad, sus chicas (nombre, carácter y ropa siempre iguales)
+    const id0=ciudadActual().id, ci=Math.max(0,CIUDADES.findIndex(q=>q.id===id0));
+    CHICAS.forEach((p,k)=>{
+      const v=VESTIR_CHICA[(k+ci*2)%VESTIR_CHICA.length];
+      p.chica={id:id0+'-'+k, nombre:(CHICAS_CIUDAD[id0]||CHICAS_CIUDAD.suerte)[k], c:(k+ci)%6};
+      p.ropa={piel:PIELES[(k*3+ci)%PIELES.length],pelo:PELO_CHICA[(k+ci)%PELO_CHICA.length],camisa:v[0],falda:v[1],zap:'#111',melena:1};
+      p.ropa.pant=p.ropa.piel; p.habla=false; p.ruta=[]; p.enfado=0; p.caido=0; p.oculto=false;
+    });
+  }
+  asignarChicas();
+  // tu mujer (cuando te casas) va contigo a todas partes
+  const pareja={x:0,y:0,dir:'d',ropa:{},tipo:'pareja',paso:0,ruta:[],oculto:true,chica:null};
+  gente.push(pareja);
+  // Restaurante e iglesia (al este del barrio)
+  const RESTO=R(1900,672,170,100), IGLESIA=R(2150,652,170,120), PUERTA_RESTO={x:2016,y:786};
+  const RESTOS={suerte:'Casa Pepe',montecarlo:'Le Petit Monaco',vegas:'Vegas Steakhouse',macao:'Dragón Dorado'};
+  const nombreResto=()=>RESTOS[ciudadActual().id]||RESTOS.suerte;
+  solidos.push(RESTO,IGLESIA);
+  zona(R(RESTO.x+RESTO.w/2-20,RESTO.y+RESTO.h,40,26),R(RESTO.x,RESTO.y,RESTO.w,RESTO.h+20),'🍽️ Restaurante','ENTRAR',()=>entrarRestaurante());
+  zona(R(IGLESIA.x+IGLESIA.w/2-20,IGLESIA.y+IGLESIA.h,40,26),R(IGLESIA.x,IGLESIA.y,IGLESIA.w,IGLESIA.h+20),'💒 Iglesia','ENTRAR',()=>entrarIglesia());
+  objetos.push({y:RESTO.y+RESTO.h,dibujar(){
+    const {x,y,w,h}=RESTO, noche=oscuridad()>.2;
+    c.fillStyle='#7a2a1a'; c.fillRect(x,y,w,30); c.fillStyle='#5a1a10'; for(let k=0;k<w;k+=10) c.fillRect(x+k,y+24,6,6);
+    c.fillStyle='#f3e2c0'; c.fillRect(x,y+30,w,h-30);
+    for(let k=0;k<3;k++){ const wx=x+14+k*56; if(k===1) continue;
+      c.fillStyle=noche?'#ffd98a':'#bfe6ff'; c.fillRect(wx,y+48,42,30); c.fillStyle='#6b3b1a'; c.fillRect(wx+19,y+48,2,30);
+      c.fillStyle='#fff'; c.fillRect(wx+6,y+68,12,4); c.fillRect(wx+24,y+68,12,4); c.fillStyle='#d0021b'; c.fillRect(wx+11,y+64,2,4); c.fillRect(wx+29,y+64,2,4);
+      for(let q=0;q<7;q++){ c.fillStyle=q%2?'#fff':'#d0021b'; c.fillRect(wx-3+q*7,y+40,7,7); } }
+    c.fillStyle='#5a2e12'; c.fillRect(x+w/2-8,y+h-22,16,22); c.fillStyle='#ffcc33'; c.fillRect(x+w/2+4,y+h-12,2,2);
+    [[x+6,y+h-6],[x+w-6,y+h-6]].forEach(([px,py])=>{ c.fillStyle='#7a3a12'; c.fillRect(px-4,py-6,8,6); c.fillStyle='#2ecc71'; c.fillRect(px-5,py-14,10,8); c.fillStyle='#ff5f9e'; c.fillRect(px-2,py-13,2,2); });
+    neon(nombreResto().toUpperCase(),x+w/2,y+12,'#ffcc33',12);
+  }});
+  objetos.push({y:IGLESIA.y+IGLESIA.h,dibujar(){
+    const {x,y,w,h}=IGLESIA, cx=x+w/2;
+    c.fillStyle='#d9d2c0'; c.fillRect(x,y+30,w,h-30); c.fillStyle='#c4bba5'; for(let k=y+38;k<y+h;k+=10) c.fillRect(x,k,w,1);
+    c.fillStyle='#6b4a3a'; c.beginPath(); c.moveTo(x-6,y+32); c.lineTo(cx,y+2); c.lineTo(x+w+6,y+32); c.closePath(); c.fill();
+    c.fillStyle='#e6dfcc'; c.fillRect(cx-16,y-34,32,64); c.fillStyle='#6b4a3a'; c.beginPath(); c.moveTo(cx-20,y-32); c.lineTo(cx,y-58); c.lineTo(cx+20,y-32); c.closePath(); c.fill();
+    c.fillStyle='#ffd700'; c.fillRect(cx-1,y-74,3,16); c.fillRect(cx-5,y-69,11,3);
+    c.fillStyle='#3a2a1a'; c.fillRect(cx-7,y-26,14,14); c.fillStyle='#c9a227'; c.fillRect(cx-4,y-22+Math.round(Math.sin(t*2)),8,8);
+    c.fillStyle='#3a2a1a'; c.beginPath(); c.arc(cx,y+46,11,0,TAU); c.fill();
+    for(let k=0;k<8;k++){ c.fillStyle=['#d0021b','#ffcc33','#1e6fd9','#c77dff'][k%4]; c.beginPath(); c.moveTo(cx,y+46); c.arc(cx,y+46,9,k*TAU/8,(k+1)*TAU/8); c.fill(); }
+    [x+26,x+w-26].forEach(vx=>{ c.fillStyle='#3a2a1a'; c.fillRect(vx-7,y+52,14,26); c.fillStyle='#1e6fd9'; c.fillRect(vx-5,y+54,5,22); c.fillStyle='#d0021b'; c.fillRect(vx,y+54,5,22); });
+    c.fillStyle='#5a2e12'; c.fillRect(cx-12,y+h-30,24,30); c.beginPath(); c.arc(cx,y+h-30,12,Math.PI,0); c.fill();
+    c.fillStyle='#3a1e0a'; c.fillRect(cx,y+h-36,1,36);
+  }});
+
+  // --- Hablar con las chicas ---
+  const zonaHablar={txt:'',boton:'💬 HABLAR',accion:()=>{ if(zonaHablar.p) abrirChat(zonaHablar.p,'calle'); }};
+  function zonaChica(){
+    if(chat) return null;
+    const j=jugador; let m=null, md=22;
+    for(const p of [...CHICAS,pareja]){ if(p.oculto||p.caido||!p.chica||t<(p.enfado||0)) continue; const d=Math.hypot(p.x-j.x,p.y-j.y); if(d<md){ md=d; m=p; } }
+    if(!m) return null;
+    const txt='💬 '+m.chica.nombre+' · '+ESTADO_TXT[datosChica(m.chica.id).s];
+    if(zonaHablar.p!==m||zonaHablar.txt!==txt){ zonaHablar.p=m; zonaHablar.txt=txt; if(pistaVista===zonaHablar) $('salaTxt').textContent=txt; }
+    return zonaHablar;
+  }
+  let chat=null;
+  const SALUDO={desconocida:['¿Sí? ¿Nos conocemos?','¿Hola?','Dime...'],conocida:['¡Hombre, hola otra vez!','¡Hola! ¿Qué tal?'],
+    novia:['¡Hola, cariño!','¡Hola, guapo!'],prometida:['¡Hola, mi amor! ¿Cuándo es la boda?'],esposa:['¡Hola, amor!','¿Qué tal el día, cariño?']};
+  const recortar=D=>{ if(D.h.length>16) D.h.splice(0,D.h.length-16); };
+  function abrirChat(p,lugar){
+    if(!p||!p.chica) return;
+    const ch=p.chica, D=datosChica(ch.id), j=jugador;
+    chat={p,id:ch.id,lugar,espera:false};
+    p.habla=true; p.ruta=[]; p.anda=false; teclas.clear(); j.ruta=[];
+    if(lugar==='calle'){ p.dir=dirDe(j.x-p.x,j.y-p.y); j.dir=dirDe(p.x-j.x,p.y-j.y); }
+    const s=lugar==='cita'?azar(['¡Qué sitio tan bonito!','Mmm, qué buena pinta tiene todo.','Gracias por invitarme.']):azar(SALUDO[D.s]);
+    p.burbuja={txt:corto(s),hasta:t+3}; D.h.push({y:0,t:s}); recortar(D);
+    $('zonaSala').classList.add('chateando'); $('chatChica').classList.add('ver');
+    pintarChat(); setTimeout(()=>{ if(chat) $('chTxt').focus(); },60);
+  }
+  function cerrarChat(){
+    if(!chat) return;
+    chat.p.habla=false; chat=null;
+    $('zonaSala').classList.remove('chateando'); $('chatChica').classList.remove('ver'); $('chTxt').blur();
+    pistaVista=undefined; guardarEstado();
+  }
+  function notaChat(txt){ if(!chat) { avisoSala(txt); return; } const D=datosChica(chat.id); D.h.push({y:2,t:txt}); recortar(D); pintarChat(); }
+  const precioAnillo=()=>3000*ciudadActual().mult;
+  function comprarAnillo(){
+    const A=amor(), p=precioAnillo();
+    if(A.anillo){ notaChat('💍 Ya tienes el anillo.'); return; }
+    if(dinero<p){ notaChat('💍 El anillo cuesta '+fmt(p)+' y no te llega.'); return; }
+    dinero-=p; A.anillo=1; animarDinero('baja'); SFX.compra(); refrescar(); guardarEstado();
+    notaChat('💍 Has comprado un anillo. ¡Ahora pídele matrimonio!');
+  }
+  function pintarChat(){
+    if(!chat) return;
+    const ch=chat.p.chica, D=datosChica(ch.id), A=amor();
+    $('chNombre').textContent=ch.nombre+' · '+ESTADO_TXT[D.s];
+    $('chCorazon').innerHTML='❤️<span class="barra"><i style="width:'+Math.round(D.a)+'%"></i></span>'+Math.round(D.a);
+    const L=$('chLog'); L.innerHTML='';
+    D.h.slice(-10).forEach(m=>{ const d=document.createElement('div'); d.className='msg '+(m.y===1?'yo':m.y===2?'sis':'ella'); d.textContent=(m.y===0?ch.nombre+': ':'')+m.t; L.appendChild(d); });
+    if(chat.espera){ const d=document.createElement('div'); d.className='msg ella escribe'; d.textContent=ch.nombre+' está escribiendo…'; L.appendChild(d); }
+    L.scrollTop=L.scrollHeight;
+    const pa=parejaId(), otra=pa&&pa!==ch.id, chips=[];
+    if(chat.lugar==='cita'){ chips.push(['🍷 ¡Brindemos por nosotros!'],['🏁 Terminar la cita',()=>terminarCita(false)]); }
+    else if(D.s==='desconocida') chips.push(['👋 Hola, ¿cómo te llamas?'],['📱 ¿Me das tu número?']);
+    else if(D.s==='conocida'){ chips.push(['🍽️ ¿Cenamos juntos esta noche?']); if(!otra) chips.push(['❤️ ¿Quieres ser mi novia?']); }
+    else if(D.s==='novia'){ chips.push(['🍽️ ¿Cenamos esta noche?']); chips.push(A.anillo?['💍 ¿Quieres casarte conmigo?']:['💍 Comprar anillo ('+fmt(precioAnillo())+')',comprarAnillo]); }
+    else if(D.s==='prometida') chips.push(['💒 ¿Dónde está la iglesia?',()=>notaChat('💒 La iglesia está al este del barrio, al lado del restaurante. Entra y elige la boda.')]);
+    else chips.push(['🍽️ ¿Cenamos fuera, cariño?'],['❤️ Te quiero']);
+    const Z=$('chAcc'); Z.innerHTML='';
+    chips.forEach(([txt,fn])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=txt;
+      b.onclick=()=>{ if(fn) fn(); else enviarChat(txt.replace(/^\S+\s/,'')); }; b.disabled=chat.espera&&!fn; Z.appendChild(b); });
+  }
+  function respuestaLocal(D,txt,lugar){      // sin conexión con la IA: respuestas sencillas
+    const m=txt.toLowerCase(); let afecto=Math.floor(Math.random()*5)-1, accion='nada', texto;
+    if(/tonta|fea|idiota|gorda|imb[eé]cil|c[aá]llate|pesada/.test(m)){ afecto=-8; texto=azar(['¡Pero qué maleducado!','Mira, déjame en paz.']); if(D.a<15) accion='adios'; }
+    else if(/n[uú]mero|tel[eé]fono|whats/.test(m)){ if(D.s==='desconocida'&&D.a+3>=20){ afecto=3; texto='Vale, apunta... ¡y llámame!'; accion='numero'; } else texto=D.s==='desconocida'?'Uy, todavía no te conozco tanto.':'¡Pero si ya lo tienes!'; }
+    else if(/cenar|cena|quedar|cita/.test(m) && lugar==='calle'){ if(D.s!=='desconocida'&&D.a>=30){ texto='¡Vale! Nos vemos en el restaurante.'; accion='cita'; } else texto='Mmm... quizá otro día.'; }
+    else if(/novia|salir conmigo/.test(m)){ if(D.s==='conocida'&&D.a+5>=55){ afecto=5; texto='¡Sí! ¡Claro que quiero!'; accion='novia'; } else texto='Vamos poco a poco, ¿vale?'; }
+    else if(/casar|matrimonio/.test(m)){ if(D.s==='novia'&&D.a+8>=80){ afecto=8; texto='¡SÍ! ¡Sí, quiero!'; accion='boda'; } else texto='¿Casarnos? ¡Qué prisa tienes!'; }
+    else if(/guap|bonita|precios|linda|ojos/.test(m)){ afecto=2+Math.floor(Math.random()*3); texto=azar(['¡Qué cosas dices!','Ay, gracias...','Me vas a sacar los colores.']); }
+    else texto=azar(['Jaja, ¿y eso?','Cuéntame más.','¿Ah, sí?','Qué gracioso eres.','Mmm, interesante.','¿Tú vienes mucho por aquí?']);
+    return {texto,afecto,accion};
+  }
+  async function enviarChat(txt){
+    txt=String(txt||'').trim().slice(0,200); const C=chat; if(!C||!txt||C.espera) return;
+    const ch=C.p.chica, D=datosChica(ch.id);
+    const h=D.h.filter(m=>m.y!==2).slice(-12).map(m=>({y:m.y,t:m.t}));
+    D.h.push({y:1,t:txt}); recortar(D); jugador.burbuja={txt:corto(txt),hasta:t+3};
+    C.espera=true; pintarChat();
+    let r=null, fallo=false;
+    try{
+      const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),15000);
+      const res=await fetch(CHICA_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ctl.signal,
+        body:JSON.stringify({p:idPartida(),n:ch.nombre,m:txt,a:Math.round(D.a),c:ch.c,s:D.s,l:C.lugar,r:nombreResto(),h})});
+      clearTimeout(to);
+      if(res.ok) r=await res.json(); else fallo=res.status===429?'limite':'red';
+    }catch(e){ fallo='red'; }
+    if(!r||typeof r.texto!=='string') r=respuestaLocal(D,txt,C.lugar);
+    C.espera=false;
+    D.h.push({y:0,t:r.texto}); recortar(D);
+    C.p.burbuja={txt:corto(r.texto),hasta:t+4}; jugador.burbuja=null;
+    D.a=Math.max(0,Math.min(100,D.a+(Number(r.afecto)||0)));
+    if(fallo && !C.avisoRed){ C.avisoRed=1; const nota=fallo==='limite'?'(Hoy ya habéis hablado mucho: ahora contesta sin IA)':'(Sin conexión con la IA: contesta con frases sencillas)'; if(chat===C) notaChat(nota); }
+    if(chat===C) aplicarAccion(C,r.accion); else if(r.accion==='adios') C.p.enfado=t+60;
+    guardarEstado(); if(chat===C) pintarChat();
+  }
+  function aplicarAccion(C,acc){
+    const ch=C.p.chica, D=datosChica(ch.id), A=amor(), pa=parejaId();
+    const fichar=()=>{ D.nombre=ch.nombre; D.c=ch.c; D.ropa={...C.p.ropa}; };
+    if(acc==='numero' && D.s==='desconocida'){ D.s='conocida'; fichar(); notaChat('📱 '+ch.nombre+' te ha dado su número.'); SFX.compra(); }
+    else if(acc==='cita' && C.lugar==='calle' && D.s!=='desconocida'){
+      A.cita={id:ch.id,dia,nombre:ch.nombre};
+      notaChat('🍽️ Habéis quedado para cenar en '+nombreResto()+' (al este del barrio, junto a la iglesia). ¡Ve hoy!'); SFX.compra();
+      setTimeout(()=>{ if(chat===C) cerrarChat(); },2600);
+    }
+    else if(acc==='novia' && D.s==='conocida' && (!pa||pa===ch.id)){ D.s='novia'; fichar(); notaChat('❤️ ¡'+ch.nombre+' es tu novia!'); SFX.granPremio(); confeti(60); }
+    else if(acc==='boda' && D.s==='novia'){
+      if(!A.anillo){ notaChat('💍 Te diría que sí... pero no tienes anillo. Cómpralo con el botón 💍.'); return; }
+      A.anillo=0; D.s='prometida'; fichar(); notaChat('💍 ¡Ha dicho que SÍ! Id a la iglesia (al este del barrio) para casaros.'); SFX.granPremio(); confeti(120);
+    }
+    else if(acc==='adios'){
+      D.a=Math.max(0,D.a-5); C.p.enfado=t+60; notaChat('💨 '+ch.nombre+' se ha ido. Déjala en paz un rato.');
+      setTimeout(()=>{ if(chat!==C) return; if(citaR) terminarCita(true); else cerrarChat(); },1800);
+    }
+  }
+  function actualizarAmor(dt,cc){           // cada paso en la calle: corazones, tu mujer, la cita y alejarte
+    const A=amor(), E=A.esposa, j=jugador;
+    for(const p of CHICAS){ const d=p.chica&&A.chicas[p.chica.id]; p.corazon=!!d&&(d.s==='novia'||d.s==='prometida'); if(E&&p.chica&&p.chica.id===E.id) p.oculto=true; }
+    if(A.cita && A.cita.dia!==dia){ const D=datosChica(A.cita.id); D.a=Math.max(0,D.a-8); avisoSala('💔 '+A.cita.nombre+' te esperó en el restaurante y no fuiste.',true); A.cita=null; guardarEstado(); }
+    if(chat && chat.lugar==='calle' && Math.hypot(chat.p.x-j.x,chat.p.y-j.y)>45) cerrarChat();
+    if(!E||cc||pasajero){ pareja.oculto=true; return; }
+    pareja.chica=E; pareja.ropa=E.ropa; pareja.corazon=true;
+    const u=rastro[Math.min(rastro.length-1,10)]||j;
+    if(pareja.oculto||Math.hypot(pareja.x-j.x,pareja.y-j.y)>90){ pareja.x=u.x; pareja.y=u.y+2; pareja.oculto=false; }
+    if(pareja.habla){ pareja.anda=false; return; }
+    const dx=u.x-pareja.x, dy=u.y-pareja.y, d=Math.hypot(dx,dy);
+    if(d>3 && Math.hypot(pareja.x-j.x,pareja.y-j.y)>12){ const s=Math.min(d,(d>30?110:80)*dt); pareja.x+=dx/d*s; pareja.y+=dy/d*s; pareja.dir=dirDe(dx,dy); pareja.anda=true; pareja.paso+=s/2.2; }
+    else { pareja.anda=false; if(!pareja.anda) pareja.dir=dirDe(j.x-pareja.x,j.y-pareja.y); }
+  }
+  function moverChica(p,dt){                // devuelve true si la chica no pasea (habla o va a la cita)
+    if(p.habla){ p.anda=false; p.ruta=[]; return true; }
+    const A=amor();
+    if(!(A.cita && A.cita.id===p.chica.id)) return false;
+    const P=PUERTA_RESTO;
+    if(p.ruta.length) seguir(p,dt,55);
+    else if(Math.hypot(p.x-P.x,p.y-P.y)>14){ p.ruta=camino(p.x,p.y,P.x,P.y); if(!p.ruta.length){ p.x=P.x; p.y=P.y; } }
+    else { p.anda=false; p.dir='l'; }
+    return true;
+  }
+
+  // --- La cita en el restaurante ---
+  let citaR=null, boda=null;
+  const CENAS=[{ico:'🍝',nombre:'Menú del día',precio:30,afecto:2,desc:'Primero, segundo y postre.',col:'#e6b84a'},
+    {ico:'🥩',nombre:'Cena especial',precio:150,afecto:5,desc:'Entrantes para compartir y un buen vino.',col:'#8a3a1a'},
+    {ico:'🦞',nombre:'Cena de lujo',precio:800,afecto:9,desc:'Marisco, champán y tarta con velas.',col:'#ff5a3a'}];
+  function entrarRestaurante(){
+    const A=amor(), C=A.cita;
+    const p=C && (CHICAS.find(q=>q.chica&&q.chica.id===C.id) || (pareja.chica&&pareja.chica.id===C.id?pareja:null));
+    if(!p){ A.cita=null;
+      abrirPanel('🍽️ '+nombreResto(),Cn=>Cn.insertAdjacentHTML('beforeend','<div class="negocio"><span class="cara">🤵</span><div class="dice"><b>Maître:</b> “Lo siento, caballero: esta noche solo tenemos mesas para parejas. Vuelva con una cita.”</div></div><p class="nota">Habla con alguna chica de la calle (acércate y pulsa E). Si le caes bien te dará su número, y luego podrás invitarla a cenar aquí.</p>'));
+      return; }
+    if(conduciendo()) bajar();
+    A.cita=null; cerrarChat(); teclas.clear(); jugador.ruta=[];
+    const mesas=[[56,104],[264,104],[56,168],[264,168]].map(([x,y])=>({x,y,a:{x:x-16,y:y,dir:'r',sentado:true,ropa:ropaAzar(),paso:0},b:{x:x+16,y:y,dir:'l',sentado:true,ropa:ropaAzar(),paso:0}}));
+    citaR={p,id:C.id,nombre:C.nombre,fase:'pedir',e:0,cena:null,mesas,
+      yo:{x:136,y:132,dir:'r',sentado:true,paso:0,get ropa(){ return jugador.ropa; },get burbuja(){ return jugador.burbuja; }},
+      ella:{x:184,y:132,dir:'l',sentado:true,paso:0,get ropa(){ return p.ropa; },get burbuja(){ return p.burbuja; }},
+      cam:{x:300,y:70,dir:'l',paso:0,anda:false,ropa:{piel:'#e0ac69',pelo:'#111',camisa:'#fff',pant:'#111',zap:'#111',pajarita:1}}};
+    pistaVista=undefined; tono(500,0,.08,'triangle',.1); tono(700,.1,.1,'triangle',.1);
+    pedirMenu();
+  }
+  function pedirMenu(){
+    const m=ciudadActual().mult;
+    abrirPanel('🍽️ Cena con '+citaR.nombre,C=>{
+      C.insertAdjacentHTML('beforeend','<p class="nota">Elige qué vais a cenar. Cuanto mejor la cena, más le gustarás. Luego podréis hablar en la mesa.</p>');
+      CENAS.forEach(q=>filaAccion(C,{ico:q.ico,nombre:q.nombre+' · '+fmt(q.precio*m),desc:q.desc,boton:'PEDIR',off:dinero<q.precio*m,lujo:q.afecto>=9,accion:()=>{ cerrarPanel(); pedirCena(q); }}));
+      filaAccion(C,{ico:'🚪',nombre:'Irse sin cenar',desc:'Le va a sentar fatal.',boton:'IRSE',accion:()=>{ cerrarPanel(); terminarCita(true); }});
+    });
+  }
+  function pedirCena(q){
+    if(!citaR||citaR.fase!=='pedir') return;
+    const pr=q.precio*ciudadActual().mult; if(dinero<pr) return;
+    dinero-=pr; animarDinero('baja'); SFX.compra(); refrescar();
+    const D=datosChica(citaR.id); D.a=Math.min(100,D.a+q.afecto); D.citas=(D.citas||0)+1;
+    citaR.cena=q; citaR.fase='servir'; citaR.e=0; guardarEstado();
+  }
+  function terminarCita(mal){
+    if(!citaR) return;
+    const R2=citaR, D=datosChica(R2.id), p=R2.p;
+    if(mal){ D.a=Math.max(0,D.a-6); avisoSala('💔 La cita con '+R2.nombre+' ha ido fatal.',true); }
+    else avisoSala('🍽️ Cita terminada. '+R2.nombre+(D.a>=60?' se lo ha pasado genial.':D.a>=35?' se lo ha pasado bien.':' no está muy convencida.'));
+    cerrarChat(); citaR=null; if($('panel').classList.contains('ver')) cerrarPanel();
+    Object.assign(jugador,{x:PUERTA_RESTO.x-30,y:PUERTA_RESTO.y+8,dir:'d',ruta:[]});
+    if(p!==pareja){ Object.assign(p,{x:PUERTA_RESTO.x,y:PUERTA_RESTO.y+8,ruta:[],espera:3,dir:'l'}); p.burbuja={txt:D.a>=50&&!mal?'¡Gracias por la cena!':'Bueno... adiós.',hasta:t+3}; }
+    pistaVista=undefined; guardarEstado(); refrescar();
+  }
+  function actualizarCita(dt){
+    const R2=citaR; R2.e+=dt;
+    if(R2.fase==='pedir' && R2.e>.8 && !$('panel').classList.contains('ver')){ R2.e=0; pedirMenu(); }
+    const w=R2.cam, ir=(tx,ty)=>{ const dx=tx-w.x, dy=ty-w.y, d=Math.hypot(dx,dy); if(d<2){ w.anda=false; return true; } const s=Math.min(d,60*dt); w.x+=dx/d*s; w.y+=dy/d*s; w.dir=dirDe(dx,dy); w.anda=true; w.paso+=s/2.2; return false; };
+    if(R2.fase==='servir'){ w.bandeja=1; if(ir(160,112) && R2.e>2.2){ R2.fase='cena'; R2.e=0; w.bandeja=0; w.burbuja={txt:'¡Que aproveche!',hasta:t+2}; abrirChat(R2.p,'cita'); } }
+    else ir(300,70);
+    for(const m of R2.mesas) if(Math.random()<.003){ const q=Math.random()<.5?m.a:m.b; q.burbuja={txt:azar(['¡Qué rico!','¿Otra copa?','Jajaja','¡Camarero!','Qué buen sitio']),hasta:t+2}; }
+    ponerHud('🍽️ '+nombreResto()+' · Cita con '+R2.nombre);
+  }
+  function dibujarCita(){
+    const R2=citaR, W=320, H=200, ox=Math.round((vw-W)/2), oy=Math.max(0,Math.min(Math.round((vh-H)/2),chat?vh-H-Math.round(200/esc):1e9)), noche=oscuridad()>.2;
+    c.setTransform(1,0,0,1,0,0); c.fillStyle='#000'; c.fillRect(0,0,vw,vh); c.setTransform(1,0,0,1,ox,oy);
+    for(let y=48;y<H;y+=12) for(let x=0;x<W;x+=12){ c.fillStyle=((x+y)/12)%2?'#e8dcc0':'#d4c4a0'; c.fillRect(x,y,12,12); }
+    c.fillStyle='#5a1a1a'; c.fillRect(0,0,W,48); c.fillStyle='#3a1010'; c.fillRect(0,40,W,8);
+    [40,120,200,280].forEach((x,k)=>{ if(k%3===0){ c.fillStyle=noche?'#0b1440':'#8fd3ff'; c.fillRect(x-14,10,28,24); c.fillStyle='#3a1010'; c.fillRect(x-1,10,2,24); if(noche){ c.fillStyle='#fff'; c.fillRect(x-8,14,1,1); c.fillRect(x+6,20,1,1); } }
+      else { c.fillStyle='#c9a227'; c.fillRect(x-12,12,24,18); c.fillStyle=k===1?'#2a6a3a':'#1e4fbf'; c.fillRect(x-10,14,20,14); c.fillStyle='#ffcc33'; c.fillRect(x-3,18,6,6); } });
+    neon(nombreResto(),W/2,6,'#ffcc33',4);
+    const lista=[], mesa=(x,y,ww)=>{ c.fillStyle='#fff'; c.fillRect(x-ww/2,y-10,ww,12); c.fillStyle='#ddd'; c.fillRect(x-ww/2,y,ww,2); c.fillStyle='#5a3a1a'; c.fillRect(x-2,y+2,4,6); };
+    R2.mesas.forEach(m=>{ lista.push({y:m.y,dibujar:()=>persona(m.a)},{y:m.y,dibujar:()=>persona(m.b)},{y:m.y+1,dibujar:()=>{ mesa(m.x,m.y,26); c.fillStyle='#d0021b'; c.fillRect(m.x-1,m.y-14,2,4); }}); });
+    lista.push({y:R2.yo.y,dibujar:()=>persona(R2.yo)},{y:R2.ella.y,dibujar:()=>persona(R2.ella)},{y:R2.cam.y,dibujar:()=>persona(R2.cam)});
+    lista.push({y:R2.yo.y+1,dibujar:()=>{
+      mesa(160,132,40); c.fillStyle='#b3122a'; c.fillRect(156,122,8,10);
+      c.fillStyle='#fff'; c.fillRect(159,114,2,8); const f=Math.floor(t*8)%2; c.fillStyle=f?'#ffcc33':'#ff7f2a'; c.fillRect(159,111-f,2,3);
+      if(R2.cena && R2.fase==='cena'){ [146,174].forEach(px=>{ c.fillStyle='#f4f4f4'; c.fillRect(px-5,124,10,5); c.fillStyle=R2.cena.col; c.fillRect(px-3,124,6,3); });
+        if(R2.cena.afecto>=9){ c.fillStyle='#ffd700'; c.fillRect(150,117,2,6); c.fillRect(168,117,2,6); } }
+    }});
+    lista.sort((a,b)=>a.y-b.y).forEach(o=>o.dibujar());
+    const D=datosChica(R2.id); if(D.a>=60 && R2.fase==='cena') corazonPix(160,96+Math.round(Math.sin(t*3)*2));
+    if(noche){ c.fillStyle='rgba(30,10,0,.18)'; c.fillRect(0,0,W,H); }
+  }
+
+  // --- La boda ---
+  const BODAS=[{nombre:'Boda sencilla',precio:2000,inv:10,desc:'Familia y amigos cercanos.'},
+    {nombre:'Boda por todo lo alto',precio:50000,inv:24,desc:'Iglesia llena, flores por todas partes y fuegos artificiales.',lujo:1}];
+  function entrarIglesia(){
+    const A=amor(), id=Object.keys(A.chicas).find(k=>A.chicas[k].s==='prometida');
+    if(!id){ abrirPanel('💒 Iglesia',C=>C.insertAdjacentHTML('beforeend', A.esposa
+        ? `<div class="negocio"><span class="cara">⛪</span><div class="dice"><b>Párroco:</b> “¡Hombre! ¿Qué tal la vida de casado con ${A.esposa.nombre}?”</div></div>`
+        : '<div class="negocio"><span class="cara">⛪</span><div class="dice"><b>Párroco:</b> “Aquí casamos a las parejas enamoradas. Cuando tengas prometida, vuelve con ella.”</div></div><p class="nota">Para casarte: conoce a una chica, hazte su novio, compra un anillo (en la charla con ella) y pídele matrimonio.</p>'));
+      return; }
+    const D=datosChica(id), m=ciudadActual().mult;
+    abrirPanel('💒 Boda con '+D.nombre,C=>{
+      C.insertAdjacentHTML('beforeend','<div class="negocio"><span class="cara">⛪</span><div class="dice"><b>Párroco:</b> “Así que vosotros sois los novios. ¿Qué boda queréis?”</div></div>');
+      BODAS.forEach(b=>filaAccion(C,{ico:b.lujo?'💐':'💒',nombre:b.nombre+' · '+fmt(b.precio*m),desc:b.desc,boton:'¡NOS CASAMOS!',lujo:!!b.lujo,off:dinero<b.precio*m,
+        accion:()=>{ if(dinero<b.precio*m) return; dinero-=b.precio*m; animarDinero('baja'); refrescar(); cerrarPanel(); empezarBoda(id,b); }}));
+    });
+  }
+  function empezarBoda(id,b){
+    if(conduciendo()) bajar();
+    cerrarChat(); teclas.clear(); jugador.ruta=[];
+    const D=datosChica(id), ropaN=D.ropa||{piel:'#f1c27d',pelo:'#4a2c14',melena:1};
+    const novio={x:146,y:80,dir:'d',paso:0,ropa:{...jugador.ropa,camisa:'#1a1a1a',pant:'#1a1a1a',zap:'#000',pajarita:1,chaleco:0,antifaz:0,gorro:null}};
+    const novia={x:160,y:236,dir:'u',paso:0,ramo:1,ropa:{...ropaN,camisa:'#ffffff',falda:null,vestido:'#ffffff',velo:1,pant:'#ffffff'}};
+    const cura={x:160,y:56,dir:'d',paso:0,ropa:{piel:'#e0ac69',pelo:'#888',camisa:'#111',pant:'#111',zap:'#111',alzacuellos:1}};
+    const filas=[100,120,140,160,180,200], sitios=[];
+    filas.forEach(y=>{ for(let x=42;x<=130;x+=22) sitios.push({x,y}); for(let x=190;x<=278;x+=22) sitios.push({x,y}); });
+    sitios.sort((a,b)=>a.y-b.y||Math.random()-.5);
+    const inv=sitios.slice(0,b.inv).map(q=>({x:q.x,y:q.y+2,dir:'u',sentado:true,paso:0,ropa:ropaAzar()}));
+    (bienes.hijos||[]).slice(0,4).forEach((h,k)=>inv.push({x:42+k*22,y:102,dir:'u',sentado:true,paso:0,peque:1,ropa:ropaAzar()}));
+    boda={id,nombre:D.nombre,W:320,H:240,e:0,novio,novia,cura,inv,filas,lujo:!!b.lujo,cor:[],chispas:[],paso:0};
+    pistaVista=undefined; MUS.parar(); confeti(30);
+    const nota=[392,523,523,523,392,587,494,523], dur=[.6,.45,.15,.9,.6,.45,.15,.9];   // marcha nupcial
+    let q=2; for(let r=0;r<2;r++) nota.forEach((f,k)=>{ tono(f,q,dur[k]*.95,'triangle',.08); tono(f/2,q,dur[k]*.95,'sine',.05); q+=dur[k]; });
+  }
+  function actualizarBoda(dt){
+    const B=boda, e=(B.e+=dt), {novio,novia,cura}=B, dir=(p,txt,a,b)=>{ if(e>=a&&e<b) p.burbuja={txt,hasta:t+.2}; };
+    if(e>2 && e<9.6){ const q=Math.min(1,(e-2)/7.4); novia.y=236-156*q; novia.x=160; novia.dir='u'; novia.anda=true; novia.paso+=dt*18; }
+    else if(e>=9.6 && e<10.4){ novia.anda=true; novia.y=80; novia.x=160+Math.min(14,(e-9.6)*18); novia.dir='r'; novia.paso+=dt*18; }
+    else novia.anda=false;
+    if(e>=10.4 && e<23){ novio.dir='u'; novia.dir='u'; novia.x=174; }
+    dir(cura,'Queridos hermanos...',10.6,13);
+    dir(cura,'¿Quieres casarte con '+B.nombre+'?',13,15.6); dir(novio,'¡Sí, quiero!',15.6,17.4);
+    dir(cura,'¿Y tú, '+B.nombre+'?',17.4,19.6); dir(novia,'¡Sí, quiero!',19.6,21.2);
+    dir(cura,'¡Puedes besar a la novia!',21.2,23.2);
+    if(e>=23){ const q=Math.min(1,(e-23)/1); novio.dir='r'; novia.dir='l'; novio.x=146+9*q; novia.x=174-10*q; }
+    if(e>=24 && !B.beso){ B.beso=1; confeti(B.lujo?220:140); SFX.granPremio(); [523,659,784,1047].forEach((f,k)=>tono(f,k*.12,.5,'triangle',.08)); }
+    if(e>=24 && e<29 && Math.random()<dt*7) B.cor.push({x:160+Math.random()*16-8,y:64,v:12+Math.random()*10,e:0});
+    B.cor.forEach(h=>{ h.y-=h.v*dt; h.e+=dt; }); B.cor=B.cor.filter(h=>h.e<2.2);
+    if(e>=24.5 && e<26.5) B.inv.forEach(g=>{ if(g.y>=140 && Math.random()<dt*.18) g.burbuja={txt:azar(['¡Vivan los novios!','¡Que se besen!','¡Qué bonito!','¡Bravo!','*aplausos*']),hasta:t+1.6}; });
+    if(B.lujo && e>=24.5 && Math.random()<dt*2) B.chispas.push({x:30+Math.random()*260,y:8+Math.random()*24,e:0,col:azar(['#ffcc33','#ff5f9e','#7bff9e','#4aa3ff'])});
+    B.chispas.forEach(h=>h.e+=dt); B.chispas=B.chispas.filter(h=>h.e<1);
+    ponerHud('💒 Boda con '+B.nombre);
+    if(e>=32) terminarBoda();
+  }
+  function terminarBoda(){
+    const B=boda, D=datosChica(B.id), A=amor();
+    D.s='esposa'; D.a=Math.max(D.a,90); A.esposa={id:B.id,nombre:B.nombre,c:D.c||0,ropa:D.ropa||B.novia.ropa};
+    boda=null; MUS.poner(zonaMus);
+    Object.assign(jugador,{x:IGLESIA.x+IGLESIA.w/2-8,y:IGLESIA.y+IGLESIA.h+16,dir:'d',ruta:[]});
+    pareja.oculto=true; pistaVista=undefined; guardarEstado(); refrescar();
+    avisoSala('💒 ¡Te has casado con '+B.nombre+'! Ahora va contigo a todas partes. Acércate a ella y pulsa E para hablar.');
+  }
+  function dibujarBoda(){
+    const B=boda, W=B.W, H=B.H, ox=Math.round((vw-W)/2), oy=Math.round((vh-H)/2), e=B.e;
+    c.setTransform(1,0,0,1,0,0); c.fillStyle='#000'; c.fillRect(0,0,vw,vh); c.setTransform(1,0,0,1,ox,oy);
+    c.fillStyle='#bfb6a2'; c.fillRect(0,0,W,H); c.fillStyle='#ada38d'; for(let y=40;y<H;y+=12) for(let x=(y/12)%2?6:0;x<W;x+=12) c.fillRect(x,y,6,6);
+    c.fillStyle='#8a7d66'; c.fillRect(0,0,W,40); c.fillStyle='#6e634f'; c.fillRect(0,36,W,4);
+    const V=['#d0021b','#1e6fd9','#ffcc33','#2ecc71'];
+    [40,96,224,280].forEach((x,i)=>{ c.fillStyle='#3a2a1a'; c.fillRect(x-9,4,18,28); for(let k=0;k<4;k++){ c.fillStyle=V[(k+i)%4]; c.fillRect(x-7+(k%2)*7,6+(k>>1)*12,7,11); } });
+    c.fillStyle='#3a2a1a'; c.beginPath(); c.arc(160,17,14,0,TAU); c.fill();
+    for(let k=0;k<8;k++){ c.fillStyle=['#d0021b','#ffcc33','#1e6fd9','#c77dff'][k%4]; c.beginPath(); c.moveTo(160,17); c.arc(160,17,12,k*TAU/8,(k+1)*TAU/8); c.fill(); }
+    c.fillStyle='#fff'; c.beginPath(); c.arc(160,17,3,0,TAU); c.fill();
+    B.chispas.forEach(h=>{ const r=4+h.e*14; c.fillStyle=h.col; for(let k=0;k<8;k++) c.fillRect(Math.round(h.x+Math.cos(k*TAU/8)*r),Math.round(h.y+Math.sin(k*TAU/8)*r),2,2); });
+    c.fillStyle='#8c0d20'; c.fillRect(150,66,20,H-66); c.fillStyle='#ffcc33'; c.fillRect(150,66,1,H-66); c.fillRect(169,66,1,H-66);
+    c.fillStyle='#d9d2c0'; c.fillRect(96,40,128,28); c.fillStyle='#c4bba5'; c.fillRect(96,64,128,4);
+    c.fillStyle='#fff'; c.fillRect(140,44,40,8); c.fillStyle='#ffd700'; c.fillRect(140,44,40,1);
+    [136,184].forEach(x=>{ c.fillStyle='#fff'; c.fillRect(x,38,2,6); const f=Math.floor(t*7+x)%2; c.fillStyle=f?'#ffcc33':'#ff7f2a'; c.fillRect(x,35-f,2,3); });
+    [[108,62],[212,62],[108,232],[212,232]].forEach(([x,y])=>{ c.fillStyle='#7a5a3a'; c.fillRect(x-4,y-4,8,6); [[-4,-8],[0,-11],[4,-8],[-1,-6]].forEach(([dx,dy],k)=>{ c.fillStyle=k%2?'#fff':'#ff9ec7'; c.beginPath(); c.arc(x+dx,y+dy,3,0,TAU); c.fill(); }); });
+    const lista=[];
+    B.filas.forEach(y=>{ lista.push({y:y+5,dibujar:()=>{ c.fillStyle='#6b3b1a'; c.fillRect(30,y+1,112,5); c.fillRect(178,y+1,112,5); c.fillStyle='#4a2810'; c.fillRect(30,y+6,112,1); c.fillRect(178,y+6,112,1); }}); });
+    B.inv.forEach(g=>lista.push({y:g.y,dibujar:()=>persona(g)}));
+    [B.novio,B.novia,B.cura].forEach(p=>lista.push({y:p.y,dibujar:()=>persona(p)}));
+    lista.sort((a,b)=>a.y-b.y).forEach(o=>o.dibujar());
+    if(e>=24 && e<29) corazonPix(160,58+Math.round(Math.sin(t*5)),'#ff2b55');
+    B.cor.forEach(h=>corazonPix(Math.round(h.x),Math.round(h.y),h.e>1.6?'#ff9ec7':'#ff2b55'));
+    if(e>=26.5){ c.font='16px '+FUENTE; c.textAlign='center'; c.textBaseline='middle'; c.shadowColor='#ff5f9e'; c.shadowBlur=8; c.fillStyle='#ffd700'; c.fillText('¡RECIÉN CASADOS!',W/2,H/2+30); c.shadowBlur=0;
+      c.font='8px '+FUENTE; c.fillStyle='#fff'; c.fillText('Tú y '+B.nombre,W/2,H/2+50); }
+    if(e<1.2){ c.fillStyle='rgba(0,0,0,'+(1-e/1.2)+')'; c.fillRect(0,0,W,H); }
+    if(e>31){ c.fillStyle='rgba(0,0,0,'+Math.min(1,e-31)+')'; c.fillRect(0,0,W,H); }
+  }
+  function salirEscenaAmor(){ citaR=null; boda=null; cerrarChat(); }
+  $('chForm').onsubmit=e=>{ e.preventDefault(); const v=$('chTxt').value; $('chTxt').value=''; enviarChat(v); };
+  $('chCerrar').onclick=()=>{ if(citaR) terminarCita(false); else cerrarChat(); };
+  ['keydown','keyup'].forEach(ev=>$('chatChica').addEventListener(ev,e=>{ e.stopPropagation(); if(ev==='keydown'&&e.key==='Escape') $('chCerrar').click(); }));
+
   // Árboles, estanque y palmeras
   const ARBOLES=[[1400,80],[1480,130],[1580,90],[1420,200],[1540,230],[1680,120],[1720,300],[1400,380],[1600,400],[1760,60],
     [1180,1080],[1220,1180],[1180,1300],[1200,1460],[1740,1080],[1760,1220],[1700,1400],[1500,1500],[1300,1500],[1620,1500]];
@@ -4236,11 +4637,11 @@ const SALA = (()=>{
     }
   }
   function ponerPrecios(){ const m=ciudadActual().mult; CASAS.forEach(k=>k.valor=k.valor0*m); }
-  function refrescarCiudad(){ pintarFondo(); ubicar(); ponerPrecios(); }
+  function refrescarCiudad(){ pintarFondo(); ubicar(); ponerPrecios(); asignarChicas(); }
   function llegar(barco,modo){     // en avión apareces en la puerta del aeropuerto; en barco, en tu barco al fondo del mar
     refrescarCiudad();
     CASAS.forEach(k=>{ k.vecino.oculto=true; k.cerrada=false; k.msg=null; k.minimo=0; k.paciencia=3; k.enfado=0; k.contra=0; });
-    ladrones.length=0; policias.length=0; busca=0; carrera=null; pirata=null; enCasa=null; cine=null; vuelo=null; bienes.conduce=-1;
+    ladrones.length=0; policias.length=0; busca=0; carrera=null; pirata=null; enCasa=null; cine=null; vuelo=null; bienes.conduce=-1; salirEscenaAmor();
     misiones.length=0; escoltas.forEach(g=>{ g.mision=null; g.conduce=null; g.objetivo=null; g.ruta=[]; }); for(const k in zcache) delete zcache[k];
     if(modo==='mar' && barco && bienes.coches.includes(barco)){
       bienes.conduce=bienes.coches.indexOf(barco); barco.y=WH-60; barco.ang=-Math.PI/2;
@@ -5595,7 +5996,7 @@ const SALA = (()=>{
     for(let i=gente.length-1;i>=0;i--) if(gente[i].tipo==='guardia') gente.splice(i,1);
     cine=null; Object.assign(jugador,{x:18*T,y:24*T+6,dir:'u',oculto:false,salto:0,ruta:[],auto:null,autoCoche:-1,vuelta:null,burbuja:null});
     ladrones.length=0; escoltas.length=0; misiones.length=0; ninos.length=0; vuelo=null; pirata=null; pasajero=null;
-    policias.length=0; busca=0; carrera=null; mascota=null; jugador.ropa=aspectoJugador(); enCasa=null; for(const k in zcache) delete zcache[k]; rejilla=null;
+    policias.length=0; busca=0; carrera=null; mascota=null; jugador.ropa=aspectoJugador(); enCasa=null; salirEscenaAmor(); for(const k in zcache) delete zcache[k]; rejilla=null;
     CASAS.forEach(k=>{ k.vecino.oculto=true; k.cerrada=false; k.msg=null; k.minimo=0; k.paciencia=3; k.enfado=0; k.contra=0; });
   }
 
@@ -5607,6 +6008,7 @@ const SALA = (()=>{
     if(vb!==vbEstado){ vbEstado=vb; $('vueloBtns').style.display=vb?'flex':'none'; $('btnVentana').style.display=vb==='aire'?'':'none'; }
     if(vuelo){ actualizarVuelo(dt); return; }
     if(enCasa){ actualizarCasa(dt); return; }
+    if(citaR||boda){ ponerPista(null); if(citaR) actualizarCita(dt); else actualizarBoda(dt); return; }
     // jugador
     let dx=0, dy=0;
     if(teclas.has('ArrowLeft')||teclas.has('KeyA')) dx--; if(teclas.has('ArrowRight')||teclas.has('KeyD')) dx++;
@@ -5645,6 +6047,7 @@ const SALA = (()=>{
     for(const p of gente){
       if(vaciado(p)){ p.anda=false; continue; }
       if(p.tipo==='paseo'){
+        if(p.chica && moverChica(p,dt)) continue;
         if(p.ruta.length) seguir(p,dt,p.bandeja?44:32);
         else { p.anda=false; p.espera-=dt; if(p.espera<=0){ p.espera=2+Math.random()*5;
           p.ruta = p.fuera ? camino(p.x,p.y, 30+Math.random()*(WW-60), 500+Math.random()*1420)
@@ -5667,6 +6070,7 @@ const SALA = (()=>{
       if(t>w.prox){ w.prox=t+8+Math.random()*10; w.vel=9+Math.random()*4; }
     }
     actualizarCalle(dt);
+    actualizarAmor(dt,cc);
     // sitio donde puedes jugar (o subir/bajar del coche)
     let z=null, amigo=null;
     if(pasajero){ const o=RED.otros[pasajero]; zonaBajarAmigo.txt=o?'Vas de pasajero con '+o.s.n:'Vas de pasajero'; z=zonaBajarAmigo; }
@@ -5675,7 +6079,7 @@ const SALA = (()=>{
     else { const i=bienes.coches.findIndex(k=>!k.alquiler && Math.hypot(k.x-j.x,k.y-j.y)<18);
       if(i<0 && MODO_SALA) amigo=amigoConVehiculoCerca();
       if(amigo){ const o=RED.otros[amigo]; zonaSubirAmigo.id=amigo; zonaSubirAmigo.txt=cocheDe({id:o.s.veh.id}).nombre+' de '+o.s.n; if(pistaVista===zonaSubirAmigo) $('salaTxt').textContent=zonaSubirAmigo.txt; }
-      z = i>=0 ? zonaCoche(i,false) : amigo ? zonaSubirAmigo : (zonas.find(z=>(!z.si||z.si())&&dentro(j.x,j.y,z))||null); }
+      z = i>=0 ? zonaCoche(i,false) : amigo ? zonaSubirAmigo : (zonas.find(z=>(!z.si||z.si())&&dentro(j.x,j.y,z))||zonaChica()||null); }
     if(z!==pistaVista){
       pistaVista=z; const P=$('salaPista');
       if(z){ $('salaTxt').textContent=z.txt; $('btnEntrar').textContent=z.boton; P.classList.add('ver'); } else P.classList.remove('ver');
@@ -5699,6 +6103,8 @@ const SALA = (()=>{
   function dibujar(){
     if(vuelo) return dibujarVuelo();
     if(enCasa) return dibujarCasa();
+    if(citaR) return dibujarCita();
+    if(boda) return dibujarBoda();
     const j=jugador, cc=conduciendo();
     camX = vw>=WW ? Math.round((WW-vw)/2) : Math.round(Math.max(0,Math.min(WW-vw,j.x-vw/2)));
     camY = vh>=WH ? Math.round((WH-vh)/2) : Math.round(Math.max(0,Math.min(WH-vh,j.y-vh/2)));
@@ -5793,7 +6199,7 @@ const SALA = (()=>{
   }
   cv.addEventListener('pointerdown',e=>{
     audio();
-    if(cine) return;
+    if(cine||citaR||boda) return;
     const r=cv.getBoundingClientRect();
     if(vuelo){ if(vuelo.fase==='pirata') vuelo.robo.obj={x:(e.clientX-r.left)/r.width*vw, y:(e.clientY-r.top)/r.height*vh};
       if(vuelo.fase==='terminal'||vuelo.fase==='cabina') vuelo.destino={x:(e.clientX-r.left)/r.width*vw-vuelo.ox, y:(e.clientY-r.top)/r.height*vh-vuelo.oy}; return; }
@@ -5846,6 +6252,7 @@ const SALA = (()=>{
     avanzar(seg){ for(let k=0;k<seg*30;k++) actualizar(1/30); },     // para pruebas
     tecla(e,abajo){
       if(cine){ e.preventDefault&&e.preventDefault(); return; }
+      if(citaR||boda) return;
       const mov=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS'];
       if(mov.includes(e.code)){ e.preventDefault(); abajo ? teclas.add(e.code) : teclas.delete(e.code); return; }
       if(abajo && vuelo && e.code==='KeyM'){ e.preventDefault(); abrirMovil(); return; }
@@ -5859,7 +6266,8 @@ const SALA = (()=>{
     recalcular(){ rejilla=null; }, get peligro(){ return nivelPeligro(); },
     decir(txt){ avisoSala(txt); }, sitioBarco, sitioMoto, decirVecino(casa,txt){ casa.vecino.burbuja={txt,hasta:t+2}; },
     casaVendida(casa){ casa.vecino.burbuja={txt:'¡Adiós, casa!',hasta:t+1.5}; setTimeout(()=>casa.vecino.oculto=true,1500); avisoSala('¡Ya tienes tu '+CASAS_TIPO[casa.tipo].nombre.toLowerCase()+'!'); },
-    esconderVecinos, llamar,
+    esconderVecinos, llamar, CHICAS, pareja, abrirChat, cerrarChat, enviarChat, aplicarAccion, entrarRestaurante, pedirCena, terminarCita, entrarIglesia, empezarBoda,
+    get chat(){ return chat; }, get citaR(){ return citaR; }, get boda(){ return boda; }, amor,
     atacar, ladrones, escoltas, CASAS, TIENDAS, mandar, misiones, ninos, robarCoches, empezarCarrera, policias, subirBusca, llenarDeposito,
     get carrera(){ return carrera; }, entrarCasa, salirCasa, echarDelCasino, atraco, get enCasa(){ return !!enCasa; }, get casaActual(){ return enCasa; },
     get enElCasino(){ return !enCasa && !fuera(jugador.x,jugador.y); }, dormir, get busca(){ return busca; }, get mascota(){ return mascota; }, aplicarAspecto(){ jugador.ropa=aspectoJugador(); },

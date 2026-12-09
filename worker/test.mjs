@@ -191,3 +191,32 @@ test('sala online: como mucho 10 jugadores activos', async () => {
   assert.equal((await sala({ c: 'LLENA', p: 'partida-num-10', n: 'J10', v: 1 })).status, 409);
   assert.equal((await sala({ c: 'LLENA', p: 'partida-num-3', n: 'J3', v: 99 })).status, 200);   // los que ya están sí siguen
 });
+
+// --- Chicas (IA) ---
+import { leerRespuesta } from './src/index.js';
+const chica = (cuerpo) => mf.dispatchFetch(`${URL_BASE}/chica`, {
+  method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: ORIGEN }, body: JSON.stringify(cuerpo)
+});
+const BUENA = { p: 'partida-prueba-1', n: 'Laura', m: 'Hola, ¿cómo te llamas?', a: 10, c: 0, s: 'desconocida', l: 'calle', h: [] };
+
+test('chica: datos malos se rechazan y sin IA responde 503', async () => {
+  assert.equal((await chica({ ...BUENA, n: 'L<script>' })).status, 400);
+  assert.equal((await chica({ ...BUENA, a: 500 })).status, 400);
+  assert.equal((await chica({ ...BUENA, s: 'jefa' })).status, 400);
+  assert.equal((await chica({ ...BUENA, m: '' })).status, 400);
+  assert.equal((await chica(BUENA)).status, 503);
+});
+
+test('chica: se lee la respuesta y solo valen las acciones permitidas', () => {
+  const e = { n: 'Laura', s: 'desconocida', a: 20 };
+  let r = leerRespuesta('Laura: ¡Qué gracioso eres! Toma mi número.\nAFECTO: 7\nACCION: numero', e);
+  assert.deepEqual(r, { texto: '¡Qué gracioso eres! Toma mi número.', afecto: 7, accion: 'numero' });
+  r = leerRespuesta('Vale.\nAFECTO: 3\nACCIÓN: boda', e);            // no se puede casar con una desconocida
+  assert.equal(r.accion, 'nada');
+  r = leerRespuesta('Hmm.\nAFECTO: 40\nACCION: nada', e);             // el cariño se limita a ±10
+  assert.equal(r.afecto, 10);
+  r = leerRespuesta('No te lo doy tan fácil. AFECTO: 5 ACCION: nada', e);
+  assert.deepEqual(r, { texto: 'No te lo doy tan fácil.', afecto: 5, accion: 'nada' });
+  r = leerRespuesta('', e);
+  assert.equal(r.texto, '...');
+});

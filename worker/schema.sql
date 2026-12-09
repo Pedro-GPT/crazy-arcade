@@ -28,3 +28,11 @@ CREATE TABLE IF NOT EXISTS salas (
   visto   INTEGER NOT NULL,          -- último aviso, milisegundos del servidor
   PRIMARY KEY (codigo, partida)
 );
+
+-- Mensajes a las chicas (IA) por día y partida, para no pasarse del límite gratis.
+CREATE TABLE IF NOT EXISTS chat_uso (
+  dia     TEXT NOT NULL,             -- AAAA-MM-DD (UTC)
+  partida TEXT NOT NULL,
+  n       INTEGER NOT NULL,
+  PRIMARY KEY (dia, partida)
+);

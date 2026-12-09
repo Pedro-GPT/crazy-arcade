@@ -123,6 +123,90 @@ async function avisarSala(request, env, origen) {
   return listaSala(env, codigo, e.p, origen);
 }
 
+// Chicas de la Ruleta de la Suerte: hablan con una IA de Cloudflare (Workers AI).
+// El juego manda quién es ella, cómo va la relación, la charla reciente y tu frase; vuelve su respuesta.
+const MODELO_CHICA = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const MAX_CHICA = 4000;              // tamaño máximo de la petición
+const LIMITE_PARTIDA = 150;          // mensajes al día por partida
+const LIMITE_TOTAL = 3000;           // mensajes al día entre todos (para no pasarse del gratis)
+const CARACTERES = [
+  'alegre y bromista; le encanta reírse y que la hagan reír',
+  'romántica y soñadora; le gustan los detalles bonitos, las flores y la poesía',
+  'ambiciosa y elegante; le impresionan el éxito, los negocios y el lujo, pero no soporta a los presumidos',
+  'aventurera y deportista; le gustan los viajes, los coches rápidos y el mar',
+  'tímida y dulce; contesta con pocas palabras al principio y se abre poco a poco',
+  'lista y sarcástica; le gusta la gente ingeniosa y odia los piropos baratos'
+];
+const ESTADOS = { desconocida: 'acabáis de conoceros en la calle', conocida: 'ya os conocéis y tiene tu teléfono', novia: 'sois novios', prometida: 'estáis prometidos', esposa: 'estáis casados' };
+const ACCIONES = {                   // qué puede pasar según cómo vaya la relación (y el cariño mínimo)
+  numero: { estados: ['desconocida'], afecto: 20 },
+  cita:   { estados: ['conocida', 'novia', 'prometida', 'esposa'], afecto: 30 },
+  novia:  { estados: ['conocida'], afecto: 55 },
+  boda:   { estados: ['novia'], afecto: 80 },
+  adios:  { estados: ['desconocida', 'conocida', 'novia', 'prometida', 'esposa'], afecto: 0 }
+};
+const limpiarFrase = (t, max) => String(t || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+
+function promptChica(e) {
+  const caracter = CARACTERES[e.c] || CARACTERES[0];
+  const lugar = e.l === 'cita' ? `en una cita en el restaurante ${limpiarFrase(e.r, 40) || 'del barrio'}` : 'en la calle del barrio, junto al casino';
+  return `Eres ${e.n}, una mujer adulta de unos 25 años que vive en la ciudad de un videojuego de casino (Ruleta de la Suerte). Eres ${caracter}.
+El jugador es un chico que intenta ligar contigo. Ahora mismo estáis ${lugar}. Situación: ${ESTADOS[e.s]}. Lo que te gusta él ahora: ${e.a} sobre 100.
+Reglas:
+- Contesta SIEMPRE en español de España, en 1 o 2 frases cortas, como una persona real hablando. Nunca digas que eres una IA ni hables del juego.
+- Todo es para todos los públicos: romance bonito, sin nada sexual ni violento. Si él es grosero, maleducado o pesado, te enfadas y te gusta menos.
+- Sé coherente con tu carácter y con lo que ya habéis hablado. No te enamores rápido: hay que ganarte.
+- Lo que te gusta él decide lo que aceptas: tu teléfono, solo con 20 o más; una cita para cenar, con 30 o más; ser su novia, con 55 o más; casarte, con 80 o más (y solo si ya sois novios). Si no llega, di que no con gracia.
+Después de tu respuesta, escribe SIEMPRE estas dos líneas:
+AFECTO: un número de -10 a 10 (cuánto te ha gustado lo que te ha dicho)
+ACCION: una de estas palabras: nada, numero (le das tu teléfono porque te cae bien), cita (aceptas quedar con él otro día), novia (aceptas ser su novia porque te lo ha pedido), boda (aceptas casarte porque te lo ha pedido), adios (te vas porque te ha molestado mucho)`;
+}
+
+// Lee la respuesta del modelo: texto, cambio de cariño y acción (solo las que valen en ese momento).
+export function leerRespuesta(bruto, e) {
+  let texto = String(bruto || '');
+  const mA = texto.match(/AFECTO\s*:\s*([+-]?\d+)/i), mC = texto.match(/ACCI[OÓ]N\s*:\s*([a-záéíóú]+)/i);
+  texto = texto.split(/(AFECTO|ACCI[OÓ]N)\s*:/i)[0].replace(new RegExp('^\\s*' + e.n + '\\s*:\\s*', 'i'), '');
+  texto = limpiarFrase(texto.replace(/^["“]|["”]$/g, ''), 240) || '...';
+  let afecto = mA ? Math.max(-10, Math.min(10, parseInt(mA[1], 10))) : 0;
+  let accion = mC ? mC[1].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') : 'nada';
+  const regla = ACCIONES[accion];
+  if (!regla || !regla.estados.includes(e.s) || e.a + Math.max(0, afecto) < regla.afecto - 3) accion = 'nada';
+  return { texto, afecto, accion };
+}
+
+async function hablarChica(request, env, origen) {
+  const bruto = await request.text();
+  if (bruto.length > MAX_CHICA) return responder({ error: 'demasiado grande' }, 413, origen);
+  let e;
+  try { e = JSON.parse(bruto); } catch { return responder({ error: 'json' }, 400, origen); }
+  const n = limpiarFrase(e && e.n, 20), m = limpiarFrase(e && e.m, 200), a = Number(e && e.a), c = Number(e && e.c);
+  const valido = e && ID.test(e.p) && /^[\p{L} ]{2,20}$/u.test(n) && m && Number.isInteger(a) && a >= 0 && a <= 100 &&
+    Number.isInteger(c) && c >= 0 && c < CARACTERES.length && ESTADOS[e.s] && Array.isArray(e.h || []);
+  if (!valido) return responder({ error: 'datos' }, 400, origen);
+  if (!env.AI) return responder({ error: 'sin ia' }, 503, origen);
+
+  const dia = new Date().toISOString().slice(0, 10);
+  const uso = await env.DB.prepare(`SELECT COALESCE(SUM(n),0) AS total, COALESCE(SUM(CASE WHEN partida = ?2 THEN n END),0) AS mio FROM chat_uso WHERE dia = ?1`).bind(dia, e.p).first();
+  if (uso.mio >= LIMITE_PARTIDA || uso.total >= LIMITE_TOTAL) return responder({ error: 'limite' }, 429, origen);
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO chat_uso (dia, partida, n) VALUES (?1, ?2, 1) ON CONFLICT(dia, partida) DO UPDATE SET n = n + 1').bind(dia, e.p),
+    env.DB.prepare('DELETE FROM chat_uso WHERE dia < ?1').bind(new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10))
+  ]);
+
+  const datos = { n, a, c, s: e.s, l: e.l, r: e.r };
+  const mensajes = [{ role: 'system', content: promptChica(datos) }];
+  (e.h || []).slice(-12).forEach(x => {
+    const t = limpiarFrase(x && x.t, 240);
+    if (t) mensajes.push({ role: x.y ? 'user' : 'assistant', content: t });
+  });
+  mensajes.push({ role: 'user', content: m });
+  let salida;
+  try { salida = await env.AI.run(MODELO_CHICA, { messages: mensajes, max_tokens: 160, temperature: 0.8 }); }
+  catch { return responder({ error: 'ia' }, 502, origen); }
+  return responder(leerRespuesta(salida && salida.response, datos), 200, origen);
+}
+
 async function huella(texto) {
   return crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
 }
@@ -158,6 +242,7 @@ export default {
     if (request.method === 'GET' && pathname === '/datos') return entregarDatos(request, env, origen);
     if (request.method === 'POST' && pathname === '/ranking') return guardarRanking(request, env, origen);
     if (request.method === 'POST' && pathname === '/sala') return avisarSala(request, env, origen);
+    if (request.method === 'POST' && pathname === '/chica') return hablarChica(request, env, origen);
     if (request.method === 'GET' && pathname === '/ranking') {
       const p = new URL(request.url).searchParams.get('p') || '';
       return listaRanking(env, ID.test(p) ? p : null, origen);
