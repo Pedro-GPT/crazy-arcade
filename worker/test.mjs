@@ -193,7 +193,7 @@ test('sala online: como mucho 10 jugadores activos', async () => {
 });
 
 // --- Chicas (IA) ---
-import { leerRespuesta } from './src/index.js';
+import { leerRespuesta, describirFama, bonoFama } from './src/index.js';
 const chica = (cuerpo) => mf.dispatchFetch(`${URL_BASE}/chica`, {
   method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: ORIGEN }, body: JSON.stringify(cuerpo)
 });
@@ -219,4 +219,25 @@ test('chica: se lee la respuesta y solo valen las acciones permitidas', () => {
   assert.deepEqual(r, { texto: 'No te lo doy tan fácil.', afecto: 5, accion: 'nada' });
   r = leerRespuesta('', e);
   assert.equal(r.texto, '...');
+});
+
+test('chica: lo que se sabe de él (sin dinero)', () => {
+  assert.match(describirFama(null), /chico normal/);
+  assert.match(describirFama({}), /chico normal/);
+  const f = describirFama({ co: 3, lu: 2, me: 'Ferrari F8', gu: 4, ca: 1, ci: 1 });
+  assert.match(f, /aparcado aquí al lado su Ferrari F8/); assert.match(f, /3 vehículos \(2 de lujo\)/);
+  assert.match(f, /una casa/); assert.match(f, /4 guardaespaldas/); assert.match(f, /dueño del casino/);
+  assert.equal(describirFama({ co: 2, lu: 9 }).includes('2 de lujo'), true);   // no más de lujo que vehículos
+  assert.equal(describirFama({ co: -5, gu: 'x' }).includes('chico normal'), true);
+});
+
+test('chica: lo que se ve de él le gusta más o menos según su carácter', () => {
+  const rico = { co: 3, lu: 3, me: 'Ferrari F8', gu: 4, ca: 2, ci: 1 };
+  assert.equal(bonoFama(rico, 2), 3);       // ambiciosa: mucho
+  assert.equal(bonoFama(rico, 1), 0);       // romántica: le da igual
+  assert.equal(bonoFama(rico, 5), -1);      // sarcástica: le parece presumido
+  assert.equal(bonoFama(null, 2), 0);
+  const e = { n: 'Carmen', s: 'desconocida', a: 10, c: 2, v: rico };
+  assert.equal(leerRespuesta('Hola. AFECTO: 2 ACCION: nada', e).afecto, 5);
+  assert.equal(leerRespuesta('¡Grosero! AFECTO: -8 ACCION: nada', e).afecto, -8);   // si la ofendes, no cuenta
 });

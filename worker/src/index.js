@@ -149,9 +149,12 @@ const limpiarFrase = (t, max) => String(t || '').replace(/[\u0000-\u001f\u007f]/
 
 function promptChica(e) {
   const caracter = CARACTERES[e.c] || CARACTERES[0];
-  const lugar = e.l === 'cita' ? `en una cita en el restaurante ${limpiarFrase(e.r, 40) || 'del barrio'}` : 'en la calle del barrio, junto al casino';
+  const lugar = e.l === 'cita' ? `en una cita en el restaurante ${limpiarFrase(e.r, 40) || 'del barrio'}`
+    : e.l === 'casa' ? 'en vuestra casa' : 'en la calle del barrio, junto al casino';
   return `Eres ${e.n}, una mujer adulta de unos 25 años que vive en la ciudad de un videojuego de casino (Ruleta de la Suerte). Eres ${caracter}.
 El jugador es un chico que intenta ligar contigo. Ahora mismo estáis ${lugar}. Situación: ${ESTADOS[e.s]}. Lo que te gusta él ahora: ${e.a} sobre 100.
+${describirFama(e.v)}
+Eso influye en cómo te cae según tu carácter: a una mujer ambiciosa le impresionan mucho los coches de lujo, las casas y los guardaespaldas; a una aventurera, los coches rápidos; a una romántica o tímida casi le da igual; a una sarcástica le hacen gracia los que presumen. No sabes cuánto dinero tiene y no lo preguntes.
 Reglas:
 - Contesta SIEMPRE en español de España, en 1 o 2 frases cortas, como una persona real hablando. Nunca digas que eres una IA ni hables del juego.
 - Todo es para todos los públicos: romance bonito, sin nada sexual ni violento. Si él es grosero, maleducado o pesado, te enfadas y te gusta menos.
@@ -162,6 +165,30 @@ AFECTO: un número de -10 a 10 (cuánto te ha gustado lo que te ha dicho)
 ACCION: una de estas palabras: nada, numero (le das tu teléfono porque te cae bien), cita (aceptas quedar con él otro día), novia (aceptas ser su novia porque te lo ha pedido), boda (aceptas casarte porque te lo ha pedido), adios (te vas porque te ha molestado mucho)`;
 }
 
+// Lo que se sabe de él en el barrio (lo que se ve: coches, casas, guardaespaldas; nunca el dinero).
+export function describirFama(v) {
+  if (!v || typeof v !== 'object') return 'De él no se sabe nada: parece un chico normal.';
+  const n = k => { const x = Number(v[k]); return Number.isInteger(x) && x > 0 ? Math.min(x, 999) : 0; };
+  const co = n('co'), lu = Math.min(n('lu'), co), gu = n('gu'), ca = n('ca'), mejor = limpiarFrase(v.me, 30);
+  const ves = [], sabes = [];
+  if (mejor) ves.push(`ha aparcado aquí al lado su ${mejor}`);
+  if (gu) ves.push(`le siguen ${gu === 1 ? 'un guardaespaldas' : gu + ' guardaespaldas'} vestidos de negro`);
+  if (co > 1) sabes.push(`tiene ${co} vehículos${lu ? ` (${lu} de lujo)` : ''}`);
+  if (ca) sabes.push(`tiene ${ca === 1 ? 'una casa' : ca + ' casas'}`);
+  if (v.ci) sabes.push('es el dueño del casino');
+  if (!ves.length && !sabes.length) return 'De él no se sabe nada: no tiene coche ni casa, parece un chico normal.';
+  return (ves.length ? 'Ves que ' + ves.join(' y ') + '. ' : '') + (sabes.length ? 'Por el barrio se sabe que ' + sabes.join(', ') + '.' : '');
+}
+
+// Cuánto impresiona lo que se ve de él (0 a 10) y cuánto le importa a cada carácter (mismo orden que CARACTERES).
+const GUSTO_FAMA = [0.1, 0, 0.35, 0.2, 0, -0.1];
+export function bonoFama(v, c) {
+  if (!v || typeof v !== 'object') return 0;
+  const n = k => { const x = Number(v[k]); return Number.isInteger(x) && x > 0 ? Math.min(x, 999) : 0; };
+  const fama = Math.min(10, Math.min(n('lu'), n('co')) * 2 + n('co') * 0.5 + n('gu') * 0.5 + n('ca') + (v.ci ? 3 : 0));
+  return Math.max(-1, Math.min(3, Math.round(fama * (GUSTO_FAMA[c] || 0))));
+}
+
 // Lee la respuesta del modelo: texto, cambio de cariño y acción (solo las que valen en ese momento).
 export function leerRespuesta(bruto, e) {
   let texto = String(bruto || '');
@@ -169,6 +196,7 @@ export function leerRespuesta(bruto, e) {
   texto = texto.split(/(AFECTO|ACCI[OÓ]N)\s*:/i)[0].replace(new RegExp('^\\s*' + e.n + '\\s*:\\s*', 'i'), '');
   texto = limpiarFrase(texto.replace(/^["“]|["”]$/g, ''), 240) || '...';
   let afecto = mA ? Math.max(-10, Math.min(10, parseInt(mA[1], 10))) : 0;
+  if (afecto > -3) afecto = Math.max(-10, Math.min(10, afecto + bonoFama(e.v, e.c)));   // si no la ha ofendido, cuenta lo que ve de él
   let accion = mC ? mC[1].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') : 'nada';
   const regla = ACCIONES[accion];
   if (!regla || !regla.estados.includes(e.s) || e.a + Math.max(0, afecto) < regla.afecto - 3) accion = 'nada';
@@ -194,7 +222,7 @@ async function hablarChica(request, env, origen) {
     env.DB.prepare('DELETE FROM chat_uso WHERE dia < ?1').bind(new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10))
   ]);
 
-  const datos = { n, a, c, s: e.s, l: e.l, r: e.r };
+  const datos = { n, a, c, s: e.s, l: e.l, r: e.r, v: e.v };
   const mensajes = [{ role: 'system', content: promptChica(datos) }];
   (e.h || []).slice(-12).forEach(x => {
     const t = limpiarFrase(x && x.t, 240);

@@ -4307,6 +4307,11 @@ const SALA = (()=>{
     chips.forEach(([txt,fn])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=txt;
       b.onclick=()=>{ if(fn) fn(); else enviarChat(txt.replace(/^\S+\s/,'')); }; b.disabled=chat.espera&&!fn; Z.appendChild(b); });
   }
+  function famaJugador(){                   // lo que se ve de ti (coches, casas, guardaespaldas, casino); el dinero no
+    const ms=bienes.coches.filter(k=>!k.alquiler).map(k=>cocheDe(k)).filter(Boolean).sort((a,b)=>(b.precio||0)-(a.precio||0));
+    return {co:ms.length, lu:ms.filter(m=>(m.precio||0)>=150000).length, me:ms[0]?ms[0].nombre:'', gu:bienes.guardias||0,
+      ca:Object.keys(bienes.casas||{}).length, ci:bienes.casino?1:0};
+  }
   function respuestaLocal(D,txt,lugar){      // sin conexión con la IA: respuestas sencillas
     const m=txt.toLowerCase(); let afecto=Math.floor(Math.random()*5)-1, accion='nada', texto;
     if(/tonta|fea|idiota|gorda|imb[eé]cil|c[aá]llate|pesada/.test(m)){ afecto=-8; texto=azar(['¡Pero qué maleducado!','Mira, déjame en paz.']); if(D.a<15) accion='adios'; }
@@ -4315,6 +4320,7 @@ const SALA = (()=>{
     else if(/novia|salir conmigo/.test(m)){ if(D.s==='conocida'&&D.a+5>=55){ afecto=5; texto='¡Sí! ¡Claro que quiero!'; accion='novia'; } else texto='Vamos poco a poco, ¿vale?'; }
     else if(/casar|matrimonio/.test(m)){ if(D.s==='novia'&&D.a+8>=80){ afecto=8; texto='¡SÍ! ¡Sí, quiero!'; accion='boda'; } else texto='¿Casarnos? ¡Qué prisa tienes!'; }
     else if(/guap|bonita|precios|linda|ojos/.test(m)){ afecto=2+Math.floor(Math.random()*3); texto=azar(['¡Qué cosas dices!','Ay, gracias...','Me vas a sacar los colores.']); }
+    else if(/coche|ferrari|lambo|porsche|casa|mansi/.test(m) && famaJugador().lu){ afecto=3; texto=azar(['¿Ese cochazo es tuyo? ¡Vaya!','Ya me han hablado de tus coches...']); }
     else texto=azar(['Jaja, ¿y eso?','Cuéntame más.','¿Ah, sí?','Qué gracioso eres.','Mmm, interesante.','¿Tú vienes mucho por aquí?']);
     return {texto,afecto,accion};
   }
@@ -4328,7 +4334,7 @@ const SALA = (()=>{
     try{
       const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),15000);
       const res=await fetch(CHICA_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ctl.signal,
-        body:JSON.stringify({p:idPartida(),n:ch.nombre,m:txt,a:Math.round(D.a),c:ch.c,s:D.s,l:C.lugar,r:nombreResto(),h})});
+        body:JSON.stringify({p:idPartida(),n:ch.nombre,m:txt,a:Math.round(D.a),c:ch.c,s:D.s,l:C.lugar,r:nombreResto(),h,v:famaJugador()})});
       clearTimeout(to);
       if(res.ok) r=await res.json(); else fallo=res.status===429?'limite':'red';
     }catch(e){ fallo='red'; }
@@ -4345,7 +4351,7 @@ const SALA = (()=>{
     const ch=C.p.chica, D=datosChica(ch.id), A=amor(), pa=parejaId();
     const fichar=()=>{ D.nombre=ch.nombre; D.c=ch.c; D.ropa={...C.p.ropa}; };
     if(acc==='numero' && D.s==='desconocida'){ D.s='conocida'; fichar(); notaChat('📱 '+ch.nombre+' te ha dado su número.'); SFX.compra(); }
-    else if(acc==='cita' && C.lugar==='calle' && D.s!=='desconocida'){
+    else if(acc==='cita' && C.lugar!=='cita' && D.s!=='desconocida'){
       A.cita={id:ch.id,dia,nombre:ch.nombre};
       notaChat('🍽️ Habéis quedado para cenar en '+nombreResto()+' (al este del barrio, junto a la iglesia). ¡Ve hoy!'); SFX.compra();
       setTimeout(()=>{ if(chat===C) cerrarChat(); },2600);
@@ -5590,11 +5596,13 @@ const SALA = (()=>{
     enCasa={casa,W,H,lujo,muebles:m,ox:0,oy:0,destino:null,
       p:{x:W/2,y:H-14,dir:'u',ropa:jugador.ropa,paso:0,anda:false},
       ninos:bienes.hijos.filter(h=>h.casa===casa.id).map((h,i)=>({x:W/2+(i-1)*22,y:Math.round(H/2)+34,dir:'d',ropa:ropaAzar(),peque:1,paso:0,obj:null})),
-      pet: bienes.mascota ? {id:bienes.mascota,x:W/2-14,y:H-14,dir:'u',paso:0} : null};
+      pet: bienes.mascota ? {id:bienes.mascota,x:W/2-14,y:H-14,dir:'u',paso:0} : null,
+      esposa: amor().esposa ? {x:W/2+14,y:H-16,dir:'u',paso:0,ropa:amor().esposa.ropa,chica:amor().esposa,corazon:true,obj:null} : null};
+    if(enCasa.esposa){ const q=enCasa.esposa; q.burbuja={txt:azar(['¡Qué bien estar en casa!','¡Hogar, dulce hogar!','Voy a poner algo de música.']),hasta:t+2.5}; }
     teclas.clear(); jugador.ruta=[]; pistaVista=undefined; $('salaAyuda').style.opacity=0;
     tono(500,0,.08,'triangle',.1); tono(700,.1,.1,'triangle',.1);
   }
-  function salirCasa(){ enCasa=null; pistaVista=undefined; jugador.dir='d'; tono(700,0,.08,'triangle',.1); tono(500,.1,.1,'triangle',.1); }
+  function salirCasa(){ cerrarChat(); enCasa=null; pistaVista=undefined; jugador.dir='d'; tono(700,0,.08,'triangle',.1); tono(500,.1,.1,'triangle',.1); }
   function libreCasa(x,y){
     const E2=enCasa; if(x<10||x>E2.W-10||y<38||y>E2.H-4) return false;
     const k=R(x-4,y-3,8,4); return !E2.muebles.some(q=>choca(k,q));
@@ -5604,8 +5612,10 @@ const SALA = (()=>{
     saltarAManana();
     avisoSala('☀️ ¡Buenos días! Has dormido en tu '+CASAS_TIPO[enCasa.casa.tipo].nombre.toLowerCase()+'. Es el día '+dia+'.');
     enCasa.ninos.forEach(n=>n.burbuja={txt:'¡Buenos días!',hasta:t+2});
+    if(enCasa.esposa) enCasa.esposa.burbuja={txt:'¡Buenos días, amor!',hasta:t+2.5};
     SFX.efecto();
   }
+  const zonaMujerCasa={txt:'',boton:'💬 HABLAR',accion:()=>{ if(enCasa&&enCasa.esposa){ enCasa.esposa.dir=dirDe(enCasa.p.x-enCasa.esposa.x,enCasa.p.y-enCasa.esposa.y); abrirChat(enCasa.esposa,'casa'); } }};
   const zonaCama={txt:'Tu cama',boton:'DORMIR',accion:()=>dormir()}, zonaPuerta={txt:'La puerta',boton:'SALIR',accion:()=>salirCasa()};
   const dirDe=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u');
   function moverEnCasa(p,tx,ty,vel,dt){
@@ -5628,9 +5638,15 @@ const SALA = (()=>{
       if(Math.random()<.002) n.burbuja={txt:azar(['¡Qué bien en casa!','¡A jugar!','¿Qué hay de cenar?']),hasta:t+1.8};
     });
     if(E2.pet){ const q=E2.pet; if(Math.hypot(q.x-p.x,q.y-p.y)>18) moverEnCasa(q,p.x-12,p.y+2,80,dt); else q.anda=false; }
+    if(E2.esposa){ const q=E2.esposa;
+      if(q.habla){ q.anda=false; q.dir=dirDe(p.x-q.x,p.y-q.y); }
+      else { if(!q.obj||t>q.obj.t){ const m=azar(E2.muebles); q.obj={x:Math.max(16,Math.min(E2.W-16,m.x+m.w/2)),y:Math.min(E2.H-10,m.y+m.h+8),t:t+4+Math.random()*5}; }
+        if(!moverEnCasa(q,q.obj.x,q.obj.y,40,dt)) q.anda=false;
+        if(Math.random()<.0015) q.burbuja={txt:azar(['¿Qué tal el día, cariño?','¿Cenamos algo?','Te he echado de menos','¡Qué casa tan bonita!','¿Vemos una peli?']),hasta:t+2.2}; } }
     const cama=E2.muebles[0]; let z=null;
     if(p.x>cama.x && p.x<cama.x+cama.w+18 && p.y<cama.y+cama.h+10) z=zonaCama;
     else if(p.y>E2.H-24 && Math.abs(p.x-E2.W/2)<22) z=zonaPuerta;
+    if(!z && E2.esposa && !chat && Math.hypot(E2.esposa.x-p.x,E2.esposa.y-p.y)<20){ zonaMujerCasa.txt='💬 '+E2.esposa.chica.nombre+' · Tu mujer 💒'; z=zonaMujerCasa; }
     if(z!==pistaVista){ pistaVista=z; const P=$('salaPista');
       if(z){ $('salaTxt').textContent=z.txt; $('btnEntrar').textContent=z.boton; P.classList.add('ver'); } else P.classList.remove('ver'); }
     const hud='🏠 '+CASAS_TIPO[E2.casa.tipo].nombre;
@@ -5672,6 +5688,7 @@ const SALA = (()=>{
     E2.muebles.forEach(q=>lista.push({y:q.y+q.h,dibujar:()=>dibujaMueble(q)}));
     lista.push({y:p.y,dibujar:()=>persona(p)});
     E2.ninos.forEach(n=>lista.push({y:n.y,dibujar:()=>persona(n)}));
+    if(E2.esposa) lista.push({y:E2.esposa.y,dibujar:()=>persona(E2.esposa)});
     if(E2.pet) lista.push({y:E2.pet.y,dibujar:()=>dibujaMascota(E2.pet)});
     lista.sort((a,b)=>a.y-b.y).forEach(o=>o.dibujar());
     if(E2.lujo){ const x=Math.round(W/2), y=46; c.fillStyle='#ffd700'; c.fillRect(x-12,y,24,2); c.fillRect(x-1,30,2,16);
