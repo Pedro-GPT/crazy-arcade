@@ -158,7 +158,7 @@
 
   <section>
     <h2>Top 5 de cada juego</h2>
-    <p class="desc">Los 5 juegos más jugados, de más a menos veces. En cada uno, sus 5 mejores jugadores por tiempo jugado, no por veces. Fecha y horario son los de su última partida.</p>
+    <p class="desc">Los 5 juegos con más tiempo de juego, de más a menos. En cada uno, sus 5 mejores jugadores por tiempo jugado, no por veces. Fecha y horario son los de su última partida.</p>
     <div class="tops" id="tops"></div>
   </section>
 </div>
@@ -236,8 +236,8 @@
         minutos: d3.sum(filas, s => s.minutos)
       };
     });
-    // Juegos más jugados: más veces primero; si empatan, el de más horas.
-    const ranking = [...porJuego].sort((a, b) => b.veces - a.veces || b.minutos - a.minutos);
+    // Juegos más jugados: más tiempo de juego primero; si empatan, el de más veces.
+    const ranking = [...porJuego].sort((a, b) => b.minutos - a.minutos || b.veces - a.veces);
     const masJugado = ranking[0];
 
     // Top 5 de cada uno de los 5 juegos más jugados: manda el tiempo jugado, no las veces.
@@ -326,7 +326,7 @@
     $('v-p').textContent = nf(0).format(r.personas);
     $('v-v').textContent = nf(0).format(r.veces);
     $('v-j').textContent = hay ? r.masJugado.nombre : 'Sin datos';
-    $('v-jn').textContent = hay ? `${nf(0).format(r.masJugado.veces)} veces` : 'Aún no hay visitas';
+    $('v-jn').textContent = hay ? `${fmin(r.masJugado.minutos)} · ${nf(0).format(r.masJugado.veces)} veces` : 'Aún no hay visitas';
     $('v-h').textContent = fmin(r.minutos);
 
     grafica('#chart-personas', r.porJuego, d => d.personas, 'Personas', d => nf(0).format(d.personas));
@@ -335,7 +335,7 @@
     const PUESTOS = ['Juego más jugado', 'Segundo juego más jugado', 'Tercer juego más jugado', 'Cuarto juego más jugado', 'Quinto juego más jugado'];
     $('tops').replaceChildren(...(r.tops.length ? r.tops : [null]).map((t, n) => tablaTop(
       t ? `${PUESTOS[n]}: ${t.juego.nombre}` : PUESTOS[0],
-      t ? `${nf(0).format(t.juego.veces)} veces · ${fmin(t.juego.minutos)}` : 'Aún no hay visitas',
+      t ? `${fmin(t.juego.minutos)} · ${nf(0).format(t.juego.veces)} veces` : 'Aún no hay visitas',
       t ? t.top : []
     )));
   }
