@@ -3709,6 +3709,7 @@ const SALA = (()=>{
     if(C.falda){ c.fillStyle=C.falda; c.fillRect(x-4,yb+4,8,p.sentado?3:4); }
     if(C.vestido){ c.fillStyle=C.vestido; c.fillRect(x-5,yb+5,10,y-yb-5); c.fillStyle='#e4e4ee'; c.fillRect(x-5,y-2,10,1); }
     if(C.chaleco) chaleco(x,yb);
+    if(p.embarazada && !p.sentado){ c.fillStyle=C.camisa; if(d==='l') c.fillRect(x-6,yb+2,2,4); else if(d==='r') c.fillRect(x+4,yb+2,2,4); else if(d==='d') c.fillRect(x-5,yb+2,10,4); }
     const ba = p.brazo ? -4 : 0;
     if(d!=='l'){ c.fillStyle=C.camisa; c.fillRect(x+4,yb+1+(f<0?1:0)+ba,1,4); c.fillStyle=C.piel; c.fillRect(x+4,yb+5+(f<0?1:0)+ba,1,1); }
     if(d!=='r'){ c.fillStyle=C.camisa; c.fillRect(x-5,yb+1+(f>0?1:0),1,4); c.fillStyle=C.piel; c.fillRect(x-5,yb+5+(f>0?1:0),1,1); }
@@ -4302,7 +4303,8 @@ const SALA = (()=>{
     else if(D.s==='conocida'){ chips.push(['🍽️ ¿Cenamos juntos esta noche?']); if(!otra) chips.push(['❤️ ¿Quieres ser mi novia?']); }
     else if(D.s==='novia'){ chips.push(['🍽️ ¿Cenamos esta noche?']); chips.push(A.anillo?['💍 ¿Quieres casarte conmigo?']:['💍 Comprar anillo ('+fmt(precioAnillo())+')',comprarAnillo]); }
     else if(D.s==='prometida') chips.push(['💒 ¿Dónde está la iglesia?',()=>notaChat('💒 La iglesia está al este del barrio, al lado del restaurante. Entra y elige la boda.')]);
-    else chips.push(['🍽️ ¿Cenamos fuera, cariño?'],['❤️ Te quiero']);
+    else { chips.push(['🍽️ ¿Cenamos fuera, cariño?'],['❤️ Te quiero']);
+      chips.push(A.embarazo?['🤰 ¿Cómo estás? ¿Y el bebé?']:['👶 ¿Y si tenemos un bebé?']); }
     const Z=$('chAcc'); Z.innerHTML='';
     chips.forEach(([txt,fn])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=txt;
       b.onclick=()=>{ if(fn) fn(); else enviarChat(txt.replace(/^\S+\s/,'')); }; b.disabled=chat.espera&&!fn; Z.appendChild(b); });
@@ -4319,6 +4321,7 @@ const SALA = (()=>{
     else if(/cenar|cena|quedar|cita/.test(m) && lugar==='calle'){ if(D.s!=='desconocida'&&D.a>=30){ texto='¡Vale! Nos vemos en el restaurante.'; accion='cita'; } else texto='Mmm... quizá otro día.'; }
     else if(/novia|salir conmigo/.test(m)){ if(D.s==='conocida'&&D.a+5>=55){ afecto=5; texto='¡Sí! ¡Claro que quiero!'; accion='novia'; } else texto='Vamos poco a poco, ¿vale?'; }
     else if(/casar|matrimonio/.test(m)){ if(D.s==='novia'&&D.a+8>=80){ afecto=8; texto='¡SÍ! ¡Sí, quiero!'; accion='boda'; } else texto='¿Casarnos? ¡Qué prisa tienes!'; }
+    else if(/beb[eé]|hijo|ni[ñn]o|embaraz/.test(m) && D.s==='esposa'){ if(!amor().embarazo&&D.a>=70){ afecto=4; texto='¡Sí! ¡Me encantaría tener un bebé contigo!'; accion='bebe'; } else texto=amor().embarazo?'¡Ya queda poco para conocerle!':'Mmm... todavía no, ¿vale?'; }
     else if(/guap|bonita|precios|linda|ojos/.test(m)){ afecto=2+Math.floor(Math.random()*3); texto=azar(['¡Qué cosas dices!','Ay, gracias...','Me vas a sacar los colores.']); }
     else if(/coche|ferrari|lambo|porsche|casa|mansi/.test(m) && famaJugador().lu){ afecto=3; texto=azar(['¿Ese cochazo es tuyo? ¡Vaya!','Ya me han hablado de tus coches...']); }
     else texto=azar(['Jaja, ¿y eso?','Cuéntame más.','¿Ah, sí?','Qué gracioso eres.','Mmm, interesante.','¿Tú vienes mucho por aquí?']);
@@ -4334,7 +4337,7 @@ const SALA = (()=>{
     try{
       const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),15000);
       const res=await fetch(CHICA_URL,{method:'POST',headers:{'Content-Type':'text/plain'},signal:ctl.signal,
-        body:JSON.stringify({p:idPartida(),n:ch.nombre,m:txt,a:Math.round(D.a),c:ch.c,s:D.s,l:C.lugar,r:nombreResto(),h,v:famaJugador()})});
+        body:JSON.stringify({p:idPartida(),n:ch.nombre,m:txt,a:Math.round(D.a),c:ch.c,s:D.s,l:C.lugar,r:nombreResto(),h,v:famaJugador(),hj:D.s==='esposa'?(bienes.hijos||[]).length:0,em:!!(amor().embarazo&&amor().embarazo.id===ch.id)})});
       clearTimeout(to);
       if(res.ok) r=await res.json(); else fallo=res.status===429?'limite':'red';
     }catch(e){ fallo='red'; }
@@ -4361,13 +4364,38 @@ const SALA = (()=>{
       if(!A.anillo){ notaChat('💍 Te diría que sí... pero no tienes anillo. Cómpralo con el botón 💍.'); return; }
       A.anillo=0; D.s='prometida'; fichar(); notaChat('💍 ¡Ha dicho que SÍ! Id a la iglesia (al este del barrio) para casaros.'); SFX.granPremio(); confeti(120);
     }
+    else if(acc==='bebe' && D.s==='esposa' && !A.embarazo){
+      if((bienes.hijos||[]).filter(h=>h.madre===ch.id).length>=6){ notaChat('👶 Ya tenéis 6 hijos: ¡la casa está llena!'); return; }
+      A.embarazo={id:ch.id,dia,nombre:ch.nombre}; notaChat('🤰 ¡'+ch.nombre+' está embarazada! El bebé nacerá mañana.'); SFX.granPremio(); confeti(80);
+    }
     else if(acc==='adios'){
       D.a=Math.max(0,D.a-5); C.p.enfado=t+60; notaChat('💨 '+ch.nombre+' se ha ido. Déjala en paz un rato.');
       setTimeout(()=>{ if(chat!==C) return; if(citaR) terminarCita(true); else cerrarChat(); },1800);
     }
   }
+  const NOMBRES_BEBE=[['Hugo','Leo','Mateo','Pablo','Daniel','Álex','Bruno','Marco'],['Lucía','Sofía','Martina','Vega','Valeria','Alma','Olivia','Carla']];
+  let pariendo=false;
+  function revisarParto(){                   // el bebé nace al día siguiente
+    const A=amor(); if(!A.embarazo || dia<=A.embarazo.dia || $('panel').classList.contains('ver') || citaR || boda || pariendo) return;
+    const E=A.embarazo; pariendo=true;
+    const nina=Math.random()<.5, opciones=[...NOMBRES_BEBE[nina?1:0]].sort(()=>Math.random()-.5).slice(0,4);
+    const nacer=nombre=>{ if(!amor().embarazo) return; nombre=String(nombre||opciones[0]).trim().slice(0,16)||opciones[0];
+      bienes.hijos.push({nombre,madre:E.id,propio:1}); amor().embarazo=null; pariendo=false;
+      cerrarPanel(); confeti(150); SFX.granPremio(); guardarEstado(); refrescar();
+      avisoSala('👶 ¡Ha nacido '+nombre+'! Ahora tenéis '+bienes.hijos.length+(bienes.hijos.length>1?' hijos.':' hijo.')+' Te sigue a todas partes (o déjale vivir en una de tus casas).'); };
+    abrirPanel('👶 ¡Ha nacido '+(nina?'una niña':'un niño')+'!',C=>{
+      C.insertAdjacentHTML('beforeend','<div class="negocio"><span class="cara">🍼</span><div class="dice"><b>'+E.nombre+':</b> “¡Mira qué '+(nina?'niña tan bonita':'niño tan bonito')+'! ¿Cómo '+(nina?'la':'le')+' llamamos?”</div></div><p class="nota">Cuesta '+fmt(COSTE_HIJO)+' al mes, como los demás hijos.</p>');
+      opciones.forEach(n=>filaAccion(C,{ico:nina?'👧':'👦',nombre:n,desc:'Ponerle este nombre.',boton:'ELEGIR',accion:()=>nacer(n)}));
+      const d=document.createElement('div'); d.className='bebida';
+      d.innerHTML='<span class="ico">✏️</span><div><b>Otro nombre</b><small><input id="nombreBebe" maxlength="16" placeholder="Escribe un nombre" style="font-size:14px;padding:4px;width:100%"></small></div>';
+      const b=document.createElement('button'); b.textContent='ELEGIR'; b.onclick=()=>nacer($('nombreBebe').value); d.appendChild(b); C.appendChild(d);
+      $('nombreBebe').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') b.click(); });
+    });
+    const cierra=setInterval(()=>{ if(!amor().embarazo){ clearInterval(cierra); return; } if(!$('panel').classList.contains('ver')){ clearInterval(cierra); nacer(opciones[0]); } },500);
+  }
   function actualizarAmor(dt,cc){           // cada paso en la calle: corazones, tu mujer, la cita y alejarte
     const A=amor(), E=A.esposa, j=jugador;
+    revisarParto(); pareja.embarazada=!!(A.embarazo&&E&&A.embarazo.id===E.id);
     for(const p of CHICAS){ const d=p.chica&&A.chicas[p.chica.id]; p.corazon=!!d&&(d.s==='novia'||d.s==='prometida'); if(E&&p.chica&&p.chica.id===E.id) p.oculto=true; }
     if(A.cita && A.cita.dia!==dia){ const D=datosChica(A.cita.id); D.a=Math.max(0,D.a-8); avisoSala('💔 '+A.cita.nombre+' te esperó en el restaurante y no fuiste.',true); A.cita=null; guardarEstado(); }
     if(chat && chat.lugar==='calle' && Math.hypot(chat.p.x-j.x,chat.p.y-j.y)>45) cerrarChat();
@@ -5597,7 +5625,7 @@ const SALA = (()=>{
       p:{x:W/2,y:H-14,dir:'u',ropa:jugador.ropa,paso:0,anda:false},
       ninos:bienes.hijos.filter(h=>h.casa===casa.id).map((h,i)=>({x:W/2+(i-1)*22,y:Math.round(H/2)+34,dir:'d',ropa:ropaAzar(),peque:1,paso:0,obj:null})),
       pet: bienes.mascota ? {id:bienes.mascota,x:W/2-14,y:H-14,dir:'u',paso:0} : null,
-      esposa: amor().esposa ? {x:W/2+14,y:H-16,dir:'u',paso:0,ropa:amor().esposa.ropa,chica:amor().esposa,corazon:true,obj:null} : null};
+      esposa: amor().esposa ? {x:W/2+14,y:H-16,dir:'u',paso:0,ropa:amor().esposa.ropa,chica:amor().esposa,corazon:true,obj:null,embarazada:!!amor().embarazo} : null};
     if(enCasa.esposa){ const q=enCasa.esposa; q.burbuja={txt:azar(['¡Qué bien estar en casa!','¡Hogar, dulce hogar!','Voy a poner algo de música.']),hasta:t+2.5}; }
     teclas.clear(); jugador.ruta=[]; pistaVista=undefined; $('salaAyuda').style.opacity=0;
     tono(500,0,.08,'triangle',.1); tono(700,.1,.1,'triangle',.1);
@@ -5638,7 +5666,8 @@ const SALA = (()=>{
       if(Math.random()<.002) n.burbuja={txt:azar(['¡Qué bien en casa!','¡A jugar!','¿Qué hay de cenar?']),hasta:t+1.8};
     });
     if(E2.pet){ const q=E2.pet; if(Math.hypot(q.x-p.x,q.y-p.y)>18) moverEnCasa(q,p.x-12,p.y+2,80,dt); else q.anda=false; }
-    if(E2.esposa){ const q=E2.esposa;
+    revisarParto();
+    if(E2.esposa){ const q=E2.esposa; q.embarazada=!!amor().embarazo;
       if(q.habla){ q.anda=false; q.dir=dirDe(p.x-q.x,p.y-q.y); }
       else { if(!q.obj||t>q.obj.t){ const m=azar(E2.muebles); q.obj={x:Math.max(16,Math.min(E2.W-16,m.x+m.w/2)),y:Math.min(E2.H-10,m.y+m.h+8),t:t+4+Math.random()*5}; }
         if(!moverEnCasa(q,q.obj.x,q.obj.y,40,dt)) q.anda=false;

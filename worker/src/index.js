@@ -143,26 +143,32 @@ const ACCIONES = {                   // qué puede pasar según cómo vaya la re
   cita:   { estados: ['conocida', 'novia', 'prometida', 'esposa'], afecto: 30 },
   novia:  { estados: ['conocida'], afecto: 55 },
   boda:   { estados: ['novia'], afecto: 80 },
+  bebe:   { estados: ['esposa'], afecto: 70 },
   adios:  { estados: ['desconocida', 'conocida', 'novia', 'prometida', 'esposa'], afecto: 0 }
 };
 const limpiarFrase = (t, max) => String(t || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+
+function familia(e) {
+  const hj = Number.isInteger(e.hj) && e.hj > 0 ? Math.min(e.hj, 20) : 0;
+  return (hj ? ` Tenéis ${hj === 1 ? 'un hijo' : hj + ' hijos'}.` : '') + (e.em ? ' Estás embarazada de él: el bebé nace muy pronto.' : '');
+}
 
 function promptChica(e) {
   const caracter = CARACTERES[e.c] || CARACTERES[0];
   const lugar = e.l === 'cita' ? `en una cita en el restaurante ${limpiarFrase(e.r, 40) || 'del barrio'}`
     : e.l === 'casa' ? 'en vuestra casa' : 'en la calle del barrio, junto al casino';
   return `Eres ${e.n}, una mujer adulta de unos 25 años que vive en la ciudad de un videojuego de casino (Ruleta de la Suerte). Eres ${caracter}.
-El jugador es un chico que intenta ligar contigo. Ahora mismo estáis ${lugar}. Situación: ${ESTADOS[e.s]}. Lo que te gusta él ahora: ${e.a} sobre 100.
+El jugador es un chico que intenta ligar contigo. Ahora mismo estáis ${lugar}. Situación: ${ESTADOS[e.s]}.${familia(e)} Lo que te gusta él ahora: ${e.a} sobre 100.
 ${describirFama(e.v)}
 Eso influye en cómo te cae según tu carácter: a una mujer ambiciosa le impresionan mucho los coches de lujo, las casas y los guardaespaldas; a una aventurera, los coches rápidos; a una romántica o tímida casi le da igual; a una sarcástica le hacen gracia los que presumen. No sabes cuánto dinero tiene y no lo preguntes.
 Reglas:
 - Contesta SIEMPRE en español de España, en 1 o 2 frases cortas, como una persona real hablando. Nunca digas que eres una IA ni hables del juego.
 - Todo es para todos los públicos: romance bonito, sin nada sexual ni violento. Si él es grosero, maleducado o pesado, te enfadas y te gusta menos.
 - Sé coherente con tu carácter y con lo que ya habéis hablado. No te enamores rápido: hay que ganarte.
-- Lo que te gusta él decide lo que aceptas: tu teléfono, solo con 20 o más; una cita para cenar, con 30 o más; ser su novia, con 55 o más; casarte, con 80 o más (y solo si ya sois novios). Si no llega, di que no con gracia.
+- Lo que te gusta él decide lo que aceptas: tu teléfono, solo con 20 o más; una cita para cenar, con 30 o más; ser su novia, con 55 o más; casarte, con 80 o más (y solo si ya sois novios); tener un bebé, con 70 o más (y solo si ya estáis casados y no estás embarazada). Si no llega, di que no con gracia.
 Después de tu respuesta, escribe SIEMPRE estas dos líneas:
 AFECTO: un número de -10 a 10 (cuánto te ha gustado lo que te ha dicho)
-ACCION: una de estas palabras: nada, numero (le das tu teléfono porque te cae bien), cita (aceptas quedar con él otro día), novia (aceptas ser su novia porque te lo ha pedido), boda (aceptas casarte porque te lo ha pedido), adios (te vas porque te ha molestado mucho)`;
+ACCION: una de estas palabras: nada, numero (le das tu teléfono porque te cae bien), cita (aceptas quedar con él otro día), novia (aceptas ser su novia porque te lo ha pedido), boda (aceptas casarte porque te lo ha pedido), bebe (aceptas tener un bebé con él porque te lo ha propuesto), adios (te vas porque te ha molestado mucho)`;
 }
 
 // Lo que se sabe de él en el barrio (lo que se ve: coches, casas, guardaespaldas; nunca el dinero).
@@ -199,7 +205,7 @@ export function leerRespuesta(bruto, e) {
   if (afecto > -3) afecto = Math.max(-10, Math.min(10, afecto + bonoFama(e.v, e.c)));   // si no la ha ofendido, cuenta lo que ve de él
   let accion = mC ? mC[1].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') : 'nada';
   const regla = ACCIONES[accion];
-  if (!regla || !regla.estados.includes(e.s) || e.a + Math.max(0, afecto) < regla.afecto - 3) accion = 'nada';
+  if (!regla || !regla.estados.includes(e.s) || (accion === 'bebe' && e.em) || e.a + Math.max(0, afecto) < regla.afecto - 3) accion = 'nada';
   return { texto, afecto, accion };
 }
 
@@ -222,7 +228,7 @@ async function hablarChica(request, env, origen) {
     env.DB.prepare('DELETE FROM chat_uso WHERE dia < ?1').bind(new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10))
   ]);
 
-  const datos = { n, a, c, s: e.s, l: e.l, r: e.r, v: e.v };
+  const datos = { n, a, c, s: e.s, l: e.l, r: e.r, v: e.v, hj: e.hj, em: !!e.em };
   const mensajes = [{ role: 'system', content: promptChica(datos) }];
   (e.h || []).slice(-12).forEach(x => {
     const t = limpiarFrase(x && x.t, 240);

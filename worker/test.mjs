@@ -241,3 +241,11 @@ test('chica: lo que se ve de él le gusta más o menos según su carácter', () 
   assert.equal(leerRespuesta('Hola. AFECTO: 2 ACCION: nada', e).afecto, 5);
   assert.equal(leerRespuesta('¡Grosero! AFECTO: -8 ACCION: nada', e).afecto, -8);   // si la ofendes, no cuenta
 });
+
+test('chica: bebé solo casados y sin estar ya embarazada', () => {
+  const casada = { n: 'Laura', s: 'esposa', a: 80, c: 0 };
+  assert.equal(leerRespuesta('¡Sí! AFECTO: 3 ACCION: bebe', casada).accion, 'bebe');
+  assert.equal(leerRespuesta('¡Sí! AFECTO: 3 ACCION: bebe', { ...casada, em: true }).accion, 'nada');
+  assert.equal(leerRespuesta('¡Sí! AFECTO: 3 ACCION: bebe', { ...casada, s: 'novia' }).accion, 'nada');
+  assert.equal(leerRespuesta('Vale. AFECTO: 0 ACCION: bebe', { ...casada, a: 40 }).accion, 'nada');
+});
