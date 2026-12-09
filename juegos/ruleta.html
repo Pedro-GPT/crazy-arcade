@@ -2380,7 +2380,7 @@ function abrirMisCosas(){
     { const A=bienes.amor||{}, ch=A.chicas||{}, ids=Object.keys(ch).filter(k=>ch[k].s!=='desconocida');
       const pa=ids.find(k=>['novia','prometida','esposa'].includes(ch[k].s));
       C.insertAdjacentHTML('beforeend','<h3 class="sec">💘 Amor</h3><p class="nota">'+
-        (A.esposa?'💒 Estás casado con <b>'+A.esposa.nombre+'</b>.':pa?(ch[pa].s==='novia'?'❤️ Tu novia: <b>':'💍 Tu prometida: <b>')+(ch[pa].nombre||'')+'</b>.':'Delante del casino pasean chicas con su nombre en rosa encima. Acércate a una y pulsa <b>E</b> para hablar con ella.')+
+        (A.esposa?'💒 Estás casado con <b>'+A.esposa.nombre+'</b>.':pa?(ch[pa].s==='novia'?'❤️ Tu novia: <b>':'💍 Tu prometida: <b>')+(ch[pa].nombre||'')+'</b>.':'En el barrio de casas de debajo del casino pasean chicas con su nombre en rosa encima. Acércate a una y pulsa <b>E</b> para hablar con ella.')+
         (A.cita?'<br>🍽️ Has quedado con <b>'+A.cita.nombre+'</b> en el restaurante: ¡ve hoy!':'')+
         (A.embarazo?'<br>🤰 '+A.embarazo.nombre+' está embarazada.':'')+'</p>');
       filaAccion(C,{ico:'💃',nombre:'Ir a buscar una chica',desc:'Vas andando hasta la chica más cercana.',boton:'IR',accion:()=>SALA.irA('chica')});
@@ -4210,7 +4210,10 @@ const SALA = (()=>{
   const parejaId=()=>{ const A=amor(); return Object.keys(A.chicas).find(k=>['novia','prometida','esposa'].includes(A.chicas[k].s))||null; };
   const corto=s=>s.length>28?s.slice(0,26)+'…':s;
   const CHICAS=[];
-  for(let k=0;k<5;k++){ const p={x:260+k*320,y:510,dir:'d',ropa:{},tipo:'paseo',fuera:true,ruta:[],espera:Math.random()*3,paso:0,chica:null}; CHICAS.push(p); gente.push(p); }
+  // las chicas pasean siempre por el césped del barrio de debajo del casino (entre las filas de casas)
+  const FRANJAS_BARRIO=[516,644,820,962];
+  const puntoBarrio=()=>[40+Math.random()*1020, FRANJAS_BARRIO[Math.floor(Math.random()*FRANJAS_BARRIO.length)]+Math.random()*8-4];
+  for(let k=0;k<5;k++){ const p={x:120+k*210,y:FRANJAS_BARRIO[k%4],dir:'d',ropa:{},tipo:'paseo',fuera:true,ruta:[],espera:Math.random()*3,paso:0,chica:null}; CHICAS.push(p); gente.push(p); }
   function asignarChicas(){           // en cada ciudad, sus chicas (nombre, carácter y ropa siempre iguales)
     const id0=ciudadActual().id, ci=Math.max(0,CIUDADES.findIndex(q=>q.id===id0));
     CHICAS.forEach((p,k)=>{
@@ -4405,7 +4408,7 @@ const SALA = (()=>{
   }
   function actualizarAmor(dt,cc){           // cada paso en la calle: corazones, tu mujer, la cita y alejarte
     const A=amor(), E=A.esposa, j=jugador;
-    if(!A.pistaLigar && fuera(j.x,j.y)){ A.pistaLigar=1; guardarEstado(); avisoSala('💘 Por la calle pasean chicas con su nombre en rosa: acércate y pulsa E para hablar. El restaurante y la iglesia, en 📋 MIS COSAS.'); }
+    if(!A.pistaLigar && fuera(j.x,j.y)){ A.pistaLigar=1; guardarEstado(); avisoSala('💘 En el barrio de debajo del casino pasean chicas con su nombre en rosa: acércate y pulsa E para hablar. El restaurante y la iglesia, en 📋 MIS COSAS.'); }
     revisarParto(); pareja.embarazada=!!(A.embarazo&&E&&A.embarazo.id===E.id);
     for(const p of CHICAS){ const d=p.chica&&A.chicas[p.chica.id]; p.corazon=!!d&&(d.s==='novia'||d.s==='prometida'); if(E&&p.chica&&p.chica.id===E.id) p.oculto=true; }
     if(A.cita && A.cita.dia!==dia){ const D=datosChica(A.cita.id); D.a=Math.max(0,D.a-8); avisoSala('💔 '+A.cita.nombre+' te esperó en el restaurante y no fuiste.',true); A.cita=null; guardarEstado(); }
@@ -4424,7 +4427,7 @@ const SALA = (()=>{
     const A=amor();
     if(!(A.cita && A.cita.id===p.chica.id)){
       if(p.ruta.length) seguir(p,dt,32);
-      else { p.anda=false; p.espera-=dt; if(p.espera<=0){ p.espera=3+Math.random()*5; p.ruta=camino(p.x,p.y,200+Math.random()*1700,440+Math.random()*190); } }
+      else { p.anda=false; p.espera-=dt; if(p.espera<=0){ p.espera=3+Math.random()*5; p.ruta=camino(p.x,p.y,...puntoBarrio()); } }
       return true; }
     const P=PUERTA_RESTO;
     if(p.ruta.length) seguir(p,dt,55);
