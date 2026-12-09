@@ -2377,6 +2377,15 @@ function abrirMisCosas(){
     if(sv.length) C.insertAdjacentHTML('beforeend','<p class="nota">🎁 Souvenirs: '+sv.map(x=>x.ico+' '+x.nombre+' ×'+bienes.souvenirs[x.id]).join(', ')+'</p>');
     if(bienes.casino) filaAccion(C,{ico:'🎰',nombre:'Tu casino',desc:'Te da '+fmt(gananciaCasino())+' cada minuto.',boton:'GESTIONAR',lujo:1,accion:()=>abrirMiCasino()});
     if(bienes.hijos.length) C.insertAdjacentHTML('beforeend',`<h3 class="sec">👶 Hijos</h3><p class="nota">${bienes.hijos.map(h=>h.nombre+(h.casa?' (en su casa)':' (contigo)')).join(', ')}. Te cuestan <b>${fmt(COSTE_HIJO*bienes.hijos.length)}</b> cada minuto.</p>`);
+    { const A=bienes.amor||{}, ch=A.chicas||{}, ids=Object.keys(ch).filter(k=>ch[k].s!=='desconocida');
+      const pa=ids.find(k=>['novia','prometida','esposa'].includes(ch[k].s));
+      C.insertAdjacentHTML('beforeend','<h3 class="sec">💘 Amor</h3><p class="nota">'+
+        (A.esposa?'💒 Estás casado con <b>'+A.esposa.nombre+'</b>.':pa?(ch[pa].s==='novia'?'❤️ Tu novia: <b>':'💍 Tu prometida: <b>')+(ch[pa].nombre||'')+'</b>.':'Delante del casino pasean chicas con su nombre en rosa encima. Acércate a una y pulsa <b>E</b> para hablar con ella.')+
+        (A.cita?'<br>🍽️ Has quedado con <b>'+A.cita.nombre+'</b> en el restaurante: ¡ve hoy!':'')+
+        (A.embarazo?'<br>🤰 '+A.embarazo.nombre+' está embarazada.':'')+'</p>');
+      filaAccion(C,{ico:'💃',nombre:'Ir a buscar una chica',desc:'Vas andando hasta la chica más cercana.',boton:'IR',accion:()=>SALA.irA('chica')});
+      filaAccion(C,{ico:'🍽️',nombre:'Ir al restaurante',desc:'Al este del barrio. Para cenar necesitas una cita.',boton:'IR',accion:()=>SALA.irA('resto')});
+      filaAccion(C,{ico:'💒',nombre:'Ir a la iglesia',desc:'Al lado del restaurante. Allí os casáis cuando tengas prometida.',boton:'IR',accion:()=>SALA.irA('iglesia')}); }
     C.insertAdjacentHTML('beforeend','<h3 class="sec">🏠 Casas</h3>');
     const mias=SALA.CASAS.filter(k=>bienes.casas[k.id]);
     if(!mias.length) C.insertAdjacentHTML('beforeend','<p class="nota">Aún no tienes casas.</p>');
@@ -3741,14 +3750,8 @@ const SALA = (()=>{
     if(p.ramo){ c.fillStyle='#2e8a3a'; c.fillRect(x,yb+5,1,3); c.fillStyle='#ff5f9e'; c.fillRect(x-1,yb+3,3,2); c.fillStyle='#fff'; c.fillRect(x,yb+3,1,1); }
     if(C.alzacuellos){ c.fillStyle='#fff'; c.fillRect(x-1,yb,2,1); }
     if(p.burbuja && p.burbuja.hasta>t) burbuja(x,yh-4,p.burbuja.txt);
+    else if(p.chica) etiqueta((p.corazon?'♥ ':'')+p.chica.nombre,x,yh-6,'#ff9ec7');
     else if(p.corazon) corazonPix(x,yh-7+Math.round(Math.sin(t*4)));
-    else if(p.chica && p.tipo==='paseo') etiquetaChica(x,yh-4,p.chica.nombre);
-  }
-  function etiquetaChica(x,y,nom){   // nombre encima de las chicas con las que se puede hablar
-    const txt='💬 '+nom; c.font='8px '+FUENTE; const w=Math.ceil(c.measureText(txt).width)+6;
-    const bx=Math.round(x-w/2), by=y-12+Math.round(Math.sin(t*3));
-    c.fillStyle='rgba(255,95,158,.92)'; c.fillRect(bx,by,w,11);
-    c.fillStyle='#fff'; c.textAlign='left'; c.textBaseline='top'; c.fillText(txt,bx+3,by+2);
   }
   function corazonPix(x,y,col){ c.fillStyle=col||'#ff2b55'; c.fillRect(x-2,y,2,1); c.fillRect(x+1,y,2,1); c.fillRect(x-2,y+1,5,1); c.fillRect(x-1,y+2,3,1); c.fillRect(x,y+3,1,1); }
   function burbuja(x,y,txt){
@@ -4207,7 +4210,7 @@ const SALA = (()=>{
   const parejaId=()=>{ const A=amor(); return Object.keys(A.chicas).find(k=>['novia','prometida','esposa'].includes(A.chicas[k].s))||null; };
   const corto=s=>s.length>28?s.slice(0,26)+'…':s;
   const CHICAS=[];
-  for(let k=0;k<5;k++){ const p={x:1160+k*230,y:520,dir:'d',ropa:{},tipo:'paseo',fuera:true,ruta:[],espera:Math.random()*3,paso:0,chica:null}; CHICAS.push(p); gente.push(p); }
+  for(let k=0;k<5;k++){ const p={x:260+k*320,y:510,dir:'d',ropa:{},tipo:'paseo',fuera:true,ruta:[],espera:Math.random()*3,paso:0,chica:null}; CHICAS.push(p); gente.push(p); }
   function asignarChicas(){           // en cada ciudad, sus chicas (nombre, carácter y ropa siempre iguales)
     const id0=ciudadActual().id, ci=Math.max(0,CIUDADES.findIndex(q=>q.id===id0));
     CHICAS.forEach((p,k)=>{
@@ -4258,7 +4261,7 @@ const SALA = (()=>{
   const zonaHablar={txt:'',boton:'💬 HABLAR',accion:()=>{ if(zonaHablar.p) abrirChat(zonaHablar.p,'calle'); }};
   function zonaChica(){
     if(chat) return null;
-    const j=jugador; let m=null, md=40;
+    const j=jugador; let m=null, md=22;
     for(const p of [...CHICAS,pareja]){ if(p.oculto||p.caido||!p.chica||t<(p.enfado||0)) continue; const d=Math.hypot(p.x-j.x,p.y-j.y); if(d<md){ md=d; m=p; } }
     if(!m) return null;
     const txt='💬 '+m.chica.nombre+' · '+ESTADO_TXT[datosChica(m.chica.id).s];
@@ -4402,6 +4405,7 @@ const SALA = (()=>{
   }
   function actualizarAmor(dt,cc){           // cada paso en la calle: corazones, tu mujer, la cita y alejarte
     const A=amor(), E=A.esposa, j=jugador;
+    if(!A.pistaLigar && fuera(j.x,j.y)){ A.pistaLigar=1; guardarEstado(); avisoSala('💘 Por la calle pasean chicas con su nombre en rosa: acércate y pulsa E para hablar. El restaurante y la iglesia, en 📋 MIS COSAS.'); }
     revisarParto(); pareja.embarazada=!!(A.embarazo&&E&&A.embarazo.id===E.id);
     for(const p of CHICAS){ const d=p.chica&&A.chicas[p.chica.id]; p.corazon=!!d&&(d.s==='novia'||d.s==='prometida'); if(E&&p.chica&&p.chica.id===E.id) p.oculto=true; }
     if(A.cita && A.cita.dia!==dia){ const D=datosChica(A.cita.id); D.a=Math.max(0,D.a-8); avisoSala('💔 '+A.cita.nombre+' te esperó en el restaurante y no fuiste.',true); A.cita=null; guardarEstado(); }
@@ -4418,7 +4422,10 @@ const SALA = (()=>{
   function moverChica(p,dt){                // devuelve true si la chica no pasea (habla o va a la cita)
     if(p.habla){ p.anda=false; p.ruta=[]; return true; }
     const A=amor();
-    if(!(A.cita && A.cita.id===p.chica.id)) return false;
+    if(!(A.cita && A.cita.id===p.chica.id)){
+      if(p.ruta.length) seguir(p,dt,32);
+      else { p.anda=false; p.espera-=dt; if(p.espera<=0){ p.espera=3+Math.random()*5; p.ruta=camino(p.x,p.y,200+Math.random()*1700,440+Math.random()*190); } }
+      return true; }
     const P=PUERTA_RESTO;
     if(p.ruta.length) seguir(p,dt,55);
     else if(Math.hypot(p.x-P.x,p.y-P.y)>14){ p.ruta=camino(p.x,p.y,P.x,P.y); if(!p.ruta.length){ p.x=P.x; p.y=P.y; } }
@@ -4591,6 +4598,17 @@ const SALA = (()=>{
       c.font='8px '+FUENTE; c.fillStyle='#fff'; c.fillText('Tú y '+B.nombre,W/2,H/2+50); }
     if(e<1.2){ c.fillStyle='rgba(0,0,0,'+(1-e/1.2)+')'; c.fillRect(0,0,W,H); }
     if(e>31){ c.fillStyle='rgba(0,0,0,'+Math.min(1,e-31)+')'; c.fillRect(0,0,W,H); }
+  }
+  function irA(q){
+    const j=jugador; if(enCasa||vuelo||citaR||boda||cine) return;
+    let d=null, txt='';
+    if(q==='resto'){ d={x:RESTO.x+RESTO.w/2,y:RESTO.y+RESTO.h+12}; txt='al restaurante'; }
+    else if(q==='iglesia'){ d={x:IGLESIA.x+IGLESIA.w/2,y:IGLESIA.y+IGLESIA.h+12}; txt='a la iglesia'; }
+    else { let m=null, md=1e9; CHICAS.forEach(p=>{ if(p.oculto||p.caido||t<(p.enfado||0)) return; const k=Math.hypot(p.x-j.x,p.y-j.y); if(k<md){ md=k; m=p; } });
+      if(!m){ avisoSala('Ahora no hay ninguna chica por la calle.',true); return; } d={x:m.x+10,y:m.y}; txt='a buscar a '+m.chica.nombre; m.espera=Math.max(m.espera||0,12); m.ruta=[]; }
+    j.ruta=camino(j.x,j.y,d.x,d.y); j.auto=null; j.autoCoche=-1;
+    if($('panel').classList.contains('ver')) cerrarPanel();
+    avisoSala('📍 Vamos '+txt+'. Pulsa una flecha para pararte.');
   }
   function salirEscenaAmor(){ citaR=null; boda=null; cerrarChat(); }
   $('chForm').onsubmit=e=>{ e.preventDefault(); const v=$('chTxt').value; $('chTxt').value=''; enviarChat(v); };
@@ -6319,7 +6337,7 @@ const SALA = (()=>{
     recalcular(){ rejilla=null; }, get peligro(){ return nivelPeligro(); },
     decir(txt){ avisoSala(txt); }, sitioBarco, sitioMoto, decirVecino(casa,txt){ casa.vecino.burbuja={txt,hasta:t+2}; },
     casaVendida(casa){ casa.vecino.burbuja={txt:'¡Adiós, casa!',hasta:t+1.5}; setTimeout(()=>casa.vecino.oculto=true,1500); avisoSala('¡Ya tienes tu '+CASAS_TIPO[casa.tipo].nombre.toLowerCase()+'!'); },
-    esconderVecinos, llamar, CHICAS, pareja, abrirChat, cerrarChat, enviarChat, aplicarAccion, entrarRestaurante, pedirCena, terminarCita, entrarIglesia, empezarBoda,
+    esconderVecinos, llamar, irA, CHICAS, pareja, abrirChat, cerrarChat, enviarChat, aplicarAccion, entrarRestaurante, pedirCena, terminarCita, entrarIglesia, empezarBoda,
     get chat(){ return chat; }, get citaR(){ return citaR; }, get boda(){ return boda; }, amor,
     atacar, ladrones, escoltas, CASAS, TIENDAS, mandar, misiones, ninos, robarCoches, empezarCarrera, policias, subirBusca, llenarDeposito,
     get carrera(){ return carrera; }, entrarCasa, salirCasa, echarDelCasino, atraco, get enCasa(){ return !!enCasa; }, get casaActual(){ return enCasa; },
