@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <style>
-  /* Layout: mismo panel que el de la Ducati Scrambler. Cabecera, seis cifras, dos gráficas de barras y Top 4. */
+  /* Layout: mismo panel que el de la Ducati Scrambler. Cabecera, seis cifras, dos gráficas de barras y Top 5 de los 5 juegos más jugados. */
   :root {
     --bg: #f1efec;
     --surface: #ffffff;
@@ -107,6 +107,10 @@
   tbody tr:last-child td { border-bottom: none; }
   th.l, td.l { text-align: left; }
   th.blank, td.blank { min-width: 72px; }
+  .tops { display: flex; flex-direction: column; gap: 16px; }
+  .top-titulo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 8px; }
+  .top-titulo h3 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .top-titulo span { color: var(--muted); font-size: 0.9rem; }
 </style>
 </head>
 <body>
@@ -153,16 +157,9 @@
   </section>
 
   <section>
-    <h2>Top 4</h2>
-    <p class="desc" id="top-desc"></p>
-    <div class="panel">
-      <div class="scroll">
-        <table id="tabla-top">
-          <thead><tr><th>#</th><th class="l">Persona</th><th class="l">Fecha</th><th>Veces</th><th>Horas</th><th>De – a</th><th class="blank"></th><th class="blank"></th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
+    <h2>Top 5 de cada juego</h2>
+    <p class="desc">Los 5 juegos más jugados, de más a menos veces. En cada uno, sus 5 mejores jugadores por tiempo jugado, no por veces. Fecha y horario son los de su última partida.</p>
+    <div class="tops" id="tops"></div>
   </section>
 </div>
 
@@ -239,12 +236,12 @@
         minutos: d3.sum(filas, s => s.minutos)
       };
     });
-    // Juego más jugado: el que suma más veces; si empatan, el de más horas.
-    const masJugado = [...porJuego].sort((a, b) => b.veces - a.veces || b.minutos - a.minutos)[0];
+    // Juegos más jugados: más veces primero; si empatan, el de más horas.
+    const ranking = [...porJuego].sort((a, b) => b.veces - a.veces || b.minutos - a.minutos);
+    const masJugado = ranking[0];
 
-    // Top 4 del juego más jugado: manda el tiempo jugado, no las veces.
-    const filasTop = sesiones.filter(s => s.juego === masJugado.id);
-    const top = d3.groups(filasTop, s => s.persona).map(([persona, filas]) => {
+    // Top 5 de cada uno de los 5 juegos más jugados: manda el tiempo jugado, no las veces.
+    const topDe = (juego) => d3.groups(sesiones.filter(s => s.juego === juego.id), s => s.persona).map(([persona, filas]) => {
       const ultima = filas.reduce((a, b) => (b.inicio > a.inicio ? b : a));
       return {
         persona,
@@ -253,13 +250,14 @@
         fecha: fdate(ultima.inicio),
         horario: `${fhora(ultima.inicio)} – ${fhora(ultima.fin)}`
       };
-    }).sort((a, b) => b.minutos - a.minutos).slice(0, 4);
+    }).sort((a, b) => b.minutos - a.minutos).slice(0, 5);
+    const tops = ranking.filter(j => j.veces > 0).slice(0, 5).map(j => ({juego: j, top: topDe(j)}));
 
     return {
       personas: new Set(sesiones.map(s => s.persona)).size,
       veces: sesiones.length,
       minutos: d3.sum(sesiones, s => s.minutos),
-      porJuego, masJugado, top
+      porJuego, masJugado, tops
     };
   }
 
@@ -334,14 +332,31 @@
     grafica('#chart-personas', r.porJuego, d => d.personas, 'Personas', d => nf(0).format(d.personas));
     grafica('#chart-horas', r.porJuego, d => d.minutos / 60, 'Horas', d => `${nf(1).format(d.minutos / 60)} h`);
 
-    $('top-desc').textContent = hay
-      ? `Del juego más jugado, ${r.masJugado.nombre}. Ordenado por el tiempo jugado, no por las veces. Fecha y horario son los de su última partida.`
-      : 'Del juego más jugado. Ordenado por el tiempo jugado, no por las veces.';
+    const PUESTOS = ['Juego más jugado', 'Segundo juego más jugado', 'Tercer juego más jugado', 'Cuarto juego más jugado', 'Quinto juego más jugado'];
+    $('tops').replaceChildren(...(r.tops.length ? r.tops : [null]).map((t, n) => tablaTop(
+      t ? `${PUESTOS[n]}: ${t.juego.nombre}` : PUESTOS[0],
+      t ? `${nf(0).format(t.juego.veces)} veces · ${fmin(t.juego.minutos)}` : 'Aún no hay visitas',
+      t ? t.top : []
+    )));
+  }
 
-    const cuerpo = $('tabla-top').querySelector('tbody');
-    cuerpo.replaceChildren();
-    for (let i = 0; i < 4; i++) {
-      const f = r.top[i];
+  // Un bloque del Top 5: título del juego y tabla de sus 5 mejores jugadores.
+  function tablaTop(titulo, resumen, top) {
+    const panel = document.createElement('div');
+    panel.className = 'panel';
+    const cab = document.createElement('div');
+    cab.className = 'top-titulo';
+    const h3 = document.createElement('h3');
+    h3.textContent = titulo;
+    const sp = document.createElement('span');
+    sp.textContent = resumen;
+    cab.append(h3, sp);
+
+    const tabla = document.createElement('table');
+    tabla.innerHTML = '<thead><tr><th>#</th><th class="l">Persona</th><th class="l">Fecha</th><th>Veces</th><th>Horas</th><th>De – a</th><th class="blank"></th><th class="blank"></th></tr></thead>';
+    const cuerpo = document.createElement('tbody');
+    for (let i = 0; i < 5; i++) {
+      const f = top[i];
       const tr = document.createElement('tr');
       celda(tr, i + 1);
       celda(tr, f ? f.persona : '—', 'l');
@@ -353,6 +368,12 @@
       celda(tr, '', 'blank');
       cuerpo.appendChild(tr);
     }
+    tabla.appendChild(cuerpo);
+    const scroll = document.createElement('div');
+    scroll.className = 'scroll';
+    scroll.appendChild(tabla);
+    panel.append(cab, scroll);
+    return panel;
   }
 
   function leerClave() { try { return localStorage.getItem(CLAVE_GUARDADA); } catch (e) { return null; } }
