@@ -3742,6 +3742,13 @@ const SALA = (()=>{
     if(C.alzacuellos){ c.fillStyle='#fff'; c.fillRect(x-1,yb,2,1); }
     if(p.burbuja && p.burbuja.hasta>t) burbuja(x,yh-4,p.burbuja.txt);
     else if(p.corazon) corazonPix(x,yh-7+Math.round(Math.sin(t*4)));
+    else if(p.chica && p.tipo==='paseo') etiquetaChica(x,yh-4,p.chica.nombre);
+  }
+  function etiquetaChica(x,y,nom){   // nombre encima de las chicas con las que se puede hablar
+    const txt='💬 '+nom; c.font='8px '+FUENTE; const w=Math.ceil(c.measureText(txt).width)+6;
+    const bx=Math.round(x-w/2), by=y-12+Math.round(Math.sin(t*3));
+    c.fillStyle='rgba(255,95,158,.92)'; c.fillRect(bx,by,w,11);
+    c.fillStyle='#fff'; c.textAlign='left'; c.textBaseline='top'; c.fillText(txt,bx+3,by+2);
   }
   function corazonPix(x,y,col){ c.fillStyle=col||'#ff2b55'; c.fillRect(x-2,y,2,1); c.fillRect(x+1,y,2,1); c.fillRect(x-2,y+1,5,1); c.fillRect(x-1,y+2,3,1); c.fillRect(x,y+3,1,1); }
   function burbuja(x,y,txt){
@@ -4251,7 +4258,7 @@ const SALA = (()=>{
   const zonaHablar={txt:'',boton:'💬 HABLAR',accion:()=>{ if(zonaHablar.p) abrirChat(zonaHablar.p,'calle'); }};
   function zonaChica(){
     if(chat) return null;
-    const j=jugador; let m=null, md=22;
+    const j=jugador; let m=null, md=40;
     for(const p of [...CHICAS,pareja]){ if(p.oculto||p.caido||!p.chica||t<(p.enfado||0)) continue; const d=Math.hypot(p.x-j.x,p.y-j.y); if(d<md){ md=d; m=p; } }
     if(!m) return null;
     const txt='💬 '+m.chica.nombre+' · '+ESTADO_TXT[datosChica(m.chica.id).s];
