@@ -603,6 +603,8 @@ function ahorroJuego(C){
   });
   window.addEventListener('popstate',function(){pushed=false;if(cur)closeGame();});
   document.getElementById('b-reload').addEventListener('click',function(){if(cur)load();});
+  // En la pestaña nueva el juego se cuenta con visitas.js: aquí se cierra la partida para no contarla dos veces.
+  document.getElementById('b-new').addEventListener('click',function(){Visitas.terminar();});
   document.getElementById('b-mute').addEventListener('click',function(){muted=!muted;setMuteUI();applyMute();});
   document.getElementById('b-ahorro').addEventListener('click',function(){
     modo=MODOS[(MODOS.indexOf(modo)+1)%MODOS.length];
