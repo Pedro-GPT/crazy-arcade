@@ -22,7 +22,7 @@ export function foto(partida, jug) {
   return {
     v: VERSION, fecha: Date.now(), siguiente: partida.siguiente, confianza: partida.confianza, marcas: { ...partida.marcas }, misiones: { ...partida.misiones }, decisiones: partida.decisiones.map(d => ({ ...d })), atracos: partida.atracos || 0, secundarias: { ...(partida.secundarias || {}) },
     dinero: jug.dinero, puntos: jug.puntos, multas: (jug.multas || []).map(m => ({ ...m })), reserva: jug.reserva, cargas: { ...jug.cargas }, armaId: jug.armaId, chaleco: jug.chaleco, ropa: jug.ropa,
-    inv: { armas: [...jug.inv.armas], silenciador: jug.inv.silenciador, ropas: [...jug.inv.ropas], coches: [...jug.inv.coches], abogado: jug.inv.abogado, paquetes: jug.inv.paquetes || 0, tabaco: jug.inv.tabaco || 0, botin: (jug.inv.botin || []).map(o => ({ ...o })), materiales: { ...(jug.inv.materiales || {}) }, herramientas: [...(jug.inv.herramientas || [])] },
+    inv: { armas: [...jug.inv.armas], silenciador: jug.inv.silenciador, ropas: [...jug.inv.ropas], coches: [...jug.inv.coches], abogado: jug.inv.abogado, paquetes: jug.inv.paquetes || 0, tabaco: jug.inv.tabaco || 0, bolsa: !!jug.inv.bolsa, botin: (jug.inv.botin || []).map(o => ({ ...o })), materiales: { ...(jug.inv.materiales || {}) }, herramientas: [...(jug.inv.herramientas || [])] },
   };
 }
 export const guarda = (almacen, partida, jug) => escribe(almacen, CLAVE, foto(partida, jug));
@@ -36,7 +36,7 @@ export function carga(almacen, lim) {
   return {
     fecha: num(g.fecha, 0, 1e15, 0), siguiente: Math.floor(num(g.siguiente, 0, lim.misiones - 1, 0)), confianza: num(g.confianza, 0, 100, 50), marcas: { ...objeto(g.marcas) }, misiones: { ...objeto(g.misiones) }, decisiones: Array.isArray(g.decisiones) ? g.decisiones.filter(d => d && d.resumen) : [], atracos: Math.floor(num(g.atracos, 0, 999, 0)), secundarias: Object.fromEntries(Object.entries(objeto(g.secundarias)).filter(([, v]) => typeof v === 'string')),
     dinero: Math.round(num(g.dinero, 0, 1e7, 250)), puntos: Math.round(num(g.puntos, 0, 15, 12)), multas: (Array.isArray(g.multas) ? g.multas : []).filter(m => m && PERDIDA[m.tipo]).map(m => ({ tipo: m.tipo, p: PERDIDA[m.tipo] })), reserva: Math.round(num(g.reserva, 0, 999, 60)), cargas, armaId: armas.includes(g.armaId) ? g.armaId : 'pistola', chaleco: num(g.chaleco, 0, 100, 0), ropa: ropas.includes(g.ropa) ? g.ropa : 0,
-    inv: { armas, ropas, silenciador: !!i.silenciador, coches: lista(i.coches, x => lim.coches.includes(x), []), abogado: !!i.abogado, paquetes: Math.floor(num(i.paquetes, 0, 99, 0)), tabaco: Math.floor(num(i.tabaco, 0, 99, 0)), botin: (Array.isArray(i.botin) ? i.botin : []).filter(o => o && typeof o.nombre === 'string').slice(0, 4).map(o => ({ id: String(o.id), nombre: o.nombre, valor: Math.round(num(o.valor, 0, 5000, 0)) })),
+    inv: { armas, ropas, silenciador: !!i.silenciador, coches: lista(i.coches, x => lim.coches.includes(x), []), abogado: !!i.abogado, paquetes: Math.floor(num(i.paquetes, 0, 99, 0)), tabaco: Math.floor(num(i.tabaco, 0, 99, 0)), ...(i.bolsa ? { bolsa: true } : {}), botin: (Array.isArray(i.botin) ? i.botin : []).filter(o => o && typeof o.nombre === 'string').slice(0, i.bolsa ? 16 : 4).map(o => ({ id: String(o.id), nombre: o.nombre, valor: Math.round(num(o.valor, 0, 5000, 0)) })),
       materiales: Object.fromEntries(Object.entries(objeto(i.materiales)).map(([k, v]) => [k, Math.floor(num(v, 0, 99, 0))])), herramientas: Array.isArray(i.herramientas) ? i.herramientas.filter(x => typeof x === 'string') : [] },
   };
 }

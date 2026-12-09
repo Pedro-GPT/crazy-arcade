@@ -43,7 +43,23 @@ export function creaCiudad(escena) {
   };
   const mete = (m, geo) => { if (!lotes.has(m)) lotes.set(m, []); lotes.get(m).push(geo.index ? geo.toNonIndexed() : geo); };
   // Caja con las UV en metros (um x vm = tamaño de una repetición de textura)
+  // Puertas marrones de los bajos (textura TX.bajos: 4 vanos por repetición; la puerta, en los vanos 0 y 2, a 98/128 del vano).
+  // Se apuntan con su sitio en la fachada y hacia dónde miran (th: hacia fuera), para poder robar en ellas (systems/roboCasa.js)
+  const portales = [];
+  function apuntaPortales(x, z, a, f, um) {
+    for (const [lado, A] of [['pz', a], ['nz', a], ['px', f], ['nx', f]]) {
+      const R = Math.max(1, Math.round(A / um * 4)) / 4, L = A / R;
+      for (let n = 0; n < Math.ceil(R); n++) for (const o of [98 / 512, 354 / 512]) {
+        const u = (n + o) * L; if (u < .6 || u > A - .6) continue;
+        if (lado === 'pz') portales.push({ x: x - a / 2 + u, z: z + f / 2, th: 0 });
+        else if (lado === 'nz') portales.push({ x: x + a / 2 - u, z: z - f / 2, th: Math.PI });
+        else if (lado === 'px') portales.push({ x: x + a / 2, z: z + f / 2 - u, th: Math.PI / 2 });
+        else portales.push({ x: x - a / 2, z: z - f / 2 + u, th: -Math.PI / 2 });
+      }
+    }
+  }
   function caja(m, x, y, z, a, h, f, um = 4, vm = 4, girada = 0) {
+    if (m === MAT.bajos && !girada) apuntaPortales(x, z, a, f, um);
     const g = new THREE.BoxGeometry(a, h, f), uv = g.attributes.uv;
     for (let k = 0; k < 24; k++) { const c = Math.floor(k / 4), [U, W] = c < 2 ? [f, h] : c < 4 ? [a, f] : [a, h]; uv.setXY(k, uv.getX(k) * Math.max(1, Math.round(U / um * 4)) / 4, uv.getY(k) * W / vm); }
     if (girada) g.rotateY(girada); g.translate(x, y + h / 2, z); mete(m, g);
@@ -167,7 +183,7 @@ export function creaCiudad(escena) {
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(2600, 1300), new THREE.MeshStandardMaterial({ color: 0x1d5566, roughness: .12, metalness: .1, normalMap: ola, normalScale: new THREE.Vector2(.5, .5) })); mar.rotation.x = -Math.PI / 2; mar.position.set(0, -.5, 858); mar.receiveShadow = true; escena.add(mar);
 
   const limites = { x0: -330, x1: 330, z0: -630, z1: 303 };
-  return { col, limites, zonaDe, aceras, escondites, roperos, tiendas, camaras, puertaPrision: escena.userData.puertaPrision,
+  return { col, limites, zonaDe, aceras, escondites, roperos, tiendas, camaras, portales, puertaPrision: escena.userData.puertaPrision,
     suelo: (x, z) => { for (const a of aceras) if (x > a[0] && x < a[1] && z > a[2] && z < a[3]) return .15; return 0; },
     paso: (dt) => { ola.offset.x += dt * .012; ola.offset.y += dt * .02; } };
 }

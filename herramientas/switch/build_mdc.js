@@ -11,6 +11,8 @@ if (tv !== imp) throw `three ${tv} instalado, el juego usa ${imp}`;
 const PARCHES = {
   'systems/entrada.js': [['this.activa = false;', 'this.activa = false; window.__en = this;']],
   'systems/guardado.js': [["calidad: 'alta'", "calidad: 'baja'"]],
+  // En la Switch nada táctil: todo con Joy-Con (mdc_mando.js)
+  'ui/tactil.js': [["export const esTactil = () =>", "export const esTactil = () => false && "]],
   'main.js': [
     ['antialias: true', 'antialias: false'],
     // Lo oculto no se recalcula cada fotograma (hay ~570 mallas con esqueleto ocultas). Al volver a verse se recalcula entero,

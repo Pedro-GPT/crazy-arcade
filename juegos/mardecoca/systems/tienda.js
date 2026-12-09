@@ -1,5 +1,6 @@
 // Tiendas: catálogo, precios y compras. Sin Three.js.
 import { condena } from './partida.js';
+import { BOLSA, MAX_BOTIN } from './robo.js';
 import { CARNET } from './carnet.js';
 import { valorBotin } from './robo.js';
 // dano/cabeza: vida que quita; cad: segundos entre disparos; cap: cargador; auto: dispara manteniendo el botón; disp: dispersión
@@ -37,6 +38,7 @@ export function catalogo(tipo, j, historial = {}) {
     for (const k in ARMAS) { const a = ARMAS[k]; if (a.fabricada || !a.negro !== (tipo === 'armas')) continue; const mia = j.inv.armas.includes(k); pon(k, a.nombre, a.blanca ? a.texto : `${a.texto || 'La de siempre'} · cargador de ${a.cap}`, mia ? 0 : a.precio, !mia ? 'comprar' : j.armaId === k ? 'puesto' : 'usar'); }
     pon('balas', 'Munición (+24)', `Llevas ${j.reserva} de reserva`, 40);
     if (tipo === 'negro') { const b = j.inv.botin || []; l.push({ id: 'botin', nombre: 'Vender lo robado', texto: b.length ? b.map(o => o.nombre.replace(/^(el|la) /, '')).join(', ') : 'No llevas nada robado', precio: valorBotin(b), accion: 'vender', puede: b.length > 0 });
+      pon('bolsa', 'Bolsa de deporte', `Para robar en casas: caben ${BOLSA.cabe} objetos en vez de ${MAX_BOTIN}`, BOLSA.precio, j.inv.bolsa ? 'puesto' : 'comprar');
       const n = j.inv.paquetes || 0; pon('paquetes', `Mercancía (${PAQUETES.lote} paquetes)`, n ? `Llevas ${n}. Véndelos a la gente por la calle` : 'Para vender a la gente por la calle', PAQUETES.precio, n + PAQUETES.lote > PAQUETES.max ? 'puesto' : 'comprar'); return l; }
     pon('chaleco', 'Chaleco antibalas', j.chaleco ? `Te queda un ${Math.round(j.chaleco)} %` : 'Para más de la mitad de cada bala', 300, j.chaleco >= 100 ? 'puesto' : 'comprar');
     pon('silenciador', 'Silenciador', 'Los disparos se oyen a 14 m en vez de a 45', 500, j.inv.silenciador ? 'puesto' : 'comprar');
@@ -61,6 +63,7 @@ export function compra(tipo, id, j, historial = {}) {
   if (tipo === 'autoescuela') { j.puntos = id === 'nuevo' ? CARNET.nuevo.puntos : Math.min(CARNET.max, (j.puntos ?? 0) + CARNET.curso.puntos); return { ok: true, msg: `Carnet con ${j.puntos} puntos` }; }
   if (tipo === 'estanco') { j.inv.tabaco = (j.inv.tabaco || 0) + TABACO.cajetilla; return { ok: true, msg: 'Cajetilla comprada. T: fumar' }; }
   if (tipo === 'armas' || tipo === 'negro') {
+    if (id === 'bolsa') { j.inv.bolsa = true; return { ok: true, msg: `Bolsa de deporte a la espalda: caben ${BOLSA.cabe} objetos` }; }
     if (id === 'paquetes') { j.inv.paquetes = (j.inv.paquetes || 0) + PAQUETES.lote; return { ok: true, msg: 'Mercancía en la mochila' }; }
     if (id === 'balas') { j.reserva += 24; return { ok: true, msg: 'Munición comprada' }; }
     if (id === 'chaleco') { j.chaleco = 100; return { ok: true, msg: 'Chaleco puesto' }; }

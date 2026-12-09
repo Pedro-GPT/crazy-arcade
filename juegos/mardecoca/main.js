@@ -17,10 +17,11 @@ import { UiCine } from './ui/cine.js';
 import { Misiones, Cancelada } from './systems/misiones.js';
 import { MundoMision } from './systems/mundoMision.js';
 import { Hud } from './ui/hud.js';
-import { Menu, pantallaTienda, eligePersonaje } from './ui/menu.js';
+import { Menu, pantallaTienda, pantallaCaja, eligePersonaje } from './ui/menu.js';
+import { esTactil, controlesTactiles } from './ui/tactil.js';
 import { pintaInventario } from './ui/inventario.js';
 import { RECETAS, MATERIALES, fabricar, falta as faltaReceta, tiene as tieneReceta } from './systems/fabricar.js';
-import { valorBotin, CASAS } from './systems/robo.js';
+import { valorBotin, CASAS, pista } from './systems/robo.js';
 import { elegido, desbloqueado, nuevosDesbloqueos } from './systems/personajes.js';
 import { TITULAR } from './systems/carnet.js';
 import { ARMAS, COCHES, PRENDAS, TIENDAS, catalogo, compra } from './systems/tienda.js';
@@ -38,20 +39,22 @@ addEventListener('error', e => { $('carga').textContent = 'Error: ' + e.message;
 
 async function arranca() {
   const lienzo = $('lienzo'), ren = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' });
-  ren.setPixelRatio(Math.min(devicePixelRatio, 1.5)); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = .5;
+  ren.setPixelRatio(Math.min(devicePixelRatio, 1.5)); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = .56;
   const escena = new THREE.Scene(), cam3 = new THREE.PerspectiveCamera(60, 1, .1, 3000);
-  escena.fog = new THREE.Fog(0xc9cfcb, 250, 1300);
+  escena.fog = new THREE.Fog(0xb9c7d3, 250, 1300); // niebla azulada, del color del cielo lejano
   // Cielo y luz de media tarde
   const sol = new THREE.Vector3().setFromSphericalCoords(1, (90 - 32) * Math.PI / 180, 2.3), cielo = new Sky(); cielo.scale.setScalar(2800);
-  Object.assign(cielo.material.uniforms, {}); for (const [k, v] of [['turbidity', 3], ['rayleigh', 1.1], ['mieCoefficient', .004], ['mieDirectionalG', .8]]) cielo.material.uniforms[k].value = v; cielo.material.uniforms.sunPosition.value.copy(sol); 
+  Object.assign(cielo.material.uniforms, {}); for (const [k, v] of [['turbidity', 1.6], ['rayleigh', .7], ['mieCoefficient', .003], ['mieDirectionalG', .8]]) /* cielo más azul y limpio */ cielo.material.uniforms[k].value = v; cielo.material.uniforms.sunPosition.value.copy(sol); 
   const pm = new THREE.PMREMGenerator(ren), esc2 = new THREE.Scene(); esc2.add(cielo); escena.environment = pm.fromScene(esc2, 0, .1, 4000).texture; escena.add(cielo);
-  const luz = new THREE.DirectionalLight(0xffe7c4, 3.4); luz.castShadow = true; luz.shadow.mapSize.set(2048, 2048); Object.assign(luz.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 320 }); luz.shadow.bias = -.0004; luz.shadow.normalBias = .04; const hemi = new THREE.HemisphereLight(0xdfe9f2, 0xb09a7c, .9); escena.add(luz, luz.target, hemi);
+  const luz = new THREE.DirectionalLight(0xffe2b8, 4.6); /* sol más fuerte y cálido: más contraste con las sombras */ luz.castShadow = true; luz.shadow.mapSize.set(2048, 2048); Object.assign(luz.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 320 }); luz.shadow.bias = -.0004; luz.shadow.normalBias = .04; const hemi = new THREE.HemisphereLight(0xcfe0f5, 0x8a7560, .45); escena.add(luz, luz.target, hemi);
   // Luz del día (0) a la noche (1): la usa el modo historia de Cala Negra
-  const noche = new THREE.Color(0x0a0f1c), niebla = new THREE.Color(0xc9cfcb);
-  const ambiente = (k) => { luz.intensity = 3.4 * (1 - k) + .35 * k; hemi.intensity = .9 * (1 - k) + .18 * k; cielo.visible = k < .6; escena.background = k >= .6 ? noche : null; escena.fog.color.copy(niebla).lerp(noche, k); ren.toneMappingExposure = .5 - .12 * k; };
+  const noche = new THREE.Color(0x0a0f1c), niebla = new THREE.Color(0xb9c7d3);
+  const ambiente = (k) => { luz.intensity = 4.6 * (1 - k) + .35 * k; hemi.intensity = .45 * (1 - k) + .18 * k; cielo.visible = k < .6; escena.background = k >= .6 ? noche : null; escena.fog.color.copy(niebla).lerp(noche, k); ren.toneMappingExposure = .56 - .18 * k; };
 
   $('carga').textContent = 'Construyendo la ciudad…'; await new Promise(r => setTimeout(r, 30));
   const ciudad = creaCiudad(escena), coches = [];
+  // Texturas nítidas aunque se vean de lado (suelos, aceras, fachadas lejanas); apenas cuesta rendimiento
+  { const a = Math.min(8, ren.capabilities.getMaxAnisotropy()); escena.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k] && m[k].anisotropy < a) { m[k].anisotropy = a; m[k].needsUpdate = true; } }); }
   for (const [x, z, th, c] of [[-68, 124.4, 1.571, 0x7d2b27], [-115.6, 70, 0, 0x31526b], [-124.4, 20, 3.142, 0xc9c5bb], [-44.4, 90, 3.142, 0x2c2f31], [-160, 124.4, 1.571, 0x6b7a4b], [-10, 44.4, 1.571, 0x1f2d3d], [44.4, 10, 0, 0xb9bcbd], [60, 35.6, -1.571, 0x8b1e1e], [160, 44.4, 1.571, 0xd0cfc9], [204.4, 80, 0, 0x4b4f52], [60, 204.4, 1.571, 0x35506e], [-150, 204.4, 1.571, 0xc49a3c], [-35.6, -320, 0, 0x565b3f], [70, -565.5, 1.571, 0x24384d]]) coches.push(new Coche(escena, x, z, th, c));
   $('carga').textContent = 'Cargando personas…';
   // Personaje elegido (opciones guardadas) y los que hay (models/personajes.json)
@@ -125,6 +128,7 @@ async function arranca() {
   const vigilaBanco = () => { if (!enBanco || mis.activa || mm.int !== 'banco' || !(jug.mirando || jug.tDisparo < .3)) return; enBanco = false; for (const p of mm.gente || []) p.fija = 'rendirse'; sonido.pon('grito', jug); atracoLibre(true); };
   const robo = new Robo({ escena, D: cine.D, jug, ley, mm, sonido });
   // Casas: se puede robar aunque lleves una misión; esa misión queda para luego y Salvatierra vuelve a llamar al salir
+  robo.abreCaja = (k) => conPantalla(pantallaCaja(k, pista)); // caja fuerte de las casas
   Object.assign(robo, { mision: () => mis.activa && !mis.activa.libre ? mis.activa.titulo : '', pausaMision: () => mis.corta(), retomaMision: () => campanaDesde(partida.siguiente) });
   const carcel = new CarcelJuego({ escena, mod, ciudad, jug, ley, mm, sonido }); carcel.soldado = !!yo.ropaPreso || per.url.startsWith('http'); mm.mundo.carcel = carcel;
   // Cala Negra · modo historia: otro juego dentro del juego (partida aparte, clave mdc_carcel)
@@ -193,7 +197,9 @@ async function arranca() {
   // Personajes: desbloqueos (para siempre, en las opciones) y elección
   function desbloquea(hechas) { const n = nuevosDesbloqueos(personajes, op.desbloqueos, hechas); if (!n.length) return; op.desbloqueos.push(...n); guardaOpciones(guardado, op); for (const id of n) hud.cartel('¡Personaje desbloqueado!', personajes.find(p => p.id === id).nombre + ' · cámbialo en el menú', 7); }
   const cambiaPersonaje = async () => { $('portada').hidden = true; const id = await eligePersonaje(personajes.map(p => ({ ...p, bloqueado: !desbloqueado(p, op.desbloqueos), como: p.desbloqueo?.texto })), yo.id); $('portada').hidden = false; if (id) { op.personaje = id; guardaOpciones(guardado, op); location.reload(); } };
-  const op = leeOpciones(guardado), alCambiar = (k) => {
+  const op = leeOpciones(guardado), tactil = esTactil();
+  if (tactil && !/"calidad"/.test(localStorage.getItem('mdc_opciones') || '')) op.calidad = 'baja'; // en el móvil, de entrada, calidad baja
+  const alCambiar = (k) => {
     if (k) sonido.arranca(); sonido.ajusta(op.volumen / 100, op.musica / 100); cam.sens = .0022 * op.sensibilidad;
     if (!k || k === 'calidad') { const q = CALIDADES[op.calidad]; ren.setPixelRatio(Math.min(devicePixelRatio, q.ppp)); ajusta(); luz.castShadow = !!q.sombra; if (q.sombra && luz.shadow.mapSize.x !== q.sombra) { luz.shadow.mapSize.set(q.sombra, q.sombra); luz.shadow.map?.dispose(); luz.shadow.map = null; } trafico.n = q.trafico; }
     if (k) { guardaOpciones(guardado, op); sonido.pon('mensaje'); }
@@ -249,12 +255,26 @@ async function arranca() {
   for (const c of coches) { c.y = ciudad.suelo(c.x, c.z); c.pinta(.016); }
   const ajusta = () => { ren.setSize(innerWidth, innerHeight, false); cam3.aspect = innerWidth / innerHeight; cam3.updateProjectionMatrix(); }; addEventListener('resize', ajusta); ajusta();
 
-  const juega = () => { $('inventario').hidden = true; sonido.arranca(); pausa = false; en.activa = true; $('portada').hidden = true; $('hud').hidden = false; try { lienzo.requestPointerLock()?.catch?.(() => { }); } catch { } };
-  const para = () => { pausa = true; en.activa = false; en.suelta(); $('portada').hidden = false; menuPausa(); };
+  const juega = () => { $('inventario').hidden = true; sonido.arranca(); pausa = false; en.activa = true; $('portada').hidden = true; $('hud').hidden = false; document.body.classList.add('jugando'); if (tactil) return; try { lienzo.requestPointerLock()?.catch?.(() => { }); } catch { } };
+  const para = () => { pausa = true; en.activa = false; en.suelta(); toques?.suelta(); document.body.classList.remove('jugando'); $('portada').hidden = false; menuPausa(); };
+  // Móvil: joystick, cámara con el dedo y botones (ui/tactil.js). El botón de arma va pasando por las que tienes
+  const siguienteArma = () => {
+    const fuego = Object.keys(ARMAS).filter(k => !ARMAS[k].blanca), mias = fuego.filter(k => jug.inv.armas.includes(k)), blancas = ['punos', ...jug.inv.armas.filter(k => ARMAS[k]?.blanca && k !== 'punos')];
+    const dig = (id) => 'Digit' + (fuego.indexOf(id) + 1), i = mias.indexOf(jug.armaId);
+    if (i >= 0) return i + 1 < mias.length ? dig(mias[i + 1]) : 'KeyQ';
+    if (blancas.indexOf(jug.armaId) < blancas.length - 1 || jug.desarmado || !mias.length) return 'KeyQ';
+    return dig(mias[0]);
+  };
+  // Botones del móvil: solo los que sirven ahora (E cuando hay algo que hacer cerca o vas en coche, R si puedes recargar…)
+  const botonesTactiles = () => { if (!toques) return; const j = jug, pie = j.modo === 'pie', esp = j.esp, i = j.inv;
+    const armas = i.armas.filter(k => ARMAS[k] && (!j.desarmado || ARMAS[k].blanca)).length + (i.armas.includes('punos') ? 0 : 1);
+    toques.muestra({ accion: !!j.aviso || j.modo === 'coche', disparo: pie && !j.rendido, apunta: pie && !j.rendido, recarga: pie && !esp.blanca && j.balas < esp.cap && j.reserva > 0,
+      arma: pie && armas > 1, agacha: pie, espacio: j.modo === 'coche' || ley.b.estrellas > 0 || j.rendido, fumar: (pie || j.modo === 'coche') && ((i.tabaco || 0) > 0 || j.cigarro > 0), caja: /G: sacar/.test(j.aviso || '') }); };
+  const toques = tactil ? controlesTactiles(en, { pausa: () => { if (!pausa && !pantalla) para(); }, siguienteArma, enCoche: () => jug.modo === 'coche' }) : null;
   let empezada = false; lienzo.onclick = () => { if (!pausa && document.pointerLockElement !== lienzo) try { lienzo.requestPointerLock()?.catch?.(() => { }); } catch { } };
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== lienzo && !pausa && !pantalla) para(); });
   addEventListener('keydown', e => { if (e.code === 'Escape' && !pausa && !pantalla) para(); });
-  addEventListener('blur', () => { if (!pausa && !pantalla) para(); });
+  addEventListener('blur', () => { if (!pausa && !pantalla && !tactil) para(); });
 
   // Charla cara a cara: bandas negras, subtítulos y la cámara de mm.encuadra (sin HUD)
   const charlaUI = Object.assign(document.createElement('div'), { id: 'charla', innerHTML: '<i></i><i></i><p></p>' }); document.body.append(charlaUI); let charlaTxt = '';
@@ -271,10 +291,10 @@ async function arranca() {
     for (const c of coches) { c.g.visible = Math.hypot(c.x - jug.x, c.z - jug.z) < 260; if (c !== jug.coche && !c.trafico && !(ley.patrullas.includes(c) && !c.control)) { if (Math.hypot(c.vx, c.vz) > .05) c.paso(dt, { gas: 0, dir: 0, mano: true }, ciudad, coches); else c.pinta(dt); } }
     const enCoche = jug.modo === 'coche', v = enCoche ? Math.abs(jug.coche.v) : 0;
     cam.paso(dt, { x: jug.x, y: jug.y, z: jug.z }, enCoche ? { alto: 1.5, dist: 6.2 + v * .04, lado: 0, fov: 62 + v * .35 } : jug.mirando ? { alto: jug.agachado ? 1.15 : 1.55, dist: jug.esp.zoom ? .9 : 1.6, lado: .58, fov: jug.esp.zoom || 48 } : { alto: jug.agachado ? 1.15 : 1.5, dist: jug.visor != null ? 3.6 : 2.9, lado: jug.visor != null ? 0 : .42, fov: 60 });
-    charlaCine();
+    charlaCine(); botonesTactiles();
     luz.target.position.set(jug.x, 0, jug.z); luz.position.copy(luz.target.position).addScaledVector(sol, 160); cielo.position.copy(cam3.position);
     $('visor').hidden = jug.visor == null; if (jug.visor != null) $('visor').textContent = `← ${jug.nombres[jug.visor]} (${jug.visor + 1}/${jug.nombres.length}) →  ·  V: salir`;
-    hud.pinta({ x: jug.x, z: jug.z, th: jug.th, yaw: cam.yaw, vida: jug.vida, dinero: jug.dinero, estrellas: ley.b.estrellas, ley, ropa: jug.ropa, coche: jug.coche, balas: (jug.esp.blanca ? `${jug.esp.nombre} · Q cambia` : `${jug.esp.nombre} ${jug.balas} / ${jug.reserva}`) + (jug.inv.paquetes ? ` · ${jug.inv.paquetes} paquetes` : '') + (jug.inv.tabaco ? ` · ${jug.inv.tabaco} cigarrillos` : '') + (jug.inv.botin?.length ? ` · ${jug.inv.botin.length} robados` : ''), chaleco: jug.chaleco, herido: jug.tHerido || 0, dt, objetivo: mm.objetivo, mision: mm, lugar: mm.int === 'casa' ? 'Casa ajena' : mm.int === 'prision' ? 'Cárcel de Cala Negra' : null, marcas: libres.filter(m => m.aro.visible).map(m => ({ x: m.punto[0], z: m.punto[1], color: m.carcel ? '#f4f4f4' : '#ffd23f' })).concat(jug.x < 1000 ? CASAS.map(([x, z]) => ({ x, z, color: '#a0662e' })) : []), confianza: partida.confianza, carnet: textoCarnet(jug), puntos: jug.puntos, aviso: jug.aviso, mira: jug.mirando, vel: enCoche ? v * 3.6 : null, coches });
+    hud.pinta({ x: jug.x, z: jug.z, th: jug.th, yaw: cam.yaw, vida: jug.vida, dinero: jug.dinero, estrellas: ley.b.estrellas, ley, ropa: jug.ropa, coche: jug.coche, balas: (jug.esp.blanca ? `${jug.esp.nombre} · Q cambia` : `${jug.esp.nombre} ${jug.balas} / ${jug.reserva}`) + (jug.inv.paquetes ? ` · ${jug.inv.paquetes} paquetes` : '') + (jug.inv.tabaco ? ` · ${jug.inv.tabaco} cigarrillos` : '') + (jug.inv.botin?.length ? ` · ${jug.inv.botin.length} robados` : ''), chaleco: jug.chaleco, herido: jug.tHerido || 0, dt, objetivo: mm.objetivo, mision: mm, lugar: mm.int === 'casa' ? 'Casa ajena' : mm.int === 'prision' ? 'Cárcel de Cala Negra' : null, marcas: libres.filter(m => m.aro.visible).map(m => ({ x: m.punto[0], z: m.punto[1], color: m.carcel ? '#f4f4f4' : '#ffd23f' })).concat(jug.x < 1000 ? robo.casas.map(([x, z]) => ({ x, z, color: '#e08a2e' })) : []), confianza: partida.confianza, carnet: textoCarnet(jug), puntos: jug.puntos, aviso: jug.aviso, mira: jug.mirando, vel: enCoche ? v * 3.6 : null, coches });
     en.finFotograma();
   }
   function avanza(dt) {
@@ -297,6 +317,11 @@ async function arranca() {
   } catch (e) { console.warn('Sin foto de carnet:', e); }
   globalThis.__J = { jug, cam, en, coches, ley, peatones, trafico, mod, ciudad, ren, escena, cam3, simula, avanza, cine, partida, mis, mm, lista, campanaDesde, control, decide, ui, PRUEBAS, ejecuta, get decision() { return decision; }, juega, sonido, hud, pon, empieza, sacaCoche, calle, atracoLibre, atestado, robo, carcel, libres, correLibre, yo, personajes, desbloquea, datosInventario, historia, empiezaHistoria, ambiente, autoguarda, op, alCambiar, guardado, LIM, dibuja: () => ren.render(escena, cam3), get fps() { return fps; }, url: per.url, get fotoCarnet() { return fotoCarnet; } }; // para pruebas
   alCambiar(); menuInicio(); addEventListener('storage', () => { if (!empezada) menuInicio(); });
-  ren.setAnimationLoop(t => { const dt = Math.min(.05, (t - ultimo) / 1000 || .016); if (ultimo) fps += (1000 / (t - ultimo) - fps) * .05; ultimo = t; if (!pausa) avanza(dt); suena(dt); ren.render(escena, cam3); });
+  // Contra los tirones: si van menos de ~42 fotogramas por segundo, baja un poco la resolución; si va sobrado, la recupera
+  let escalaAuto = 1, tEscala = 0;
+  const resolucionAuto = (dt) => { if (pausa || (tEscala += dt) < 2) return; tEscala = 0; const antes = escalaAuto;
+    if (fps < 42 && escalaAuto > .6) escalaAuto = Math.max(.6, escalaAuto - .1); else if (fps > 57 && escalaAuto < 1) escalaAuto = Math.min(1, escalaAuto + .05);
+    if (antes !== escalaAuto) { ren.setPixelRatio(Math.min(devicePixelRatio, CALIDADES[op.calidad].ppp) * escalaAuto); ajusta(); } };
+  ren.setAnimationLoop(t => { const dt = Math.min(.05, (t - ultimo) / 1000 || .016); if (ultimo) fps += (1000 / (t - ultimo) - fps) * .05; ultimo = t; resolucionAuto(dt); if (!pausa) avanza(dt); suena(dt); ren.render(escena, cam3); });
 }
 arranca().catch(e => { console.error(e); $('carga').textContent = 'No se pudo arrancar: ' + e.message; });
