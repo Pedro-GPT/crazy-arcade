@@ -542,6 +542,11 @@ table.rank tr.top td{color:#ffd700;font-weight:800}
 #vueloBtns button{font:900 12px system-ui,sans-serif;padding:7px 10px;border-radius:10px;background:#1e3a6a;color:#fff;border:1px solid #8fd3ff}
 #mesaAmigos{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:41;display:none;background:rgba(10,8,20,.88);border:1px solid #2ecc71;
   border-radius:10px;padding:6px 12px;font:700 13px system-ui,sans-serif;color:#b9ffcf;max-width:92vw;text-align:center;pointer-events:none}
+.rival.turnoMP{outline:2px solid #ffcc33;border-radius:8px}
+#bjOtros{display:flex;flex-direction:column;gap:3px;margin:4px auto;font:700 13px system-ui,sans-serif;color:#fff;max-width:520px}
+#bjOtros .bjOtro{background:#0006;border-radius:8px;padding:3px 8px}
+#bjOtros .bjOtro.turno{outline:2px solid #ffcc33}
+#bjOtros .rojo{color:#ff6b6b}
 </style>
 </head>
 <body>
@@ -1683,6 +1688,7 @@ function pintarMesa(){
   $('bjFicha').textContent = BJ.jugado && BJ.fase!=='apostar' ? 'Apuesta '+fmt(BJ.jugado)+(BJ.doblado?' (doblada)':'')+(BJ.notaSuerte&&BJ.fase!=='fin'?' · '+BJ.notaSuerte:'') : '';
 }
 async function repartir(){
+  if(mpBJ()) return mpAccion('bj','repartir',{A:BJ.apuesta==='todo'?Math.floor(dinero):BJ.apuesta});
   if(BJ.fase!=='apostar' && BJ.fase!=='fin') return;
   const A = BJ.apuesta==='todo' ? dinero : BJ.apuesta;
   if(A<APUESTAS[0] || dinero<A){ refrescar(); return; }
@@ -1701,6 +1707,7 @@ async function repartir(){
   BJ.fase='jugando'; refrescar();
 }
 async function pedir(){
+  if(mpBJ()) return mpAccion('bj','pedir');
   if(BJ.fase!=='jugando') return;
   BJ.fase='repartiendo'; refrescar();
   BJ.jug.push(cartaElegida(paraMi(BJ.jug))); pintarMesa(); SFX.carta();
@@ -1713,6 +1720,7 @@ async function pedir(){
   BJ.fase='jugando'; refrescar();
 }
 async function doblar(){
+  if(mpBJ()){ const S=MESA.bj, yo=S&&S.asientos.find(a=>a.id===MODO_SALA.id); if(yo && dinero>=yo.A) mpAccion('bj','doblar'); return; }
   if(BJ.fase!=='jugando' || BJ.jug.length!==2 || dinero<BJ.jugado) return;
   dinero-=BJ.jugado; BJ.jugado*=2; BJ.doblado=true; animarDinero('baja');
   BJ.fase='repartiendo'; refrescar();
@@ -1723,6 +1731,7 @@ async function doblar(){
   plantarse(true);
 }
 async function plantarse(forzado){
+  if(!forzado && mpBJ()) return mpAccion('bj','plantarse');
   if(BJ.fase!=='jugando' && !forzado) return;
   BJ.fase='banca'; refrescar();
   BJ.tapada=false; pintarMesa(); SFX.carta();
@@ -2003,6 +2012,7 @@ function pintarPoker(){
   $('pkJugada').textContent = PK.tu.length ? 'Tú: '+NOMBRES_MANO[mejorMano([...PK.tu,...PK.mesa])[0]] : '';
 }
 async function pkRepartir(){
+  if(mpPoker()) return mpAccion('pk','repartir',{A:apuestaPoker()});
   if(PK.fase!=='apostar'&&PK.fase!=='fin') return;
   const A=apuestaPoker(); if(A<APUESTAS[0] || dinero<A){ refrescar(); return; }
   PK.A=A;
@@ -2024,6 +2034,7 @@ async function pkRepartir(){
 const activos = () => PK.rivales.filter(r=>r.activo);
 const apuestaPoker = () => PK.apuesta==='cuarto' ? Math.floor(dinero/4) : PK.apuesta;   // 1/4 = un cuarto de tu dinero
 async function pkPasar(){
+  if(mpPoker()) return mpAccion('pk','pasar');
   if(PK.fase!=='juego') return;
   PK.fase='rivales'; refrescar();
   await pausa(350);
@@ -2039,6 +2050,7 @@ async function pkPasar(){
   refrescar(); await pausa(400); pkSiguiente();
 }
 async function pkApostar(){
+  if(mpPoker()){ if(MESA.pk && dinero>=MESA.pk.A) mpAccion('pk','apostar'); return; }
   if(PK.fase!=='juego') return;
   const A=PK.A; if(dinero<A) return;
   dinero-=A; PK.puesto+=A; PK.bote+=A; animarDinero('baja'); SFX.ficha();
@@ -2056,6 +2068,7 @@ async function pkApostar(){
   pkSiguiente();
 }
 async function pkIgualar(){
+  if(mpPoker()){ if(MESA.pk && dinero>=MESA.pk.A) mpAccion('pk','igualar'); return; }
   if(PK.fase!=='responder') return;
   const A=PK.A; if(dinero<A) return;
   dinero-=A; PK.puesto+=A; PK.bote+=A; animarDinero('baja'); SFX.ficha();
@@ -2070,6 +2083,7 @@ async function pkIgualar(){
   await pausa(350); pkSiguiente();
 }
 function pkRetirarse(){
+  if(mpPoker()) return mpAccion('pk','retirarse');
   if(PK.fase!=='juego'&&PK.fase!=='responder') return;
   PK.fase='fin';
   const neto=finJugada('🂠 Póker','te retiras · apuesta '+fmt(PK.A),PK.antes);
@@ -2108,6 +2122,8 @@ async function pkFin(rivales){
   refrescar(); comprobarRuina();
 }
 function refrescarPoker(){
+  if(mpPoker()) return refrescarPokerMP();
+  for(let i=0;i<3;i++){ $('pkRival'+i).style.visibility=''; $('pkRival'+i).classList.remove('turnoMP'); }
   const mano = PK.fase!=='apostar' && PK.fase!=='fin';
   pintarApuestas($('pkApuestas'),PK.apuesta,v=>{ PK.apuesta=v; guardar('rds_apPoker',v); refrescar(); },'cuarto',mano);
   const A=mano ? PK.A : apuestaPoker(), vis=(id,v)=>$(id).classList.toggle('oculto',!v);
@@ -2828,6 +2844,11 @@ function guardarOtro(id,st){
 }
 function recibirRed(d,cn){
   if(!d || typeof d!=='object') return;
+  if(d.t==='m' && d.m && typeof d.m==='object'){        // jugadas y estado de las mesas compartidas
+    if(MODO_SALA.host){ manejarMesa(d.m); const x={t:'m',m:d.m}; RED.conns.forEach(c2=>{ try{ c2.send(x); }catch(e){} }); }
+    else if(d.m.de!==MODO_SALA.id) manejarMesa(d.m);
+    return;
+  }
   if(d.t==='yo' && MODO_SALA.host){ if(typeof d.id!=='string' || d.id===MODO_SALA.id) return; cn.idJug=d.id; guardarOtro(d.id,d.s); }
   else if(d.t==='todos' && !MODO_SALA.host && d.j && typeof d.j==='object'){
     for(const id in d.j) if(id!==MODO_SALA.id) guardarOtro(id,d.j[id]);
@@ -2838,10 +2859,12 @@ function recibirRed(d,cn){
 setInterval(()=>{                                     // 10 veces por segundo: mando dónde estoy
   if(!MODO_SALA || !RED.listo) return;
   const st=SALA.estadoRed(); st.n=MODO_SALA.nombre; st.din=Math.floor(dinero+(bienes.banco||0)); st.ci=ciudadActual().id; st.jg=juego;
+  st.ef=Math.floor(dinero); st.mesa=(juego==='poker'||juego==='bj')?SALA.mesaActual(juego):''; st.ocu=ocupadoSolo();
   if(MODO_SALA.host){ const j={[MODO_SALA.id]:st}; for(const id in RED.otros) j[id]=RED.otros[id].s;
     const m={t:'todos',j,hora,dia}; RED.conns.forEach(cn=>{ try{ cn.send(m); }catch(e){} }); }
   else if(RED.host){ try{ RED.host.send({t:'yo',id:MODO_SALA.id,s:st}); }catch(e){} }
-  if(++RED.tic%10===0){ actualizarListaSala(st); pintarMesaAmigos(); }
+  if(RED.tic%3===0) tickMesas();
+  if(++RED.tic%10===0){ actualizarListaSala(st); pintarMesaAmigos(); if(juego==='poker'||juego==='bj') refrescar(); }
 },100);
 function actualizarListaSala(st){
   const L=[{nombre:MODO_SALA.nombre,dinero:st.din,ciudad:nombreCiudad(st.ci),activo:true,yo:true}];
@@ -2857,7 +2880,8 @@ function pintarMesaAmigos(){             // dentro de un juego (póker, ruleta�
   if(MODO_SALA && juego!=='sala'){
     const J=SALA.jugador, ci=ciudadActual().id;
     const aqui=Object.values(RED.otros).map(o=>o.s).filter(o=>o.ci===ci && o.jg===juego && o.lg==='mundo' && Math.hypot(o.x-J.x,o.y-J.y)<140);
-    if(aqui.length) h='👥 En esta mesa también está'+(aqui.length>1?'n':'')+': '+aqui.map(o=>escHtml(o.n)+' ('+fmt(+o.din||0)+')').join(', ');
+    if(aqui.length && (mpPoker()||mpBJ())) h='👥 Jugáis juntos: '+aqui.map(o=>escHtml(o.n)).join(', ');
+    else if(aqui.length) h='👥 En esta mesa también está'+(aqui.length>1?'n':'')+': '+aqui.map(o=>escHtml(o.n)+' ('+fmt(+o.din||0)+')').join(', ');
   }
   if(h!==mesaHtml){ mesaHtml=h; const M=$('mesaAmigos'); M.innerHTML=h; M.style.display=h?'block':'none'; }
 }
@@ -2911,6 +2935,242 @@ function abrirOnline(){
     pintarSala();
     filaAccion(C,{ico:'🚪',nombre:'Salir de la sala',desc:'Vuelves a tu partida de siempre, con el dinero que tenías. Lo de esta sala se pierde.',boton:'SALIR',accion:()=>salirDeSala()});
   });
+}
+
+/* ---------- Mesas compartidas: póker y blackjack con los amigos de la sala ----------
+   Si dos o más de la sala estáis en la misma mesa, jugáis la misma mano. Manda la mesa el de código más bajo:
+   reparte, lleva los turnos (y los de los jugadores de la casa) y manda el estado a todos. Cada uno paga y cobra
+   su parte con su dinero. Si el que manda se va, el siguiente sigue la mano donde estaba. */
+const MESA={pk:null,bj:null,pagado:{pk:{},bj:{}},cobrado:{pk:{},bj:{}},antes:{pk:0,bj:0},vista:{pk:0,bj:0},pub:{pk:0,bj:0}};
+const JG={pk:'poker',bj:'bj'};
+const ocupadoSolo=()=> (juego==='poker' && !['apostar','fin'].includes(PK.fase)) || (juego==='bj' && enManoBJ());
+const miMesa=jg=> MODO_SALA && juego===JG[jg] ? SALA.mesaActual(JG[jg]) : '';
+function humanosEn(mesa){
+  if(!mesa) return [];
+  const L=[], jg=mesa.split(':')[1]; if(juego===jg && SALA.mesaActual(jg)===mesa && !ocupadoSolo()) L.push({id:MODO_SALA.id,n:MODO_SALA.nombre,ef:Math.floor(dinero)});
+  for(const id in RED.otros){ const o=RED.otros[id].s; if(o && o.mesa===mesa && o.lg==='mundo' && !o.ocu) L.push({id,n:o.n,ef:+o.ef||0}); }
+  return L.sort((a,b)=>a.id<b.id?-1:1);
+}
+const soyLider=mesa=>{ const H=humanosEn(mesa); return H.length>0 && H[0].id===MODO_SALA.id; };
+function enviarMesa(m){
+  m.de=MODO_SALA.id;
+  if(MODO_SALA.host){ manejarMesa(m); const x={t:'m',m}; RED.conns.forEach(cn=>{ try{ cn.send(x); }catch(e){} }); }
+  else { if(RED.host) try{ RED.host.send({t:'m',m}); }catch(e){} manejarMesa(m); }
+}
+const mpAccion=(jg,a,extra)=>enviarMesa(Object.assign({t:'accion',jg,mesa:miMesa(jg),a},extra||{}));
+function publicarMesa(jg){ const S=MESA[jg]; S.v=(S.v||0)+1; MESA.pub[jg]=Date.now(); enviarMesa({t:'estado',jg,mesa:S.mesa,st:S}); }
+function manejarMesa(m){
+  const jg=m.jg; if(jg!=='pk'&&jg!=='bj') return;
+  const mesa=miMesa(jg); if(!mesa || m.mesa!==mesa) return;
+  if(m.t==='estado' && m.st && Array.isArray(m.st.asientos)){ if(m.de!==MODO_SALA.id) MESA[jg]=m.st; aplicarMesa(jg); return; }
+  if(m.t==='accion' && soyLider(mesa)) (jg==='pk'?accionPK:accionBJ)(m);
+}
+function aplicarMesa(jg){                 // pagar lo puesto, cobrar al final y pintar
+  const S=MESA[jg]; if(!S) return;
+  const yo=S.asientos.find(a=>a.id===MODO_SALA.id), k=S.mano;
+  if(MESA.vista[jg]!==k){ MESA.vista[jg]=k; $(jg==='pk'?'pkRes':'bjRes').innerHTML=''; }
+  if(yo){
+    const debe=jg==='pk'?yo.puesto:yo.A, ya=MESA.pagado[jg][k]||0;
+    if(debe>ya){ if(!ya) MESA.antes[jg]=dinero; dinero-=debe-ya; MESA.pagado[jg][k]=debe; animarDinero('baja'); SFX.ficha(); }
+    if(S.fase==='fin' && !MESA.cobrado[jg][k]){ MESA.cobrado[jg][k]=1; dinero+=yo.cobro||0; resultadoMesa(jg,S,yo); }
+  }
+  refrescar();
+}
+function resultadoMesa(jg,S,yo){
+  const antes=MESA.antes[jg];
+  if(jg==='pk'){
+    const neto=finJugada('🂠 Póker con amigos',(yo.manoN||'te retiras')+' · bote '+fmt(S.bote),antes);
+    $('pkRes').innerHTML=lineaRes((yo.cobro?'¡GANAS! ':'')+S.res.toUpperCase(),neto,antes);
+    if(neto>0){ SFX.ganar(); setTimeout(()=>evento('poker'),1500); } else if(neto<0) SFX.perder(); else SFX.compra();
+  } else {
+    const R=RES_BJ[yo.res]||RES_BJ.pierde;
+    const neto=finJugada('🃏 Blackjack con amigos',puntos(yo.cartas).t+' contra '+puntos(S.banca).t+' · apuesta '+fmt(yo.A),antes);
+    $('bjRes').innerHTML=lineaRes(R.txt,neto,antes);
+    if(yo.res==='bj'){ SFX.granPremio(); confeti(70); } else if(neto>0) SFX.ganar(); else if(neto<0) SFX.perder(); else SFX.compra();
+    if(neto>0) setTimeout(()=>evento('bj'),1200);
+  }
+  comprobarRuina();
+}
+function mpPoker(){
+  const m=miMesa('pk'); if(!m || !['apostar','fin'].includes(PK.fase)) return false;
+  const S=MESA.pk;
+  return humanosEn(m).length>1 || !!(S && S.mesa===m && S.fase!=='fin' && S.asientos.some(a=>a.id===MODO_SALA.id));
+}
+function mpBJ(){
+  const m=miMesa('bj'); if(!m || enManoBJ()) return false;
+  const S=MESA.bj;
+  return humanosEn(m).length>1 || !!(S && S.mesa===m && S.fase!=='fin' && S.asientos.some(a=>a.id===MODO_SALA.id));
+}
+function nuevoMazo(barajas){ const M=[]; for(let b=0;b<barajas;b++) for(const p of PALOS) for(const r of RANGOS) M.push({r,p});
+  for(let i=M.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [M[i],M[j]]=[M[j],M[i]]; } return M; }
+// --- póker (lo lleva el que manda la mesa) ---
+function accionPK(m){
+  const S=MESA.pk;
+  if(m.a==='repartir'){
+    const A=Math.floor(+m.A); if(!(A>=APUESTAS[0]) || (S && S.mesa===m.mesa && S.fase!=='fin')) return;
+    const H=humanosEn(m.mesa).filter(h=>h.ef>=A); if(H.length<1 || !H.some(h=>h.id===m.de)) return;
+    const asientos=H.map(h=>({id:h.id,n:h.n,cartas:[],activo:true,estado:'',puesto:A}));
+    for(let i=0;asientos.length<4;i++) asientos.push({bot:1,n:PK.rivales[i].nombre,cartas:[],activo:true,estado:'',puesto:A});
+    const mazo=nuevoMazo(1); asientos.forEach(a=>{ a.cartas=[mazo.pop(),mazo.pop()]; });
+    MESA.pk={mesa:m.mesa,mano:((S&&S.mano)||0)+1,fase:'juego',A,asientos,mesaC:[],mazo,bote:A*asientos.length,ronda:0,cola:[],turno:-1,apuestaDe:-1,res:'',hasta:0,botEn:0};
+    rondaPK(); publicarMesa('pk'); return;
+  }
+  if(!S || S.fase!=='juego' || S.mesa!==m.mesa) return;
+  const a=S.asientos[S.turno]; if(!a || a.id!==m.de) return;
+  if(hacerPK(S.turno,m.a)) publicarMesa('pk');
+}
+function rondaPK(){ const S=MESA.pk; S.apuestaDe=-1; S.cola=[]; S.asientos.forEach((a,i)=>{ if(a.activo){ a.estado=''; S.cola.push(i); } }); turnoPK(); }
+function turnoPK(){
+  const S=MESA.pk;
+  if(S.asientos.filter(a=>a.activo).length<=1) return finPK();
+  while(S.cola.length && !S.asientos[S.cola[0]].activo) S.cola.shift();
+  if(!S.cola.length){ S.ronda++; if(S.ronda>3) return finPK(); for(let k=0;k<(S.ronda===1?3:1);k++) S.mesaC.push(S.mazo.pop()); return rondaPK(); }
+  S.turno=S.cola.shift();
+  if(S.asientos[S.turno].bot){ S.botEn=Date.now()+800; S.hasta=0; } else { S.hasta=Date.now()+30000; S.botEn=0; }
+}
+function hacerPK(i,acc){
+  const S=MESA.pk, a=S.asientos[i];
+  if(acc==='retirarse'){ a.activo=false; a.estado='Se retira'; }
+  else if(acc==='apostar' && S.apuestaDe<0){ a.puesto+=S.A; S.bote+=S.A; a.estado='¡Apuesta '+fmt(S.A)+'!'; S.apuestaDe=i;
+    S.cola=[]; for(let k=1;k<S.asientos.length;k++){ const j=(i+k)%S.asientos.length; if(S.asientos[j].activo) S.cola.push(j); } }
+  else if(acc==='igualar' && S.apuestaDe>=0){ a.puesto+=S.A; S.bote+=S.A; a.estado='Iguala'; }
+  else if(acc==='pasar' && S.apuestaDe<0) a.estado='Pasa';
+  else return false;
+  S.turno=-1; turnoPK(); return true;
+}
+function finPK(){
+  const S=MESA.pk; S.fase='fin'; S.turno=-1;
+  const act=S.asientos.filter(a=>a.activo); let gan=[], mejor=null;
+  if(act.length===1) gan=[act[0]];
+  else act.forEach(a=>{ const m=mejorMano([...a.cartas,...S.mesaC]); a.manoN=NOMBRES_MANO[m[0]]; a.ver=1; a.estado=a.manoN;
+    const d=mejor?cmpMano(m,mejor):1; if(d>0){ mejor=m; gan=[a]; } else if(d===0) gan.push(a); });
+  const parte=Math.floor(S.bote/gan.length); gan.forEach(a=>a.cobro=parte);
+  S.res=gan.map(a=>a.n).join(' y ')+(gan.length>1?' empatan':' gana')+(mejor&&act.length>1?' con '+NOMBRES_MANO[mejor[0]]:' (los demás se retiran)');
+}
+function liderPK(m){
+  const S=MESA.pk; if(!S || S.mesa!==m || S.fase!=='juego') return;
+  const a=S.asientos[S.turno]; if(!a) return;
+  let cambio=false;
+  if(a.bot){ if(Date.now()>=S.botEn){ const f=fuerza(a.cartas,S.mesaC);
+      hacerPK(S.turno, S.apuestaDe<0 ? ((f>.66&&Math.random()<.6)||Math.random()<.06?'apostar':'pasar') : (f+Math.random()*.3>.5?'igualar':'retirarse')); cambio=true; } }
+  else { const sigue=humanosEn(m).some(h=>h.id===a.id);
+    if(!sigue || Date.now()>S.hasta){ hacerPK(S.turno, sigue&&S.apuestaDe<0?'pasar':'retirarse'); cambio=true; } }
+  if(cambio) publicarMesa('pk');
+}
+// --- blackjack: todos contra la misma banca ---
+function accionBJ(m){
+  let S=MESA.bj;
+  if(m.a==='repartir'){
+    const A=Math.floor(+m.A); if(!(A>=APUESTAS[0])) return;
+    const h=humanosEn(m.mesa).find(x=>x.id===m.de); if(!h || h.ef<A) return;
+    if(!S || S.mesa!==m.mesa || S.fase==='fin'){
+      MESA.bj=S={mesa:m.mesa,mano:((S&&S.mesa===m.mesa&&S.mano)||0)+1,fase:'apuestas',cierra:Date.now()+5000,banca:[],tapada:true,asientos:[],turno:-1,hasta:0,botEn:0,mazo:[]};
+    }
+    if(S.fase!=='apuestas' || S.asientos.some(a=>a.id===m.de)) return;
+    S.asientos.push({id:h.id,n:h.n,A,cartas:[],est:'',doblado:0}); publicarMesa('bj'); return;
+  }
+  if(!S || S.fase!=='jugando' || S.mesa!==m.mesa) return;
+  const i=S.turno, a=S.asientos[i]; if(!a || a.id!==m.de) return;
+  if(m.a==='pedir') pedirBJ(i); else if(m.a==='plantarse'){ a.est='plantado'; sigueBJ(); }
+  else if(m.a==='doblar' && a.cartas.length===2){ a.A*=2; a.doblado=1; a.cartas.push(S.mazo.pop()); a.est=puntos(a.cartas).t>21?'pasado':'plantado'; sigueBJ(); }
+  else return;
+  publicarMesa('bj');
+}
+function pedirBJ(i){ const S=MESA.bj, a=S.asientos[i]; a.cartas.push(S.mazo.pop()); const t=puntos(a.cartas).t;
+  if(t>21) a.est='pasado'; else if(a.cartas.length===5) a.est='charlie'; else if(t===21) a.est='plantado';
+  if(a.est) sigueBJ(); else S.hasta=Date.now()+30000; }
+function sigueBJ(){
+  const S=MESA.bj; let j=S.asientos.findIndex(a=>!a.est);
+  if(j<0){ S.fase='banca'; S.turno=-1; S.tapada=false; S.botEn=Date.now()+700; return; }
+  S.turno=j; S.hasta=Date.now()+30000;
+}
+function finBJ(){
+  const S=MESA.bj, b=puntos(S.banca).t, bb=esBJ(S.banca); S.fase='fin'; S.tapada=false; S.turno=-1;
+  S.asientos.forEach(a=>{ const j=puntos(a.cartas).t;
+    a.res = a.est==='bj' ? (bb?'empate':'bj') : a.est==='pasado' ? 'pasado' : a.est==='charlie' ? 'charlie' : bb ? 'pierde' : b>21 ? 'bancaPasa' : j>b ? 'gana' : j===b ? 'empate' : 'pierde';
+    a.cobro=a.A*RES_BJ[a.res].pago; });
+}
+function liderBJ(m){
+  const S=MESA.bj; if(!S || S.mesa!==m) return;
+  let cambio=false;
+  if(S.fase==='apuestas' && Date.now()>=S.cierra){
+    S.asientos=S.asientos.filter(a=>humanosEn(m).some(h=>h.id===a.id));
+    if(!S.asientos.length){ S.fase='fin'; publicarMesa('bj'); return; }
+    S.mazo=nuevoMazo(6); S.asientos.forEach(a=>{ a.cartas=[S.mazo.pop()]; }); S.banca=[S.mazo.pop()];
+    S.asientos.forEach(a=>{ a.cartas.push(S.mazo.pop()); if(esBJ(a.cartas)) a.est='bj'; }); S.banca.push(S.mazo.pop());
+    if(esBJ(S.banca)){ S.asientos.forEach(a=>{ if(!a.est) a.est='plantado'; }); finBJ(); } else { S.fase='jugando'; sigueBJ(); }
+    cambio=true;
+  } else if(S.fase==='jugando'){
+    const a=S.asientos[S.turno];
+    if(a && (!humanosEn(m).some(h=>h.id===a.id) || Date.now()>S.hasta)){ a.est='plantado'; sigueBJ(); cambio=true; }
+  } else if(S.fase==='banca' && Date.now()>=S.botEn){
+    if(puntos(S.banca).t<17 && S.asientos.some(a=>a.est==='plantado'||a.est==='charlie')){ S.banca.push(S.mazo.pop()); S.botEn=Date.now()+700; } else finBJ();
+    cambio=true;
+  }
+  if(cambio) publicarMesa('bj');
+}
+function tickMesas(){                      // el que manda la mesa mueve a la casa, cuenta los tiempos y avisa a los que llegan
+  for(const jg of ['pk','bj']){
+    const m=miMesa(jg); if(!m || !soyLider(m)) continue;
+    jg==='pk' ? liderPK(m) : liderBJ(m);
+    const S=MESA[jg]; if(S && S.mesa===m && humanosEn(m).length>1 && Date.now()-MESA.pub[jg]>2000) publicarMesa(jg);
+  }
+}
+function refrescarPokerMP(){
+  const m=miMesa('pk'), S=MESA.pk&&MESA.pk.mesa===m?MESA.pk:null, yoI=S?S.asientos.findIndex(a=>a.id===MODO_SALA.id):-1, yo=yoI>=0?S.asientos[yoI]:null;
+  const enMano=!!S && S.fase==='juego', miTurno=enMano && !!yo && S.turno===yoI, vis=(id,v)=>$(id).classList.toggle('oculto',!v);
+  pintarApuestas($('pkApuestas'),PK.apuesta,v=>{ PK.apuesta=v; guardar('rds_apPoker',v); refrescar(); },'cuarto',enMano&&!!yo);
+  const A=apuestaPoker();
+  vis('btnPkRepartir',!enMano); $('btnPkRepartir').textContent='REPARTIR · '+fmt(A); $('btnPkRepartir').disabled=A<APUESTAS[0]||dinero<A;
+  vis('btnPkPasar',miTurno&&S.apuestaDe<0); vis('btnPkApostar',miTurno&&S.apuestaDe<0); vis('btnPkIgualar',miTurno&&S.apuestaDe>=0); vis('btnPkRetirarse',miTurno);
+  if(S){ $('btnPkApostar').textContent='APOSTAR '+fmt(S.A); $('btnPkApostar').disabled=dinero<S.A; $('btnPkIgualar').textContent='IGUALAR '+fmt(S.A); $('btnPkIgualar').disabled=dinero<S.A; }
+  let otros;
+  if(S) otros=S.asientos.filter((a,i)=>i!==yoI);
+  else { otros=humanosEn(m).filter(h=>h.id!==MODO_SALA.id).map(h=>({n:h.n})); for(let i=0;otros.length<3;i++) otros.push({bot:1,n:PK.rivales[i].nombre}); }
+  for(let i=0;i<3;i++){ const el=$('pkRival'+i), a=otros[i]; el.style.visibility=a?'':'hidden'; if(!a) continue;
+    el.classList.toggle('fuera',!!S && !a.activo); el.classList.toggle('turnoMP',enMano && S.asientos[S.turno]===a);
+    el.querySelector('.nom').textContent=(a.bot?'':'👥 ')+a.n; el.querySelector('.est').textContent=a.estado||'';
+    pintarCartas(el.querySelector('.mano'),a.cartas||[],!(S&&S.fase==='fin'&&a.ver)); }
+  pintarCartas($('pkMesa'),S?S.mesaC:[],false); pintarCartas($('pkTu'),yo?yo.cartas:[],false);
+  $('pkBote').textContent = S ? 'Bote: '+fmt(S.bote)+(yo?' · has puesto '+fmt(yo.puesto):'') : '';
+  $('pkJugada').textContent = yo ? 'Tú: '+NOMBRES_MANO[mejorMano([...yo.cartas,...S.mesaC])[0]] : '';
+  const av=$('pkAviso'); av.className='aviso';
+  const nombres=humanosEn(m).filter(h=>h.id!==MODO_SALA.id).map(h=>h.n).join(', ');
+  if(enMano && !yo) av.textContent='Esperando a que acabe esta mano para entrar…';
+  else if(miTurno) av.textContent=S.apuestaDe<0?'Te toca: ¿pasas, apuestas o te retiras?':S.asientos[S.apuestaDe].n+' apuesta. ¿Igualas o te retiras?';
+  else if(enMano) av.textContent='Turno de '+S.asientos[S.turno].n+'…';
+  else if(dinero<A){ av.textContent='Te faltan '+fmt(A-dinero)+'. Elige una ficha más pequeña.'; av.className='aviso mal'; }
+  else av.textContent='Jugáis juntos'+(nombres?' con '+nombres:'')+'. El primero que pulse REPARTIR pone la ficha para todos.';
+}
+function refrescarBJMP(){
+  const m=miMesa('bj'), S=MESA.bj&&MESA.bj.mesa===m?MESA.bj:null, yoI=S?S.asientos.findIndex(a=>a.id===MODO_SALA.id):-1, yo=yoI>=0?S.asientos[yoI]:null;
+  const enMano=!!S && (S.fase==='jugando'||S.fase==='banca'), miTurno=!!S && S.fase==='jugando' && S.turno===yoI && yoI>=0;
+  pintarApuestas($('bjApuestas'),BJ.apuesta,v=>{ BJ.apuesta=v; guardar('rds_apBJ',v); refrescar(); },true,!!yo&&S.fase!=='fin');
+  const A=BJ.apuesta==='todo'?dinero:BJ.apuesta, puedeApuntarse=!S||S.fase==='fin'||(S.fase==='apuestas'&&!yo);
+  $('btnRepartir').classList.toggle('oculto',!puedeApuntarse);
+  $('btnRepartir').textContent=(S&&S.fase==='apuestas'?'ME APUNTO · ':'REPARTIR · ')+fmt(A); $('btnRepartir').disabled=A<APUESTAS[0]||dinero<A;
+  ['btnPedir','btnPlantarse','btnDoblar'].forEach(id=>{ $(id).classList.toggle('oculto',!(enMano&&yo)); $(id).disabled=!miTurno; });
+  $('btnDoblar').disabled=!miTurno || !yo || yo.cartas.length!==2 || dinero<yo.A;
+  pintarMano($('bjBanca'),S?S.banca:[],!!S&&S.tapada);
+  const pb=S&&S.banca.length?(S.tapada?puntos([S.banca[0]]).t+' + ?':puntos(S.banca).t):'';
+  $('bjPBanca').textContent=pb!==''?'Banca: '+pb:'';
+  pintarMano($('bjJugador'),yo?yo.cartas:[],false);
+  const pj=yo&&yo.cartas.length?puntos(yo.cartas):null;
+  $('bjPJug').textContent=pj?'Tú: '+(pj.blanda&&pj.t<21?(pj.t-10)+' / '+pj.t:pj.t):'';
+  $('bjFicha').textContent=yo?'Apuesta '+fmt(yo.A)+(yo.doblado?' (doblada)':''):'';
+  let O=$('bjOtros'); if(!O){ O=document.createElement('div'); O.id='bjOtros'; $('bjRes').after(O); }
+  const EST={plantado:'se planta',pasado:'se pasa',bj:'¡blackjack!',charlie:'¡5 cartas!'};
+  O.style.display='';
+  O.innerHTML=(S?S.asientos.filter((a,i)=>i!==yoI):[]).map((a,i)=>`<div class="bjOtro${S.turno===S.asientos.indexOf(a)?' turno':''}">👥 <b>${escHtml(a.n)}</b> · ${a.cartas.map(c=>`<span class="${c.p==='♥'||c.p==='♦'?'rojo':''}">${c.r}${c.p}</span>`).join(' ')||'apostando'}${a.cartas.length?' ('+puntos(a.cartas).t+')':''} · ${fmt(a.A)}${a.res?' · '+RES_BJ[a.res].txt:a.est?' · '+EST[a.est]:''}</div>`).join('');
+  const ba=$('bjAviso'); ba.className='aviso';
+  const nombres=humanosEn(m).filter(h=>h.id!==MODO_SALA.id).map(h=>h.n).join(', ');
+  if(S&&S.fase==='apuestas') ba.textContent='Apuestas abiertas '+Math.max(0,Math.ceil((S.cierra-Date.now())/1000))+' s: '+S.asientos.map(a=>a.n).join(', ')+(yo?'':'. Pulsa ME APUNTO para jugar esta mano.');
+  else if(enMano && !yo) ba.textContent='Esperando a que acabe esta mano para entrar…';
+  else if(miTurno) ba.textContent='Te toca: ¿pides otra carta o te plantas?';
+  else if(S&&S.fase==='jugando') ba.textContent='Turno de '+S.asientos[S.turno].n+'…';
+  else if(S&&S.fase==='banca') ba.textContent='Juega la banca…';
+  else if(dinero<A){ ba.textContent='Te faltan '+fmt(A-dinero)+'. Elige una ficha más pequeña.'; ba.className='aviso mal'; }
+  else ba.textContent='Jugáis juntos'+(nombres?' con '+nombres:'')+' contra la misma banca. Pulsa REPARTIR: los demás tienen 5 s para apuntarse.';
 }
 
 /* ---------- El móvil (en el avión): dinero, mensajes, tu sala y una minitragaperras ---------- */
@@ -3200,6 +3460,8 @@ function refrescarJuegos(){
   }
   pintarPagos();
   // blackjack
+  if(mpBJ()) return refrescarBJMP();
+  if($('bjOtros')) $('bjOtros').style.display='none';
   const mano=enManoBJ();
   pintarApuestas($('bjApuestas'),BJ.apuesta,v=>{ BJ.apuesta=v; guardar('rds_apBJ',v); refrescar(); },true,mano);
   const A = BJ.apuesta==='todo' ? dinero : BJ.apuesta;
@@ -5601,7 +5863,10 @@ const SALA = (()=>{
     atacar, ladrones, escoltas, CASAS, TIENDAS, mandar, misiones, ninos, robarCoches, empezarCarrera, policias, subirBusca, llenarDeposito,
     get carrera(){ return carrera; }, entrarCasa, salirCasa, echarDelCasino, atraco, get enCasa(){ return !!enCasa; }, get casaActual(){ return enCasa; },
     get enElCasino(){ return !enCasa && !fuera(jugador.x,jugador.y); }, dormir, get busca(){ return busca; }, get mascota(){ return mascota; }, aplicarAspecto(){ jugador.ropa=aspectoJugador(); },
-    get guardiasLibres(){ ajustarEscoltas(); return escoltas.filter(g=>!g.mision).length; }, subir, bajar, nuevoLadron, estadoRed, get pasajero(){ return pasajero; }, subirDePasajero, bajarDePasajero, llegar, ponerPrecios, refrescarCiudad, remolcar, entrarAeropuerto, salirAeropuerto, embarcar, levantarse, sentarse, robarAvion, iniciarRobo, irAlBanio, alternarVentana, decirAzafata(txt){ if(vuelo&&vuelo.azafata) vuelo.azafata.burbuja={txt,hasta:t+2}; }, get vuelo(){ return vuelo; }, GRUPOS, AEROPUERTO, lanzarPirata(){ pirata={espera:t}; }, get pirata(){ return pirata; }, get conduciendo(){ return conduciendo(); }, fuera,
+    get guardiasLibres(){ ajustarEscoltas(); return escoltas.filter(g=>!g.mision).length; }, subir, bajar, nuevoLadron, estadoRed,
+    mesaActual(jg){ const k=jg==='poker'?/óker/:jg==='bj'?/lackjack/:null; if(!k) return ''; let mi=-1, md=1e9;
+      zonas.forEach((z,i)=>{ if(!k.test(z.txt)) return; const d=Math.hypot(z.x+z.w/2-jugador.x,z.y+z.h/2-jugador.y); if(d<md){ md=d; mi=i; } });
+      return mi>=0 && md<160 ? ciudadActual().id+':'+jg+':'+mi : ''; }, get pasajero(){ return pasajero; }, subirDePasajero, bajarDePasajero, llegar, ponerPrecios, refrescarCiudad, remolcar, entrarAeropuerto, salirAeropuerto, embarcar, levantarse, sentarse, robarAvion, iniciarRobo, irAlBanio, alternarVentana, decirAzafata(txt){ if(vuelo&&vuelo.azafata) vuelo.azafata.burbuja={txt,hasta:t+2}; }, get vuelo(){ return vuelo; }, GRUPOS, AEROPUERTO, lanzarPirata(){ pirata={espera:t}; }, get pirata(){ return pirata; }, get conduciendo(){ return conduciendo(); }, fuera,
   };
 })();
 
@@ -5715,7 +5980,7 @@ window.__R={RULETAS,elegirCasilla, forzar:null, get dinero(){return dinero}, set
   forzarTraga:null, bjCartas:null, rapido:false, SIMBOLOS, pagoTraga, puntos, cambiarJuego, tirar, repartir, pedir, plantarse, doblar,
   get BJ(){return BJ}, get TR(){return TR}, get juego(){return juego}, MUS, SALA, COCHES, ARMAS, CASAS_TIPO, negociar, oferta, abrirCajaVip, abrirAgencia, abrirPortero,
   get bienes(){return bienes}, abrirMiCasino, avanzarHora, saltarAManana, get hora(){return hora}, set hora(v){hora=v}, get dia(){return dia}, minutoCasino, casinoCerrado, abrirMisCosas, abrirBanco, abrirRanking, abrirEncargos, abrirCajaVip, patrimonio, evento, tickMinuto, ENCARGOS, ROPA, MASCOTAS, abrirExcusa, inventarExcusa, abrirAlquilerCoche, PODERES_JUEGO, prepJuego, usarPJ, pintarTiendaJuego, get invJuego(){return invJuego}, cobrarAlquileres, fichaCasaMia, CA, PK, caJugar, caCobrar, pkRepartir, pkPasar, pkApostar, pkIgualar, pkRetirarse, mejorMano, NOMBRES_MANO,
-  caCartas:null, pkCartas:null, BEBIDAS, precioBebida, comprarBebida, abrirBar, abrirMovil, tirarMovil, abrirOnline, entrarEnSala, salirDeSala, RED, get MODO_SALA(){return MODO_SALA}, get salaLista(){return salaLista}, abrirPuerto, abrirViajes, abrirViajeMar, abrirSouvenirs, disponible, puedeDesbloquear, CIUDADES, ciudadCompleta, cambiarCiudad, ciudadActual, morir,
+  caCartas:null, pkCartas:null, BEBIDAS, precioBebida, comprarBebida, abrirBar, MESA, mpPoker, mpBJ, abrirMovil, tirarMovil, abrirOnline, entrarEnSala, salirDeSala, RED, get MODO_SALA(){return MODO_SALA}, get salaLista(){return salaLista}, abrirPuerto, abrirViajes, abrirViajeMar, abrirSouvenirs, disponible, puedeDesbloquear, CIUDADES, ciudadCompleta, cambiarCiudad, ciudadActual, morir,
   get suerte(){return suerte}, set suerte(v){suerte=v;refrescar()}};
 })();
 </script>
