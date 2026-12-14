@@ -249,3 +249,9 @@ test('chica: bebé solo casados y sin estar ya embarazada', () => {
   assert.equal(leerRespuesta('¡Sí! AFECTO: 3 ACCION: bebe', { ...casada, s: 'novia' }).accion, 'nada');
   assert.equal(leerRespuesta('Vale. AFECTO: 0 ACCION: bebe', { ...casada, a: 40 }).accion, 'nada');
 });
+
+test('chica: la fama de mujeriego resta cariño', () => {
+  const e = { n: 'Lucía', s: 'conocida', a: 40, c: 1 };
+  assert.equal(leerRespuesta('Hola. AFECTO: 3 ACCION: nada', e).afecto, 3);
+  assert.equal(leerRespuesta('Hola. AFECTO: 3 ACCION: nada', { ...e, mj: true }).afecto, 1);
+});

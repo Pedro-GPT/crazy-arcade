@@ -148,6 +148,13 @@ const ACCIONES = {                   // qué puede pasar según cómo vaya la re
 };
 const limpiarFrase = (t, max) => String(t || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
+// El nombre que él te dijo y la fama de mujeriego (si dos de sus mujeres se encontraron)
+function quienEs(e) {
+  const yo = limpiarFrase(e.yo, 20);
+  return (yo && /^[\p{L} ]{1,20}$/u.test(yo) ? ` Él te dijo que se llama ${yo}.` : '') +
+    (e.mj ? ' Por el barrio tiene fama de mujeriego (lo pillaron con dos mujeres a la vez): desconfías de él y te cuesta más que te guste.' : '');
+}
+
 function familia(e) {
   const hj = Number.isInteger(e.hj) && e.hj > 0 ? Math.min(e.hj, 20) : 0;
   return (hj ? ` Tenéis ${hj === 1 ? 'un hijo' : hj + ' hijos'}.` : '') + (e.em ? ' Estás embarazada de él: el bebé nace muy pronto.' : '');
@@ -158,7 +165,7 @@ function promptChica(e) {
   const lugar = e.l === 'cita' ? `en una cita en el restaurante ${limpiarFrase(e.r, 40) || 'del barrio'}`
     : e.l === 'casa' ? 'en vuestra casa' : 'en la calle del barrio, junto al casino';
   return `Eres ${e.n}, una mujer adulta de unos 25 años que vive en la ciudad de un videojuego de casino (Ruleta de la Suerte). Eres ${caracter}.
-El jugador es un chico que intenta ligar contigo. Ahora mismo estáis ${lugar}. Situación: ${ESTADOS[e.s]}.${familia(e)} Lo que te gusta él ahora: ${e.a} sobre 100.
+El jugador es un chico que intenta ligar contigo. Ahora mismo estáis ${lugar}. Situación: ${ESTADOS[e.s]}.${familia(e)}${quienEs(e)} Lo que te gusta él ahora: ${e.a} sobre 100.
 ${describirFama(e.v)}
 Eso influye en cómo te cae según tu carácter: a una mujer ambiciosa le impresionan mucho los coches de lujo, las casas y los guardaespaldas; a una aventurera, los coches rápidos; a una romántica o tímida casi le da igual; a una sarcástica le hacen gracia los que presumen. No sabes cuánto dinero tiene y no lo preguntes.
 Reglas:
@@ -203,6 +210,7 @@ export function leerRespuesta(bruto, e) {
   texto = limpiarFrase(texto.replace(/^["“]|["”]$/g, ''), 240) || '...';
   let afecto = mA ? Math.max(-10, Math.min(10, parseInt(mA[1], 10))) : 0;
   if (afecto > -3) afecto = Math.max(-10, Math.min(10, afecto + bonoFama(e.v, e.c)));   // si no la ha ofendido, cuenta lo que ve de él
+  if (e.mj) afecto = Math.max(-10, afecto - 2);                                       // fama de mujeriego: le gusta menos
   let accion = mC ? mC[1].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') : 'nada';
   const regla = ACCIONES[accion];
   if (!regla || !regla.estados.includes(e.s) || (accion === 'bebe' && e.em) || e.a + Math.max(0, afecto) < regla.afecto - 3) accion = 'nada';
@@ -228,7 +236,7 @@ async function hablarChica(request, env, origen) {
     env.DB.prepare('DELETE FROM chat_uso WHERE dia < ?1').bind(new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10))
   ]);
 
-  const datos = { n, a, c, s: e.s, l: e.l, r: e.r, v: e.v, hj: e.hj, em: !!e.em };
+  const datos = { n, a, c, s: e.s, l: e.l, r: e.r, v: e.v, hj: e.hj, em: !!e.em, yo: e.yo, mj: !!e.mj };
   const mensajes = [{ role: 'system', content: promptChica(datos) }];
   (e.h || []).slice(-12).forEach(x => {
     const t = limpiarFrase(x && x.t, 240);
