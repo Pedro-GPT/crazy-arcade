@@ -900,7 +900,7 @@ let mejoras  = Object.assign(SIN_MEJORAS(), (E && E.mejoras) || {});   // compra
 let inventario = (E && E.inventario) || {};
 let invJuego   = (E && E.invJuego) || {};                            // poderes de los otros juegos: {juego:{poder:[apuestas]}}                         // poderes comprados: {ruleta:{poder:n}}
 let suerte   = (E && E.suerte) || null;
-let hora     = (E && typeof E.hora==='number') ? E.hora : 10;      // reloj del juego (0-24)
+let hora     = 8;                                                   // reloj del juego (0-24): cada partida empieza a las 8, cuando abre el casino
 let dia      = (E && E.dia) || 1;
 let bienes   = Object.assign({vip:0, coches:[], conduce:-1, casas:{}, armas:{}, guardias:0, alquiler:{}, hijos:[], banco:0, ropa:{}, aspecto:{}, mascotas:{}, mascota:null, mejorasCasa:{}, mision:{i:0,prog:0}, casino:0, casinoCierra:1, casinoVig:0, casinoEchar:1, ciudad:'suerte', ciudades:{}, visitadas:{suerte:1}, protBarco:0, desbloq:{}, billetes:{}, souvenirs:{}}, (E && E.bienes) || {});   // coches, casas, armas...
 bienes.conduce = -1;                              // bebida del bar: {n, ico, nombre} para la próxima jugada
@@ -1495,6 +1495,7 @@ function finPartida(){
 }
 function reiniciar(){
   dinero=SALDO_INICIAL; tiradas=0; historial=[]; efectos=SIN_EFECTOS(); mejoras=SIN_MEJORAS(); inventario={}; suerte=null; bienes=SIN_BIENES(); invJuego={};
+  hora=8; SALA.recalcular(); pintarReloj();                         // al reiniciar, también a las 8 (casino abierto)
   preparados={escudo:false,x2:false,tapar:false}; jugada=null; girando=false;
   BJ.fase='apostar'; BJ.banca=[]; BJ.jug=[]; BJ.jugado=0; pintarMesa(); $('bjRes').innerHTML=''; $('tragaRes').innerHTML='';
   guardarEstado();
