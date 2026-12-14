@@ -5883,7 +5883,9 @@ const SALA = (()=>{
         const enMarcha = cc && (teclas.size || j.ruta.length);
         if(d<9 && !enMarcha && l.atraco){ perderCasino(); continue; }
         if(d<9 && !enMarcha){
-          l.botin=Math.max(1,Math.round(dinero*(.05+.02*nv)));
+          // roban un poco (3-7 %), con tope por robo, y después hay un rato de calma sin ladrones nuevos
+          l.botin=Math.max(1,Math.round(Math.min(dinero*(.02+.01*nv), 50000*ciudadActual().mult)));
+          proxLadron=Math.max(proxLadron,t+45);
           dinero-=l.botin; animarDinero('baja'); guardarEstado(); refrescar(); SFX.perder();
           avisoSala('¡Un ladrón te ha robado '+fmt(l.botin)+'! Atrápalo para recuperarlo.',true);
           l.burbuja={txt:'¡Je, je!',hasta:t+1.5}; l.estado='huye'; l.t0=t; l.ruta=[];
