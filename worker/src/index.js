@@ -160,10 +160,12 @@ function familia(e) {
   return (hj ? ` Tenéis ${hj === 1 ? 'un hijo' : hj + ' hijos'}.` : '') + (e.em ? ' Estás embarazada de él: el bebé nace muy pronto.' : '');
 }
 
-function promptChica(e) {
+export function promptChica(e) {
   const caracter = CARACTERES[e.c] || CARACTERES[0];
   const lugar = e.l === 'cita' ? `en una cita en el restaurante ${limpiarFrase(e.r, 40) || 'del barrio'}`
-    : e.l === 'casa' ? 'en vuestra casa' : 'en la calle del barrio, junto al casino';
+    : e.l === 'casa' ? 'en vuestra casa'
+    : e.l === 'movil' ? 'hablando por teléfono: él te ha llamado al móvil (no estáis juntos; responde como en una llamada)'
+    : 'en la calle del barrio, junto al casino';
   return `Eres ${e.n}, una mujer adulta de unos 25 años que vive en la ciudad de un videojuego de casino (Ruleta de la Suerte). Eres ${caracter}.
 El jugador es un chico que intenta ligar contigo. Ahora mismo estáis ${lugar}. Situación: ${ESTADOS[e.s]}.${familia(e)}${quienEs(e)} Lo que te gusta él ahora: ${e.a} sobre 100.
 ${describirFama(e.v)}

@@ -559,6 +559,38 @@ table.rank tr.top td{color:#ffd700;font-weight:800}
 #marcadorOnline .off{opacity:.45}
 #marcadorOnline .mal{color:#ff8a8a}
 .salaCod{font:900 30px system-ui,sans-serif;letter-spacing:5px;color:#ffcc33}
+/* el móvil: apps, chat con amigos y juegos */
+.movApps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.movApps button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:14px;border:1px solid #4aa3ff55;background:#22304a;color:#fff;font:800 12px system-ui,sans-serif;cursor:pointer}
+.movApps button span{font-size:30px}
+.movApps button i{position:absolute;top:4px;right:8px;background:#e53935;color:#fff;border-radius:10px;padding:1px 6px;font:900 11px system-ui,sans-serif;font-style:normal}
+.movVolver{margin:2px 0 6px;padding:5px 10px;border-radius:8px;border:1px solid #4aa3ff;background:#1c2230;color:#8fd3ff;font:800 12px system-ui,sans-serif;cursor:pointer}
+.movChat{max-height:42vh;min-height:120px;overflow-y:auto;background:#0b0f16;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.movChat div{max-width:80%;align-self:flex-start;background:#2a3346;color:#fff;border-radius:12px;padding:6px 10px;font:14px system-ui,sans-serif}
+.movChat div.yo{align-self:flex-end;background:#1f6f3a}
+.movChat div small{display:block;opacity:.6;font-size:10px}
+.movForm,#negForm,#negVende{display:flex;gap:6px;margin-top:8px}
+.movForm input,#negForm input,#negVende input{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #4aa3ff;background:#0b0f16;color:#fff;font:15px system-ui,sans-serif}
+.movForm button,#negForm button,#negVende button,#negCompra button{padding:8px 12px;border-radius:8px;border:0;background:#4aa3ff;color:#001;font:900 13px system-ui,sans-serif;cursor:pointer}
+.movApuestas{display:flex;gap:6px;justify-content:center;margin:6px 0}
+.movApuestas button{padding:5px 10px;border-radius:8px;border:1px solid #ffd54a77;background:#2a2410;color:#ffd54a;font:800 12px system-ui,sans-serif;cursor:pointer}
+.movApuestas button.sel{background:#ffd54a;color:#201800}
+/* el despacho del casino: comprar el casino a otro jugador */
+#negocia{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+#negocia.ver{display:flex}
+#negocia .caja{background:linear-gradient(180deg,#2b1d12,#160f09);border:2px solid #c9a15a;border-radius:18px;padding:14px;max-width:480px;width:100%;max-height:94vh;display:flex;flex-direction:column;color:#f3e6cc;font:14px system-ui,sans-serif}
+#negocia .cab{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#negSalir{padding:6px 12px;border-radius:8px;border:1px solid #c9a15a;background:#3a2716;color:#ffd99a;font:900 12px system-ui,sans-serif;cursor:pointer}
+#negocia .cuarto{display:flex;align-items:flex-end;justify-content:space-around;margin:10px 0;padding:12px 6px 6px;border-radius:12px;
+  background:linear-gradient(180deg,#5a3d24 0 60%,#7a5432 60% 100%);box-shadow:inset 0 0 0 3px #3a2716}
+#negocia .per{text-align:center;font:800 12px system-ui,sans-serif;color:#fff}
+#negocia .per b{display:block;font-size:44px;line-height:1.1}
+#negocia .escritorio{font-size:40px}
+#negLog{flex:1;min-height:110px;max-height:34vh;overflow-y:auto;background:#0e0a06;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px}
+#negLog .nota{color:#ffd99a;font-style:italic}
+#negCompra{align-items:center;justify-content:space-between;gap:8px;margin-top:8px;background:#3a2716;padding:8px;border-radius:10px}
+#negCompra button.no{background:#e53935;color:#fff}
+#negEspera{color:#ffd99a;font-size:12px;margin-top:4px;min-height:14px}
 #vueloBtns{position:absolute;top:46px;right:10px;display:none;flex-direction:column;gap:6px;z-index:5}
 #vueloBtns button{font:900 12px system-ui,sans-serif;padding:7px 10px;border-radius:10px;background:#1e3a6a;color:#fff;border:1px solid #8fd3ff}
 #mesaAmigos{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:41;display:none;background:rgba(10,8,20,.88);border:1px solid #2ecc71;
@@ -751,6 +783,15 @@ table.rank tr.top td{color:#ffd700;font-weight:800}
 
 <div id="toast"></div>
 
+<div id="negocia"><div class="caja">
+  <div class="cab"><b id="negTit"></b><button id="negSalir">SALIR</button></div>
+  <div class="cuarto"><div class="per"><b id="negYo"></b><span id="negYoN"></span></div><div class="escritorio">🗄️</div><div class="per"><b id="negOtro"></b><span id="negOtroN"></span></div></div>
+  <div id="negLog"></div>
+  <div id="negVende"><input id="negPrecio" inputmode="decimal" placeholder="Lo vendes por... (€)"><button id="negOfrecer">OFRECER</button></div>
+  <div id="negEspera"></div>
+  <div id="negCompra"><span id="negPregunta"></span><span><button id="negSi">SÍ</button> <button id="negNo" class="no">NO</button></span></div>
+  <form id="negForm" autocomplete="off"><input id="negTxt" maxlength="200" placeholder="Escribe aquí..."><button>ENVIAR</button></form>
+</div></div>
 <div id="panel"><div class="caja">
   <div class="cab"><h2 id="panelTit"></h2><span>Tienes <b id="panelDinero"></b></span><button id="btnCerrarPanel" title="Cerrar">✕</button></div>
   <div id="panelCuerpo"></div>
@@ -2901,6 +2942,11 @@ function guardarOtro(id,st){
 }
 function recibirRed(d,cn){
   if(!d || typeof d!=='object') return;
+  if(d.t==='p' && typeof d.a==='string' && typeof d.de==='string'){   // mensaje privado: el anfitrión lo reenvía a todos
+    if(MODO_SALA.host && d.a!==MODO_SALA.id) RED.conns.forEach(c2=>{ if(c2!==cn) try{ c2.send(d); }catch(e){} });
+    if(d.a===MODO_SALA.id && d.de!==MODO_SALA.id) recibirP(d);
+    return;
+  }
   if(d.t==='m' && d.m && typeof d.m==='object'){        // jugadas y estado de las mesas compartidas
     if(MODO_SALA.host){ manejarMesa(d.m); const x={t:'m',m:d.m}; RED.conns.forEach(c2=>{ try{ c2.send(x); }catch(e){} }); }
     else if(d.m.de!==MODO_SALA.id) manejarMesa(d.m);
@@ -2916,12 +2962,12 @@ function recibirRed(d,cn){
 setInterval(()=>{                                     // 10 veces por segundo: mando dónde estoy
   if(!MODO_SALA || !RED.listo) return;
   const st=SALA.estadoRed(); st.n=MODO_SALA.nombre; st.din=Math.floor(dinero+(bienes.banco||0)); st.ci=ciudadActual().id; st.jg=juego;
-  st.ef=Math.floor(dinero); st.mesa=(juego==='poker'||juego==='bj')?SALA.mesaActual(juego):''; st.ocu=ocupadoSolo();
+  st.ef=Math.floor(dinero); st.mesa=(juego==='poker'||juego==='bj')?SALA.mesaActual(juego):''; st.ocu=ocupadoSolo(); st.cs=casinosMios();
   if(MODO_SALA.host){ const j={[MODO_SALA.id]:st}; for(const id in RED.otros) j[id]=RED.otros[id].s;
     const m={t:'todos',j,hora,dia}; RED.conns.forEach(cn=>{ try{ cn.send(m); }catch(e){} }); }
   else if(RED.host){ try{ RED.host.send({t:'yo',id:MODO_SALA.id,s:st}); }catch(e){} }
   if(RED.tic%3===0) tickMesas();
-  if(++RED.tic%10===0){ actualizarListaSala(st); pintarMesaAmigos(); if(juego==='poker'||juego==='bj') refrescar(); }
+  if(++RED.tic%10===0){ revisarCasinoAjeno(); actualizarListaSala(st); pintarMesaAmigos(); if(juego==='poker'||juego==='bj') refrescar(); }
 },100);
 function actualizarListaSala(st){
   const L=[{nombre:MODO_SALA.nombre,dinero:st.din,ciudad:nombreCiudad(st.ci),activo:true,yo:true}];
@@ -3230,33 +3276,241 @@ function refrescarBJMP(){
   else ba.textContent='Jugáis juntos'+(nombres?' con '+nombres:'')+' contra la misma banca. Pulsa REPARTIR: los demás tienen 5 s para apuntarse.';
 }
 
-/* ---------- El móvil (en el avión): dinero, mensajes, tu sala y una minitragaperras ---------- */
+/* ---------- El móvil (en la ciudad y en el avión): llamadas, mensajes, banco, juegos y tu sala ----------
+   Es una pantalla de inicio con apps. movilApp dice cuál está abierta ('inicio', 'llamadas', 'chat:<id>'…). */
 const MENSAJES_AZAR=[['👩 Mamá','¿Has llegado ya? Avisa cuando aterrices.'],['🎩 Don Fortunato','Tengo encargos nuevos para ti, joven.'],
   ['😎 Toni el Rápido','¿Una carrera cuando vuelvas?'],['🕴️ Tu guardaespaldas','Le esperamos en el aeropuerto, jefe.'],
   ['📰 Noticias','El casino de Macao bate su récord de visitas.'],['🏦 Banco','Recuerde: su dinero en el banco da intereses cada minuto.'],
   ['🤑 Desconocido','He visto tu nombre en el ranking. ¿Me prestas algo?'],['🎰 Gran Casino','Esta noche, ruleta con premio doble. ¡Te esperamos!']];
 const SIMB_MOVIL=['🍒','🍋','🍉','⭐','🔔','💎','7️⃣'];
-let mensajesMovil=[], movilRodillos=['🍒','🍋','⭐'], movilRes='';
+let mensajesMovil=[], movilRodillos=['🍒','🍋','⭐'], movilRes='', movilApp='inicio', movilApuesta=100, movilBorrador='';
 function mensajeMovil(de,txt){ mensajesMovil.unshift({de,txt,h:fmtHora()}); mensajesMovil=mensajesMovil.slice(0,12); }
+function premioMovil(premio,txt,bien){
+  dinero+=premio; if(dinero>record){ record=dinero; guardar('rds_record',record); }
+  movilRes=txt; if(bien===2) SFX.granPremio(); else if(bien) SFX.ganar(); else SFX.perder();
+}
 function tirarMovil(a){
   movilRodillos=[0,1,2].map(()=>SIMB_MOVIL[Math.floor(Math.random()*SIMB_MOVIL.length)]);
   const [x,y,z]=movilRodillos, tres=x===y&&y===z, dos=!tres&&(x===y||y===z||x===z);
   const premio = tres ? a*15 : dos ? Math.floor(a*1.5) : 0;      // 3 iguales ×15, 2 iguales ×1,5 (a la larga, gana la máquina)
-  dinero+=premio; if(dinero>record){ record=dinero; guardar('rds_record',record); }
-  movilRes = tres ? '🎉 ¡TRES IGUALES! Ganas '+fmt(premio) : dos ? 'Dos iguales: recuperas '+fmt(premio) : 'Nada esta vez (−'+fmt(a)+')';
-  if(tres) SFX.granPremio(); else if(dos) SFX.ganar(); else SFX.perder();
+  premioMovil(premio, tres ? '🎉 ¡TRES IGUALES! Ganas '+fmt(premio) : dos ? 'Dos iguales: recuperas '+fmt(premio) : 'Nada esta vez (−'+fmt(a)+')', tres?2:dos?1:0);
 }
-function abrirMovil(){
-  if(Math.random()<.6){ const [de,txt]=MENSAJES_AZAR[Math.floor(Math.random()*MENSAJES_AZAR.length)]; mensajeMovil(de,txt); }
-  abrirPanel('📱 TU MÓVIL',C=>{
+function caraCruz(a,elige){                       // aciertas casi la mitad de las veces y cobras el doble
+  const sale=Math.random()<.5?'cara':'cruz', gana=sale===elige && Math.random()<.97;
+  premioMovil(gana?a*2:0,(sale==='cara'?'🪙 Ha salido CARA':'🪙 Ha salido CRUZ')+(gana?': ¡ganas '+fmt(a*2)+'!':': pierdes '+fmt(a)),gana?1:0);
+}
+function dadosMovil(a){                           // tu dado contra el de la banca; si empatáis, gana la banca
+  const t=1+Math.floor(Math.random()*6), b=1+Math.floor(Math.random()*6), gana=t>b;
+  premioMovil(gana?a*2:0,'🎲 Tú '+t+' · Banca '+b+(gana?': ¡ganas '+fmt(a*2)+'!':t===b?': empate, gana la banca':': pierdes '+fmt(a)),gana?1:0);
+}
+function abrirMovil(app){
+  movilApp=app||'inicio';
+  if(!app && Math.random()<.4){ const [de,txt]=MENSAJES_AZAR[Math.floor(Math.random()*MENSAJES_AZAR.length)]; mensajeMovil(de,txt); }
+  abrirPanel('📱 TU MÓVIL',pintarMovil);
+}
+const sinLeerTotal=()=>Object.values(RED.sinLeer).reduce((s,n)=>s+n,0);
+function pintarMovil(C){
+  const ir=a=>{ movilApp=a; movilRes=''; repintarPanel(); }, app=movilApp;
+  const volver=()=>{ const b=document.createElement('button'); b.className='movVolver'; b.textContent='⬅ Inicio'; b.onclick=()=>ir('inicio'); C.appendChild(b); };
+  if(app==='inicio'){
     const V=SALA.vuelo;
-    C.insertAdjacentHTML('beforeend',`<p class="nota">💶 Dinero: <b>${fmt(dinero)}</b> · 🏦 Banco: <b>${fmt(bienes.banco||0)}</b><br>💼 Patrimonio: <b>${fmt(patrimonio())}</b>${V&&V.dest?'<br>✈️ Volando a <b>'+nombreCiudad(V.dest)+'</b>':''}</p>`);
-    C.insertAdjacentHTML('beforeend','<h3 class="sec">💬 Mensajes</h3>'+(mensajesMovil.length?'<p class="nota">'+mensajesMovil.map(m=>`<b>${escHtml(m.de)}</b> <small>${m.h}</small><br>${escHtml(m.txt)}`).join('<br><br>')+'</p>':'<p class="nota">No tienes mensajes.</p>'));
+    C.insertAdjacentHTML('beforeend',`<p class="nota">💶 Dinero: <b>${fmt(dinero)}</b> · 🏦 Banco: <b>${fmt(bienes.banco||0)}</b>${V&&V.dest?'<br>✈️ Volando a <b>'+nombreCiudad(V.dest)+'</b>':''}<br>🕗 ${fmtHora()} · Día ${dia}</p>`);
+    const g=document.createElement('div'); g.className='movApps';
+    const nl=sinLeerTotal();
+    [['📞','Llamadas','llamadas',nl],['💬','Mensajes','mensajes',0],['🏦','Banco','banco',0],['🎮','Juegos','juegos',0],['👥','Sala online','sala',0]].forEach(([ico,nom,id,n])=>{
+      const b=document.createElement('button'); b.innerHTML=`<span>${ico}</span>${nom}${n?'<i>'+n+'</i>':''}`;
+      b.onclick=()=>{ if(id==='banco') abrirBanco(); else ir(id); }; g.appendChild(b); });
+    C.appendChild(g);
+    return;
+  }
+  volver();
+  if(app==='llamadas'){
+    C.insertAdjacentHTML('beforeend','<h3 class="sec">👥 Amigos de tu sala online</h3>');
+    const otros=Object.entries(RED.otros).filter(([,o])=>o.s);
+    if(!salaCodigo) C.insertAdjacentHTML('beforeend','<p class="nota">No estás en ninguna sala online. Créala o únete con el botón 👥 de arriba y podrás hablar con tus amigos.</p>');
+    else if(!otros.length) C.insertAdjacentHTML('beforeend','<p class="nota">Todavía no hay nadie más en tu sala.</p>');
+    otros.forEach(([id,o])=>{ const n=RED.sinLeer[id]||0;
+      filaAccion(C,{ico:'👤',nombre:escHtml(o.s.n)+(n?' · <span style="color:#ff6b6b">'+n+' nuevo'+(n>1?'s':'')+'</span>':''),desc:'En '+nombreCiudad(o.s.ci)+' · '+fmt(+o.s.din||0),boton:'HABLAR',accion:()=>ir('chat:'+id)}); });
+    C.insertAdjacentHTML('beforeend','<h3 class="sec">💕 Chicas que te han dado su número</h3>');
+    const L=SALA.agenda();
+    if(!L.length) C.insertAdjacentHTML('beforeend','<p class="nota">Aún no tienes ningún número. Habla con las chicas del barrio y pídeselo.</p>');
+    const QUE={conocida:'Te dio su número',novia:'❤️ Tu novia',prometida:'💍 Tu prometida',esposa:'💍 Tu mujer'};
+    L.forEach(ch=>filaAccion(C,{ico:ch.s==='esposa'||ch.s==='prometida'?'💍':ch.s==='novia'?'❤️':'📱',nombre:escHtml(ch.nombre),
+      desc:(QUE[ch.s]||'')+(ch.aqui?'':' · está en otra ciudad'),boton:'LLAMAR',off:!ch.aqui,accion:()=>{ cerrarPanel(); SALA.llamarChica(ch.id); }}));
+    return;
+  }
+  if(app.startsWith('chat:')){
+    const id=app.slice(5), o=RED.otros[id]; delete RED.sinLeer[id];
+    C.insertAdjacentHTML('beforeend',`<h3 class="sec">💬 ${escHtml(o&&o.s?o.s.n:'Ya no está en la sala')}</h3><div id="movChat" class="movChat"></div>
+      <form id="movForm" class="movForm" autocomplete="off"><input id="movTxt" maxlength="200" placeholder="Escribe un mensaje..."><button>ENVIAR</button></form>`);
+    const inp=$('movTxt'); inp.value=movilBorrador; inp.oninput=()=>{ movilBorrador=inp.value; };
+    $('movForm').onsubmit=e=>{ e.preventDefault(); const txt=inp.value.trim(); if(!txt) return;
+      if(!enviarP(id,{k:'c',txt})){ aviso('📵 No hay conexión con la sala.',true); return; }
+      (RED.chat[id]=RED.chat[id]||[]).push({y:1,t:txt,h:fmtHora()}); RED.chat[id]=RED.chat[id].slice(-40);
+      inp.value=''; movilBorrador=''; repintarChatAmigo(); };
+    repintarChatAmigo(); setTimeout(()=>{ if(document.activeElement!==inp) inp.focus(); },30);
+    return;
+  }
+  if(app==='mensajes'){
+    C.insertAdjacentHTML('beforeend','<h3 class="sec">💬 Mensajes</h3>'+(mensajesMovil.length?'<p class="nota">'+mensajesMovil.map(m=>`<b>${escHtml(m.de)}</b> <small>${m.h}</small><br>${escHtml(m.txt)}`).join('<br><br>')+'</p>':'<p class="nota">No tienes mensajes nuevos.</p>'));
+    return;
+  }
+  if(app==='sala'){
     C.insertAdjacentHTML('beforeend','<h3 class="sec">👥 Tu sala online</h3>'+(salaCodigo?'<table class="rank" id="onTabla"></table>':'<p class="nota">No estás en ninguna sala. Créala o únete con el botón 👥 de arriba.</p>'));
     if(salaCodigo) pintarSala();
-    C.insertAdjacentHTML('beforeend',`<h3 class="sec">🎰 Minitragaperras</h3><p class="nota" style="text-align:center;font-size:34px;letter-spacing:6px">${movilRodillos.join(' ')}</p><p class="nota" style="text-align:center">${movilRes||'3 iguales: ×15 · 2 iguales: ×1,5'}</p>`);
-    [...new Set([100,10000,Math.max(100,Math.floor(dinero*.01))])].forEach(a=>filaCompra(C,{ico:'🎰',nombre:'Tirar',desc:'Apuestas '+fmt(a)+'.',precio:a,boton:'TIRAR',accion:()=>tirarMovil(a)}));
-  });
+    return;
+  }
+  if(app==='juegos'){
+    const ops=[...new Set([100,10000,Math.max(100,Math.floor(dinero*.01))])]; if(!ops.includes(movilApuesta)) movilApuesta=ops[0];
+    C.insertAdjacentHTML('beforeend',`<h3 class="sec">🎮 Juegos</h3><p class="nota" style="text-align:center;font-size:34px;letter-spacing:6px">${movilRodillos.join(' ')}</p>
+      <p class="nota" style="text-align:center">${escHtml(movilRes||'Elige cuánto apuestas y juega.')}</p>`);
+    const g=document.createElement('div'); g.className='movApuestas';
+    ops.forEach(a=>{ const b=document.createElement('button'); b.textContent=fmt(a); if(a===movilApuesta) b.className='sel'; b.onclick=()=>{ movilApuesta=a; repintarPanel(); }; g.appendChild(b); });
+    C.appendChild(g);
+    const a=movilApuesta;
+    filaCompra(C,{ico:'🎰',nombre:'Tragaperras',desc:'3 iguales: ×15 · 2 iguales: ×1,5.',precio:a,boton:'TIRAR',accion:()=>tirarMovil(a)});
+    filaCompra(C,{ico:'🪙',nombre:'Cara',desc:'Si sale cara, cobras el doble.',precio:a,boton:'CARA',accion:()=>caraCruz(a,'cara')});
+    filaCompra(C,{ico:'🪙',nombre:'Cruz',desc:'Si sale cruz, cobras el doble.',precio:a,boton:'CRUZ',accion:()=>caraCruz(a,'cruz')});
+    filaCompra(C,{ico:'🎲',nombre:'Dados contra la banca',desc:'Si sacas más que la banca, cobras el doble.',precio:a,boton:'TIRAR',accion:()=>dadosMovil(a)});
+  }
+}
+function repintarChatAmigo(){
+  const L=$('movChat'); if(!L || !movilApp.startsWith('chat:')) return;
+  const m=RED.chat[movilApp.slice(5)]||[];
+  L.innerHTML=m.length?m.map(x=>`<div class="${x.y?'yo':''}"><span>${escHtml(x.t)}</span><small>${x.h}</small></div>`).join(''):'<p class="nota">Aún no habéis hablado. ¡Escríbele!</p>';
+  L.scrollTop=1e9;
+}
+
+/* ---------- Online: mensajes entre jugadores, venta del casino y prohibir la entrada ----------
+   Los amigos solo están conectados con el anfitrión. Cada mensaje privado lleva de (quién) y a (para quién):
+   el anfitrión lo reenvía a todos y cada uno se queda con los que son para él. */
+RED.chat={}; RED.sinLeer={};
+function enviarP(a,obj){
+  if(!MODO_SALA || !RED.listo) return false;
+  const m=Object.assign({t:'p',de:MODO_SALA.id,n:MODO_SALA.nombre,a},obj);
+  if(MODO_SALA.host){ RED.conns.forEach(c=>{ try{ c.send(m); }catch(e){} }); return true; }
+  if(RED.host){ try{ RED.host.send(m); return true; }catch(e){} }
+  return false;
+}
+function recibirP(d){
+  const n=String(d.n||'Alguien').slice(0,16), txt=typeof d.txt==='string'?d.txt.slice(0,200):'';
+  if(d.k==='c' && txt){
+    (RED.chat[d.de]=RED.chat[d.de]||[]).push({y:0,t:txt,h:fmtHora()}); RED.chat[d.de]=RED.chat[d.de].slice(-40);
+    if(panelPintar===pintarMovil && movilApp==='chat:'+d.de) repintarChatAmigo();
+    else { RED.sinLeer[d.de]=(RED.sinLeer[d.de]||0)+1; aviso('💬 '+n+': '+txt+'  (📱 MÓVIL → Llamadas)'); }
+    mensajeMovil('💬 '+n,txt); SFX.compra();
+    return;
+  }
+  if(d.k==='np'){                                  // alguien quiere comprarme el casino
+    const ci=String(d.ci||'');
+    if(!datosCiudad(ci).casino){ enviarP(d.de,{k:'nx',txt:'Ese casino ya no es mío.'}); return; }
+    if(NEG && !NEG.cerrado && NEG.otro!==d.de){ enviarP(d.de,{k:'nx',txt:'Ahora estoy negociando con otra persona.'}); return; }
+    abrirNegocio({ci,otro:d.de,on:n,yoDueno:true});
+    return;
+  }
+  if(!NEG || d.de!==NEG.otro || NEG.cerrado) return;
+  if(d.k==='nc' && txt) negLog(n,txt);
+  else if(d.k==='no' && !NEG.yoDueno){ NEG.oferta=Math.max(1,Math.floor(+d.precio||0)); negLog('','🏷️ '+n+' te lo vende por '+fmt(NEG.oferta)+'. ¿Lo compras?'); SFX.compra(); }
+  else if(d.k==='nr' && NEG.yoDueno) respuestaVenta(!!d.si);
+  else if(d.k==='nx'){ negLog('','👋 '+n+' se ha ido del despacho.'+(txt?' ('+txt+')':'')); NEG.cerrado=true; }
+  pintarNegocio();
+}
+const horaAbs=()=>dia*24+hora;
+function fmtAbs(h){ const d=Math.floor(h/24), x=h-d*24, hh=Math.floor(x), mm=Math.floor((x-hh)*6)*10; return 'día '+d+' a las '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'); }
+function ponerCasino(ci,datos){                    // cambia tu casino de una ciudad (la actual vive en bienes)
+  if(ci===ciudadActual().id){ Object.assign(bienes,datos); return; }
+  bienes.ciudades=bienes.ciudades||{}; bienes.ciudades[ci]=Object.assign(CIUDAD_NUEVA(),bienes.ciudades[ci]||{},datos);
+}
+const casinosMios=()=>CIUDADES.filter(ci=>datosCiudad(ci.id).casino).map(ci=>{ const d=datosCiudad(ci.id), v=d.casinoVeto;
+  return [ci.id, d.casinoCierra?1:0, v&&v.h>horaAbs()?v.id:'', v?v.h:0]; });
+function duenoOtro(ci){                            // otro jugador de tu sala que es dueño del casino de esa ciudad
+  if(!MODO_SALA) return null;
+  for(const id in RED.otros){ const s=RED.otros[id].s, c=s&&Array.isArray(s.cs)?s.cs.find(x=>Array.isArray(x)&&x[0]===ci):null;
+    if(c) return {id,n:String(s.n||'Alguien'),cierra:!!c[1],veto:c[2]||'',vh:+c[3]||0}; }
+  return null;
+}
+function vetado(){ const o=!bienes.casino&&duenoOtro(ciudadActual().id); return !!o && o.veto===MODO_SALA.id && horaAbs()<o.vh; }
+let firmaAjeno='', vetoVisto='';
+function revisarCasinoAjeno(){                     // una vez por segundo, en una sala online
+  const o=duenoOtro(ciudadActual().id), f=o?o.id+'|'+o.cierra+'|'+o.veto+'|'+o.vh:'';
+  if(f!==firmaAjeno){ firmaAjeno=f; SALA.recalcular(); }
+  if(vetado() && vetoVisto!==o.id+o.vh){ vetoVisto=o.id+o.vh; aviso('🚫 '+o.n+' te ha prohibido jugar en su casino hasta el '+fmtAbs(o.vh)+'.',true); mensajeMovil('🚫 '+o.n,'No puedes jugar en mi casino hasta el '+fmtAbs(o.vh)+'.'); }
+  if(!bienes.casino && SALA.enElCasino && casinoProhibido()){ cierrePendiente=true; intentarCierre(); }
+}
+
+/* ---------- El despacho: comprar el casino a otro jugador ---------- */
+let NEG=null;          // {ci, otro, on (su nombre), yoDueno, log, oferta, cerrado}
+function empezarNegocio(o){
+  const ci=ciudadActual().id;
+  if(!enviarP(o.id,{k:'np',ci})){ aviso('📵 No hay conexión con la sala.',true); return; }
+  cerrarPanel(); SALA.soltarTeclas();
+  abrirNegocio({ci,otro:o.id,on:o.n,yoDueno:false});
+}
+function abrirNegocio(x){
+  NEG=Object.assign({log:[],oferta:0,cerrado:false},x);
+  if(x.yoDueno){ negLog('','💼 '+x.on+' quiere comprarte el casino de '+nombreCiudad(x.ci)+'. Hablad y, cuando quieras, escribe un precio y pulsa OFRECER.'); SFX.compra(); }
+  else negLog('','Has entrado en el despacho de '+x.on+', que tiene el casino. Hablad y espera a que te diga un precio.');
+  $('negPrecio').value=''; $('negTxt').value='';
+  $('negocia').classList.add('ver'); SALA.soltarTeclas(); pintarNegocio();
+  setTimeout(()=>$('negTxt').focus(),60);
+}
+function negLog(n,t){ if(!NEG) return; NEG.log.push({n,t}); NEG.log=NEG.log.slice(-40); }
+function pintarNegocio(){
+  if(!NEG) return;
+  $('negTit').textContent='🤝 Despacho del casino · '+nombreCiudad(NEG.ci);
+  $('negYo').textContent=(NEG.yoDueno?'👑':'💼'); $('negYoN').textContent=MODO_SALA.nombre+(NEG.yoDueno?' · casino':'');
+  $('negOtro').textContent=(NEG.yoDueno?'💼':'👑'); $('negOtroN').textContent=NEG.on+(NEG.yoDueno?'':' · casino');
+  const L=$('negLog'); L.innerHTML=NEG.log.map(m=>m.n?`<div><b>${escHtml(m.n)}:</b> ${escHtml(m.t)}</div>`:`<div class="nota">${escHtml(m.t)}</div>`).join(''); L.scrollTop=1e9;
+  const abierto=!NEG.cerrado;
+  $('negVende').style.display=abierto&&NEG.yoDueno?'flex':'none';
+  $('negCompra').style.display=abierto&&!NEG.yoDueno&&NEG.oferta?'flex':'none';
+  $('negForm').style.display=abierto?'flex':'none';
+  $('negEspera').textContent=abierto&&NEG.yoDueno&&NEG.oferta?'Esperando su respuesta a '+fmt(NEG.oferta)+'…':'';
+  if(abierto&&!NEG.yoDueno&&NEG.oferta) $('negPregunta').innerHTML='¿Lo compras por <b>'+fmt(NEG.oferta)+'</b>?'+(dinero<NEG.oferta?'<br><small>Llevas encima '+fmt(dinero)+': si te falta, saca del banco.</small>':'');
+  $('negSalir').textContent=abierto?'SALIR':'CERRAR';
+}
+function leerPrecio(s){ const x=String(s).replace(/[\s€.]/g,'').replace(',','.'); const v=Number(x); return isFinite(v)&&v>=1?Math.floor(v):0; }
+function ofrecerPrecio(){
+  if(!NEG||!NEG.yoDueno||NEG.cerrado) return;
+  const p=leerPrecio($('negPrecio').value);
+  if(!p){ negLog('','Escribe un precio en euros (por ejemplo 10).'); pintarNegocio(); return; }
+  if(!enviarP(NEG.otro,{k:'no',precio:p})){ negLog('','📵 No hay conexión con la sala.'); pintarNegocio(); return; }
+  NEG.oferta=p; negLog('','🏷️ Le has dicho: lo compras por '+fmt(p)+'. Tiene que responder sí o no.'); pintarNegocio();
+}
+function contestarOferta(si){                      // el que compra pulsa SÍ o NO
+  if(!NEG||NEG.yoDueno||!NEG.oferta||NEG.cerrado) return;
+  const p=NEG.oferta;
+  if(si){
+    if(dinero<p){ negLog('','No llevas '+fmt(p)+' encima. Saca dinero del banco (📱 MÓVIL → Banco) y vuelve a pulsar SÍ.'); pintarNegocio(); return; }
+    if(!enviarP(NEG.otro,{k:'nr',si:true})){ negLog('','📵 No hay conexión con la sala.'); pintarNegocio(); return; }
+    dinero-=p; animarDinero('baja');
+    ponerCasino(NEG.ci,{casino:1,casinoCierra:1,casinoVig:0,casinoEchar:1,casinoVeto:null});
+    negLog('','🎉 ¡Trato hecho! El casino de '+nombreCiudad(NEG.ci)+' es tuyo por '+fmt(p)+'.'); NEG.cerrado=true;
+    confeti(150); SFX.granPremio(); guardarEstado(); refrescar(); SALA.recalcular();
+  } else {
+    enviarP(NEG.otro,{k:'nr',si:false}); negLog('','Le has dicho que NO a '+fmt(p)+'.'); NEG.oferta=0;
+  }
+  pintarNegocio();
+}
+function respuestaVenta(si){                       // al dueño le llega el sí o el no
+  const p=NEG.oferta;
+  if(!p) return;
+  if(si){
+    dinero+=p; if(dinero>record){ record=dinero; guardar('rds_record',record); } animarDinero('sube');
+    ponerCasino(NEG.ci,{casino:0,casinoVig:0,casinoVeto:null});
+    negLog('','🤝 '+NEG.on+' ha dicho que SÍ: te ha pagado '+fmt(p)+' y el casino ya es suyo.'); NEG.cerrado=true;
+    SFX.granPremio(); guardarEstado(); refrescar(); SALA.recalcular();
+  } else { negLog('','❌ '+NEG.on+' ha dicho que NO a '+fmt(p)+'. Puedes ofrecerle otro precio.'); NEG.oferta=0; }
+}
+function salirNegocio(){
+  if(NEG && !NEG.cerrado) enviarP(NEG.otro,{k:'nx'});
+  NEG=null; $('negocia').classList.remove('ver'); $('negTxt').blur(); $('negPrecio').blur();
+}
+function hablarNegocio(e){
+  e.preventDefault(); if(!NEG||NEG.cerrado) return;
+  const txt=$('negTxt').value.trim(); if(!txt) return;
+  if(!enviarP(NEG.otro,{k:'nc',txt})){ negLog('','📵 No hay conexión con la sala.'); pintarNegocio(); return; }
+  negLog(MODO_SALA.nombre,txt); $('negTxt').value=''; pintarNegocio();
 }
 
 /* ---------- Encargos de Don Fortunato ---------- */
@@ -3327,7 +3581,13 @@ function oscuridad(){                       // 0 de día · 0,6 de noche
   if(hora<7) return (7-hora)/2*.6;
   return 0;
 }
-const casinoCerrado=()=> (hora>=22||hora<8) && !(bienes.casino && !bienes.casinoCierra);
+function casinoCerrado(){            // de noche cierra, salvo que su dueño (tú u otro de tu sala online) lo deje abierto
+  if(!(hora>=22||hora<8)) return false;
+  if(bienes.casino) return !!bienes.casinoCierra;
+  const o=duenoOtro(ciudadActual().id);
+  return o ? o.cierra : true;
+}
+const casinoProhibido=()=> casinoCerrado() || vetado();   // vetado: el dueño te ha prohibido entrar un día
 function fmtHora(){ const h=Math.floor(hora), m=Math.floor((hora-h)*6)*10; return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'); }
 const cruza=(a,b,x)=> a<=b ? (x>a&&x<=b) : (x>a||x<=b);
 let cierrePendiente=false, durmioHoy=false;
@@ -3343,12 +3603,13 @@ function avanzarHora(dh){
   if(Math.floor(a)!==Math.floor(b)) guardarEstado();
 }
 function intentarCierre(){
-  if(!casinoCerrado()){ cierrePendiente=false; return; }
+  if(!casinoProhibido()){ cierrePendiente=false; return; }
   if(ocupado()) return;                       // espera a que termine la jugada
   cierrePendiente=false;
   if(bienes.casino){ if(SALA.enElCasino) aviso('🌙 Tu casino ha cerrado: dentro solo quedáis tú y tus guardias.'); return; }   // al dueño no le echan
   if(juego!=='sala') cambiarJuego('sala');
-  SALA.echarDelCasino();
+  const o=vetado()&&duenoOtro(ciudadActual().id);
+  SALA.echarDelCasino(o?'🚫 '+o.n+' te ha prohibido jugar en su casino hasta el '+fmtAbs(o.vh)+'.':'');
 }
 function nocheEnLaCalle(){
   if(durmioHoy || SALA.enCasa){ bienes.nochesFuera=0; return; }
@@ -3403,8 +3664,8 @@ const PALETAS={
               ruleta:['#0a3a2a','#14523c'],bj:['#3a2a0a','#524014'],traga:['#0a1a3a','#14285a'],arbol:'cerezo',casa:'pagoda',letrero:'#ffcc33'},
 };
 const PRECIO_PROT_BARCO=250000, PROB_AVION=.01, PROB_PIRATA=.02, T_VUELO=60;
-const DE_CIUDAD=['casas','mejorasCasa','casino','casinoCierra','casinoVig','casinoEchar','coches','mision','alquiler'];
-const CIUDAD_NUEVA=()=>({casas:{},mejorasCasa:{},casino:0,casinoCierra:1,casinoVig:0,casinoEchar:1,coches:[],mision:{i:0,prog:0},alquiler:{}});
+const DE_CIUDAD=['casas','mejorasCasa','casino','casinoCierra','casinoVig','casinoEchar','casinoVeto','coches','mision','alquiler'];
+const CIUDAD_NUEVA=()=>({casas:{},mejorasCasa:{},casino:0,casinoCierra:1,casinoVig:0,casinoEchar:1,casinoVeto:null,coches:[],mision:{i:0,prog:0},alquiler:{}});
 const ciudadActual=()=>CIUDADES.find(ci=>ci.id===bienes.ciudad)||CIUDADES[0];
 const paleta=()=>PALETAS[ciudadActual().id]||PALETAS.suerte;
 const nombreCiudad=id=>(CIUDADES.find(ci=>ci.id===id)||CIUDADES[0]).nombre;
@@ -3442,20 +3703,36 @@ function morir(ico,tit,txt){
 
 function abrirMiCasino(){
   abrirPanel('🎰 EL CASINO',C=>{
+    const otro=!bienes.casino && duenoOtro(ciudadActual().id);
+    if(otro){                                     // en la sala online, el casino ya es de otro jugador
+      C.insertAdjacentHTML('beforeend',`<div class="negocio"><span class="cara">👑</span><div class="dice">Este casino es de <b>${escHtml(otro.n)}</b>, de tu sala online.</div></div>
+        <p class="nota">Nadie más puede comprarlo. Si lo quieres, tendrás que negociar con ${escHtml(otro.n)}: entraréis los dos en su despacho, hablaréis y te dirá un precio. Tú dices sí o no.</p>
+        <p class="nota">Por la noche: <b>${otro.cierra?'cierra (de 22:00 a 8:00 no se puede jugar)':'está abierto, se puede jugar toda la noche'}</b>.</p>`);
+      filaAccion(C,{ico:'🤝',nombre:'Negociar con '+escHtml(otro.n),desc:'Le llega un aviso y entráis los dos en el despacho.',boton:'NEGOCIAR',accion:()=>empezarNegocio(otro)});
+      return;
+    }
     if(!bienes.casino){
       C.insertAdjacentHTML('beforeend',`<div class="negocio"><span class="cara">🎰</span><div class="dice">El casino está a la venta por <b>${fmt(precioCasino())}</b>.</div></div>
         <p class="nota">Si lo compras, cobras sus ganancias cada minuto y tomas las decisiones: si cierra de noche, si se echa a los que se arruinan y cuánta vigilancia pones contra los atracos.</p>`);
       filaCompra(C,{ico:'🎰',nombre:'Comprar el casino',desc:'Todo el casino y la sala VIP pasan a ser tuyos.',precio:precioCasino(),lujo:1,
-        accion:()=>{ Object.assign(bienes,{casino:1,casinoCierra:1,casinoVig:0,casinoEchar:1}); confeti(150); SFX.granPremio(); aviso('🎰 ¡Ahora el casino es tuyo!'); }});
+        accion:()=>{ Object.assign(bienes,{casino:1,casinoCierra:1,casinoVig:0,casinoEchar:1,casinoVeto:null}); confeti(150); SFX.granPremio(); aviso('🎰 ¡Ahora el casino es tuyo!'); }});
       return;
     }
     const V=VIGILANCIA[bienes.casinoVig||0];
     C.insertAdjacentHTML('beforeend',`<div class="negocio"><span class="cara">👑</span><div class="dice">Eres el dueño del casino. Te da <b>${fmt(gananciaCasino())}</b> cada minuto.</div></div>
       <p class="nota">Vigilancia: <b>${V.nombre}</b>. Probabilidad de atraco cada minuto: <b>${(V.prob*(bienes.casinoEchar?1:1.5)*100).toLocaleString('es-ES')} %</b>.</p>`);
-    filaAccion(C,{ico:'🌙',nombre:'¿Cierra por la noche?',desc:bienes.casinoCierra?'Sí: de 22:00 a 8:00 se cierra y todos fuera.':'No: está abierto toda la noche y puedes dormir en tu despacho.',
+    filaAccion(C,{ico:'🌙',nombre:'¿Cierra por la noche?',desc:(bienes.casinoCierra?'Sí: de 22:00 a 8:00 se cierra y todos fuera.':'No: está abierto toda la noche y puedes dormir en tu despacho.')+(enSala()?(bienes.casinoCierra?' Nadie de tu sala puede jugar de noche.':' Los de tu sala también pueden jugar de noche.'):''),
       boton:bienes.casinoCierra?'SÍ, CIERRA':'NO, ABIERTO',accion:()=>{ bienes.casinoCierra=bienes.casinoCierra?0:1; SALA.recalcular(); guardarEstado(); repintarPanel(); }});
     filaAccion(C,{ico:'🕴️',nombre:'Si alguien se arruina',desc:bienes.casinoEchar?'Tus guardias lo echan a la calle.':'Le dejas quedarse (hay algo más de riesgo de atraco).',
       boton:bienes.casinoEchar?'ECHARLO':'DEJARLE',accion:()=>{ bienes.casinoEchar=bienes.casinoEchar?0:1; guardarEstado(); repintarPanel(); }});
+    if(enSala()){                                 // prohibir la entrada a uno de tu sala durante un día, una sola vez
+      const V=bienes.casinoVeto, otros=Object.entries(RED.otros).filter(([,o])=>o.s);
+      C.insertAdjacentHTML('beforeend','<h3 class="sec">🚫 Prohibir la entrada (solo una vez)</h3>');
+      if(V) C.insertAdjacentHTML('beforeend','<p class="nota">Ya lo has usado con <b>'+escHtml(V.n)+'</b>: '+(horaAbs()<V.h?'no puede jugar aquí hasta el '+fmtAbs(V.h)+'.':'ya puede volver.')+'</p>');
+      else if(!otros.length) C.insertAdjacentHTML('beforeend','<p class="nota">No hay nadie más en tu sala.</p>');
+      else otros.forEach(([id,o])=>filaAccion(C,{ico:'🚫',nombre:escHtml(o.s.n),desc:'No podrá jugar en tu casino durante un día. Solo puedes hacerlo una vez.',boton:'PROHIBIR',
+        accion:()=>{ if(bienes.casinoVeto) return; bienes.casinoVeto={id,n:String(o.s.n).slice(0,16),h:horaAbs()+24}; guardarEstado(); repintarPanel(); aviso('🚫 '+o.s.n+' no puede jugar en tu casino hasta el '+fmtAbs(bienes.casinoVeto.h)+'.'); }}));
+    }
     C.insertAdjacentHTML('beforeend','<h3 class="sec">🛡 Vigilancia contra atracos</h3><p class="nota">Los atracadores vienen a por ti para quedarse con el casino. Cuanta más vigilancia, menos atracos.</p>');
     VIGILANCIA.forEach((v,k)=>{ if(!k) return;
       filaCompra(C,{ico:['','👮','📹','🪖'][k],nombre:v.nombre,desc:'Atracos: '+(v.prob*100).toLocaleString('es-ES')+' % cada minuto.',precio:v.precio,lujo:k===3,
@@ -4348,6 +4625,19 @@ const SALA = (()=>{
     $('zonaSala').classList.add('chateando'); $('chatChica').classList.add('ver');
     pintarChat(); setTimeout(()=>{ if(chat) $('chTxt').focus(); },60);
   }
+  function agenda(){                 // chicas que te han dado su número (aqui: está en esta ciudad)
+    const A=amor();
+    return Object.keys(A.chicas).filter(k=>A.chicas[k].s && A.chicas[k].s!=='desconocida').map(k=>{ const D=A.chicas[k], p=CHICAS.find(q=>q.chica&&q.chica.id===k)||(pareja.chica&&pareja.chica.id===k?pareja:null);
+      return {id:k,nombre:D.nombre||(p&&p.chica.nombre)||'?',s:D.s,aqui:!!p}; });
+  }
+  function llamarChica(id){
+    if(vuelo){ avisoSala('📵 En el avión no hay cobertura.'); return; }
+    if(cine||citaR||boda||chat) return;
+    const p=CHICAS.find(q=>q.chica&&q.chica.id===id)||(pareja.chica&&pareja.chica.id===id?pareja:null);
+    if(!p){ avisoSala('📵 No contesta: está en otra ciudad.'); return; }
+    if(p.caido||t<(p.enfado||0)){ avisoSala('📵 '+p.chica.nombre+' no te coge el teléfono.',true); return; }
+    SFX.compra(); abrirChat(p,'movil');
+  }
   function cerrarChat(){
     if(!chat) return;
     chat.p.habla=false; chat=null;
@@ -4393,7 +4683,7 @@ const SALA = (()=>{
     const m=txt.toLowerCase(); let afecto=Math.floor(Math.random()*5)-1, accion='nada', texto;
     if(/tonta|fea|idiota|gorda|imb[eé]cil|c[aá]llate|pesada/.test(m)){ afecto=-8; texto=azar(['¡Pero qué maleducado!','Mira, déjame en paz.']); if(D.a<15) accion='adios'; }
     else if(/n[uú]mero|tel[eé]fono|whats/.test(m)){ if(D.s==='desconocida'&&D.a+3>=20){ afecto=3; texto='Vale, apunta... ¡y llámame!'; accion='numero'; } else texto=D.s==='desconocida'?'Uy, todavía no te conozco tanto.':'¡Pero si ya lo tienes!'; }
-    else if(/cenar|cena|quedar|cita/.test(m) && lugar==='calle'){ if(D.s!=='desconocida'&&D.a>=30){ texto='¡Vale! Nos vemos en el restaurante.'; accion='cita'; } else texto='Mmm... quizá otro día.'; }
+    else if(/cenar|cena|quedar|cita/.test(m) && (lugar==='calle'||lugar==='movil')){ if(D.s!=='desconocida'&&D.a>=30){ texto='¡Vale! Nos vemos en el restaurante.'; accion='cita'; } else texto='Mmm... quizá otro día.'; }
     else if(/novia|salir conmigo/.test(m)){ if(D.s==='conocida'&&D.a+5>=55){ afecto=5; texto='¡Sí! ¡Claro que quiero!'; accion='novia'; } else texto='Vamos poco a poco, ¿vale?'; }
     else if(/casar|matrimonio/.test(m)){ if(D.s==='novia'&&D.a+8>=80){ afecto=8; texto='¡SÍ! ¡Sí, quiero!'; accion='boda'; } else texto='¿Casarnos? ¡Qué prisa tienes!'; }
     else if(/beb[eé]|hijo|ni[ñn]o|embaraz/.test(m) && D.s==='esposa'){ if(!amor().embarazo&&D.a>=70){ afecto=4; texto='¡Sí! ¡Me encantaría tener un bebé contigo!'; accion='bebe'; } else texto=amor().embarazo?'¡Ya queda poco para conocerle!':'Mmm... todavía no, ¿vale?'; }
@@ -4866,7 +5156,7 @@ const SALA = (()=>{
     c.fillStyle=Math.floor(t*2)%2?'#ff2b2b':'#550000'; c.fillRect(x+w-33,y-46,2,4);
     neon('AEROPUERTO',x+w/2-20,y+10,'#8fd3ff',15);
   }});
-  let vuelo=null, vbEstado='';
+  let vuelo=null, vbEstado=null;
   // --- Amigos de la sala online ---
   let pasajero=null;                     // id del amigo con el que vas de pasajero
   const otrosRed=()=>Object.entries(RED.otros).filter(([,o])=>o.s);
@@ -5689,20 +5979,20 @@ const SALA = (()=>{
     c.globalCompositeOperation='source-over';
   }
   // --- Puerta del casino: cerrada por la noche ---
-  solidos.push({...R(256,CH-T,64,T), si:()=>casinoCerrado() && !bienes.casino});
+  solidos.push({...R(256,CH-T,64,T), si:()=>casinoProhibido() && !bienes.casino});
   // con el casino cerrado no queda nadie dentro (salvo tú y tus guardias)
   const CASINO_ENTERO=R(0,0,960,CH);
   const vaciado=p=>{ if(p.enCasino===undefined) p.enCasino=!p.fuera && dentro(p.x,p.y,CASINO_ENTERO); return p.enCasino && casinoCerrado(); };
   objetos.push({y:CH,dibujar(){ if(!casinoCerrado()) return;
     c.fillStyle='#8fd3ffaa'; c.fillRect(256,CH-T+2,64,T-2); c.fillStyle='#ffcc33'; c.fillRect(287,CH-T+2,2,T-2);
     c.fillStyle='#d0021b'; c.fillRect(270,CH+2,36,9); c.fillStyle='#fff'; c.font='6px '+FUENTE; c.textAlign='center'; c.textBaseline='top'; c.fillText('CERRADO',288,CH+4); }});
-  function echarDelCasino(){
+  function echarDelCasino(txt){
     const j=jugador; if(fuera(j.x,j.y) || enCasa) return false;
     if(conduciendo()) bajar();
     Object.assign(j,{x:288,y:446,ruta:[],dir:'d',auto:null,vuelta:null});
     escoltas.forEach((g,k)=>{ if(!g.mision){ g.x=j.x+(k%2?11:-11); g.y=j.y+8; } });
     rejilla=null;
-    avisoSala('🌙 El casino cierra por la noche. Vuelve a partir de las 8:00.',true);
+    avisoSala(txt||'🌙 El casino cierra por la noche. Vuelve a partir de las 8:00.',true);
     return true;
   }
   // --- Entrar en tus casas ---
@@ -6153,9 +6443,9 @@ const SALA = (()=>{
   /* ---------- Bucle ---------- */
   function actualizar(dt){
     t+=dt;
-    if(cine){ escena(dt); for(const w of RUEDAS) w.ang+=w.vel*dt; return; }
+    if(cine){ if(vbEstado!=='cine'){ vbEstado='cine'; $('vueloBtns').style.display='none'; } escena(dt); for(const w of RUEDAS) w.ang+=w.vel*dt; return; }
     const vb = vuelo && (vuelo.fase==='aire'||vuelo.fase==='cabina') ? vuelo.fase : '';
-    if(vb!==vbEstado){ vbEstado=vb; $('vueloBtns').style.display=vb?'flex':'none'; $('btnVentana').style.display=vb==='aire'?'':'none'; }
+    if(vb!==vbEstado){ vbEstado=vb; $('vueloBtns').style.display='flex'; $('btnVentana').style.display=vb==='aire'?'':'none'; }   // el móvil, siempre; la ventanilla, solo volando
     if(vuelo){ actualizarVuelo(dt); return; }
     if(enCasa){ actualizarCasa(dt); return; }
     if(citaR||boda){ ponerPista(null); if(citaR) actualizarCita(dt); else actualizarBoda(dt); return; }
@@ -6379,6 +6669,9 @@ const SALA = (()=>{
   $('btnAtacar').onclick=()=>{ audio(); atacar(); };
   $('btnMisCosas').onclick=()=>{ audio(); abrirMisCosas(); };
   $('btnMovil').onclick=()=>{ audio(); abrirMovil(); };
+  $('negSalir').onclick=salirNegocio; $('negOfrecer').onclick=ofrecerPrecio; $('negForm').onsubmit=hablarNegocio;
+  $('negSi').onclick=()=>contestarOferta(true); $('negNo').onclick=()=>contestarOferta(false);
+  $('negPrecio').addEventListener('keydown',e=>{ if(e.key==='Enter') ofrecerPrecio(); });
   $('btnVentana').onclick=()=>{ audio(); alternarVentana(); };
   window.addEventListener('resize',()=>{ if(anim) medir(); });
   window.addEventListener('blur',()=>teclas.clear());
@@ -6398,14 +6691,14 @@ const SALA = (()=>{
     },
     parar(){ if(anim) cancelAnimationFrame(anim); anim=null; teclas.clear(); },
     soltarTeclas(){ teclas.clear(); jugador.ruta=[]; },
-    expulsar, volverAEntrar, get enEscena(){ return !!cine; }, get faseEscena(){ return cine&&cine.fase; },
+    agenda, llamarChica, expulsar, volverAEntrar, get enEscena(){ return !!cine; }, get faseEscena(){ return cine&&cine.fase; },
     avanzar(seg){ for(let k=0;k<seg*30;k++) actualizar(1/30); },     // para pruebas
     tecla(e,abajo){
       if(cine){ e.preventDefault&&e.preventDefault(); return; }
       if(citaR||boda) return;
       const mov=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS'];
       if(mov.includes(e.code)){ e.preventDefault(); abajo ? teclas.add(e.code) : teclas.delete(e.code); return; }
-      if(abajo && vuelo && e.code==='KeyM'){ e.preventDefault(); abrirMovil(); return; }
+      if(abajo && e.code==='KeyM'){ e.preventDefault(); abrirMovil(); return; }
       if(abajo && vuelo && e.code==='KeyV'){ e.preventDefault(); alternarVentana(); return; }
       if(abajo && (e.code==='KeyQ'||e.code==='KeyF')){ e.preventDefault(); if(!enCasa&&!vuelo) atacar(); return; }
       if(abajo && ['KeyE','Space','Enter'].includes(e.code)){ e.preventDefault(); usar(); }
@@ -6492,6 +6785,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='KeyP' && !(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){ e.preventDefault(); pausar(true); return; }
   if($('tienda').classList.contains('ver')){ if(e.code==='Escape') cerrarTienda(); return; }
   if($('bar').classList.contains('ver')){ if(e.code==='Escape') cerrarBar(); return; }
+  if($('negocia').classList.contains('ver')) return;                 // en el despacho, el teclado es para escribir
   if($('panel').classList.contains('ver')){ if(e.code==='Escape') cerrarPanel(); return; }
   if($('fin').classList.contains('ver')) return;
   if(juego==='sala'){ SALA.tecla(e,true); return; }

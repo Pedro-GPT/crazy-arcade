@@ -193,7 +193,7 @@ test('sala online: como mucho 10 jugadores activos', async () => {
 });
 
 // --- Chicas (IA) ---
-import { leerRespuesta, describirFama, bonoFama } from './src/index.js';
+import { leerRespuesta, describirFama, bonoFama, promptChica } from './src/index.js';
 const chica = (cuerpo) => mf.dispatchFetch(`${URL_BASE}/chica`, {
   method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: ORIGEN }, body: JSON.stringify(cuerpo)
 });
@@ -254,4 +254,10 @@ test('chica: la fama de mujeriego resta cariño', () => {
   const e = { n: 'Lucía', s: 'conocida', a: 40, c: 1 };
   assert.equal(leerRespuesta('Hola. AFECTO: 3 ACCION: nada', e).afecto, 3);
   assert.equal(leerRespuesta('Hola. AFECTO: 3 ACCION: nada', { ...e, mj: true }).afecto, 1);
+});
+
+test('chica: si él la llama al móvil, sabe que es una llamada', () => {
+  const e = { n: 'Lucía', s: 'conocida', a: 40, c: 1 };
+  assert.match(promptChica({ ...e, l: 'movil' }), /teléfono/);
+  assert.match(promptChica({ ...e, l: 'calle' }), /en la calle del barrio/);
 });
