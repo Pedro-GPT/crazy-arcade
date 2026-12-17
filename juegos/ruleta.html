@@ -591,6 +591,15 @@ table.rank tr.top td{color:#ffd700;font-weight:800}
 #negCompra{align-items:center;justify-content:space-between;gap:8px;margin-top:8px;background:#3a2716;padding:8px;border-radius:10px}
 #negCompra button.no{background:#e53935;color:#fff}
 #negEspera{color:#ffd99a;font-size:12px;margin-top:4px;min-height:14px}
+.disZona{display:flex;gap:10px;justify-content:center;align-items:flex-start;margin:8px 0}
+.disPaleta{display:grid;grid-template-columns:repeat(2,28px);gap:5px}
+.disPaleta button{width:28px;height:28px;padding:0;border:2px solid #0008;border-radius:6px;font-size:15px;line-height:1}
+.disPaleta button.sel{outline:3px solid #fff;outline-offset:1px;transform:scale(1.08)}
+#disLienzo{width:min(300px,64vw);height:auto;aspect-ratio:1;touch-action:none;image-rendering:pixelated;border:3px solid #ffd700;border-radius:6px;cursor:crosshair;background:#fff}
+.disAcciones{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0 10px}
+.disAcciones input{flex:1 1 140px;min-width:0;font-size:14px;padding:8px;border-radius:8px;border:1px solid #555;background:#111;color:#fff}
+.disAcciones button{font-weight:900;padding:8px 12px;border-radius:10px;background:#ff9f4a;color:#2a1000}
+.disAcciones button.gris{background:#555;color:#fff}
 #vueloBtns{position:absolute;top:46px;right:10px;display:none;flex-direction:column;gap:6px;z-index:5}
 #vueloBtns button{font:900 12px system-ui,sans-serif;padding:7px 10px;border-radius:10px;background:#1e3a6a;color:#fff;border:1px solid #8fd3ff}
 #mesaAmigos{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:41;display:none;background:rgba(10,8,20,.88);border:1px solid #2ecc71;
@@ -2491,8 +2500,9 @@ function abrirMisCosas(){
 let relojAlquiler=0;
 const hayCobros = () => alquileresActivos().length>0 || (bienes.hijos||[]).length>0;
 const alquileresActivos = () => [...Object.values(bienes.alquiler||{}), ...bienes.coches.filter(c=>c.alquiler&&!c.alquiler.robado).map(c=>c.alquiler)];
-function cobrarAlquileres(){
-  const lista=alquileresActivos(); if(!hayCobros()) return 0;
+function cobrarAlquileres(fab=0){
+  const lista=alquileresActivos();
+  if(!hayCobros()){ if(fab){ refrescar(); aviso('🏭 Tu fábrica ha vendido coches: +'+fmt(fab)); } return 0; }
   let total=0; const morosos=[];
   // si no paga, se le apunta la deuda (la cobran tus guardaespaldas desde 📋 MIS COSAS)
   lista.forEach(a=>{ if(a.recuperando) return; if(Math.random()<a.fiable){ total+=a.renta; a.cobrado+=a.renta; } else { a.debe=(a.debe||0)+a.renta; morosos.push(a.nombre); } });
@@ -2501,7 +2511,7 @@ function cobrarAlquileres(){
   if(gastoHijos){ dinero=Math.max(0,dinero-gastoHijos); }
   guardarEstado(); refrescar();
   if(gastoHijos) setTimeout(comprobarRuina,800);
-  aviso((lista.length?'🏠 Alquileres: +'+fmt(total):'')+(gastoHijos?(lista.length?' · ':'')+'👶 −'+fmt(gastoHijos)+' para tus hijos':'')+(morosos.length?' · '+morosos.join(', ')+(morosos.length>1?' no han pagado':' no ha pagado')+' (mira 📋 MIS COSAS)':''), morosos.length>0);
+  aviso((fab?'🏭 Fábrica: +'+fmt(fab)+(lista.length||gastoHijos?' · ':''):'')+(lista.length?'🏠 Alquileres: +'+fmt(total):'')+(gastoHijos?(lista.length?' · ':'')+'👶 −'+fmt(gastoHijos)+' para tus hijos':'')+(morosos.length?' · '+morosos.join(', ')+(morosos.length>1?' no han pagado':' no ha pagado')+' (mira 📋 MIS COSAS)':''), morosos.length>0);
   return total;
 }
 function aviso(txt,mal){
@@ -2512,7 +2522,132 @@ setInterval(()=>{
   if(document.hidden || enPausa || $('fin').classList.contains('ver')) return;
   if(++relojAlquiler>=60){ relojAlquiler=0; tickMinuto(); }
 },1000);
-function tickMinuto(){ cobrarAlquileres(); interesBanco(); SALA.robarCoches(); minutoCasino(); revisarEncargo(); }
+function tickMinuto(){ cobrarAlquileres(minutoFabrica()); interesBanco(); SALA.robarCoches(); minutoCasino(); revisarEncargo(); }
+
+/* ---------- Fábrica de coches: diseñas coches en un cuadro de 30×30, la fábrica los vende cada minuto y puedes conducirlos ---------- */
+const PRECIO_FABRICA=2e6, COSTE_MI_COCHE=20000, PRECIO_UNIDAD=3000, MAX_DISENOS=8, LADO_DIS=30, MIN_PINTADO=20;
+const COLORES_DIS=['#111111','#f4f4f4','#8a8a8a','#d0021b','#ff7f2a','#ffd700','#2ecc71','#1e6a3a','#8fd3ff','#1e6fd9','#1a2a6a','#8e44ad','#ff5fa2','#6b3b1a','#e8c39e'];
+const fabrica=()=>bienes.fabrica||null;
+const disenos=()=>bienes.disenos||(bienes.disenos=[]);
+const disenosEnVenta=()=>disenos().filter(d=>!d.retirado);
+// cada diseño se guarda como 900 letras: '0' = vacío y '1'…'f' = un color de COLORES_DIS
+const colorDis=ch=>COLORES_DIS[parseInt(ch,16)-1];
+function cuentaDiseno(pix){ let n=0; const cols={}; for(const ch of pix) if(ch!=='0'){ n++; cols[ch]=(cols[ch]||0)+1; } return {n,cols:Object.keys(cols).length,top:Object.keys(cols).sort((a,b)=>cols[b]-cols[a])[0]}; }
+// coches que se venden de media cada minuto: más pintado y más colores = más ventas (hasta 15)
+const ventaMedia=d=>{ const q=cuentaDiseno(d.pix); return q.n<MIN_PINTADO ? 0 : Math.min(15,q.n/25)*(.5+.5*Math.min(q.cols,5)/5); };
+const sprites={};
+function spriteDiseno(pix){
+  if(sprites[pix]) return sprites[pix];
+  const cv=document.createElement('canvas'); cv.width=cv.height=LADO_DIS; const g=cv.getContext('2d');
+  for(let i=0;i<pix.length;i++) if(pix[i]!=='0'){ g.fillStyle=colorDis(pix[i]); g.fillRect(i%LADO_DIS,Math.floor(i/LADO_DIS),1,1); }
+  return sprites[pix]=cv;
+}
+const miniDiseno=(pix,px=40)=>`<img src="${spriteDiseno(pix).toDataURL()}" width="${px}" height="${px}" style="image-rendering:pixelated;background:#ffffff22;border-radius:4px">`;
+function registrarDisenos(){            // cada diseño es también un coche que puedes conducir
+  disenos().forEach(d=>{ const q=cuentaDiseno(d.pix);
+    const m={id:d.id,nombre:d.nombre,ico:'🎨',precio:COSTE_MI_COCHE,vel:210,color:colorDis(q.top||'4'),forma:'deportivo',tipo:'diseno',pix:d.pix};
+    const i=COCHES.findIndex(x=>x.id===d.id); if(i<0) COCHES.push(m); else COCHES[i]=m; });
+}
+registrarDisenos();
+function minutoFabrica(){
+  const F=fabrica(); if(!F) return 0;
+  let tot=0, uds=0;
+  disenosEnVenta().forEach(d=>{ const u=Math.round(ventaMedia(d)*(.7+Math.random()*.6)); d.vendidos=(d.vendidos||0)+u; uds+=u; tot+=u*PRECIO_UNIDAD; });
+  F.hist.push(tot); if(F.hist.length>30) F.hist.shift();
+  F.total+=tot; F.uds=(F.uds||0)+uds;
+  if(tot){ dinero+=tot; if(dinero>record){ record=dinero; guardar('rds_record',record); } animarDinero('sube'); SFX.compra(); }
+  guardarEstado();
+  if($('panel').classList.contains('ver') && $('panelTit').textContent.includes('RECEPCIÓN')) repintarPanel();
+  return tot;
+}
+function abrirCompraFabrica(){
+  abrirPanel('🏭 FÁBRICA DE COCHES',C=>{
+    C.insertAdjacentHTML('beforeend',`<div class="negocio"><span class="cara">👩‍💼</span><div class="dice"><b>Recepcionista:</b> “Esta fábrica está en venta. Si la compra, usted diseña los coches y nosotros los fabricamos y los vendemos.”</div></div>
+      <p class="nota">Cada minuto la fábrica vende tus diseños y te da el dinero (${fmt(PRECIO_UNIDAD)} por coche). Cuanto más pintado esté un coche y más colores tenga, más se vende. También puedes fabricarte uno para conducirlo por ${fmt(COSTE_MI_COCHE)}.</p>`);
+    filaCompra(C,{ico:'🏭',nombre:'Comprar la fábrica',desc:'Es tuya en todas las ciudades.',precio:PRECIO_FABRICA,lujo:1,
+      accion:()=>{ bienes.fabrica={hist:[],total:0,uds:0}; setTimeout(()=>{ cerrarPanel(); SALA.entrarFabrica(); },60); }});
+  });
+}
+// gráfico de líneas con lo que ha ganado la fábrica cada minuto
+function graficaLineas(cv,datos){
+  const g=cv.getContext('2d'), W=cv.width, H=cv.height, M={l:150,r:20,t:24,b:44}, an=W-M.l-M.r, al=H-M.t-M.b;
+  g.clearRect(0,0,W,H); g.font='bold 18px system-ui,sans-serif'; g.textBaseline='middle';
+  if(!datos.length){ g.fillStyle='#9fb3d9'; g.textAlign='center'; g.fillText('Aún no hay datos: vuelve dentro de un minuto.',W/2,H/2); return; }
+  const max=Math.max(1,...datos)*1.1, X=i=>M.l+(datos.length<2?an/2:i/(datos.length-1)*an), Y=v=>M.t+al-v/max*al;
+  for(let k=0;k<=4;k++){ const v=max*k/4, y=Y(v); g.strokeStyle='#ffffff1c'; g.lineWidth=1; g.beginPath(); g.moveTo(M.l,y); g.lineTo(W-M.r,y); g.stroke();
+    g.fillStyle='#9fb3d9'; g.textAlign='right'; g.fillText(fmt(Math.round(v)),M.l-10,y); }
+  g.beginPath(); g.moveTo(X(0),Y(0)); datos.forEach((v,i)=>g.lineTo(X(i),Y(v))); g.lineTo(X(datos.length-1),Y(0)); g.closePath(); g.fillStyle='#ffd70030'; g.fill();
+  g.beginPath(); datos.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v))); g.strokeStyle='#ffd700'; g.lineWidth=4; g.lineJoin='round'; g.stroke();
+  datos.forEach((v,i)=>{ g.beginPath(); g.arc(X(i),Y(v),i===datos.length-1?7:4,0,Math.PI*2); g.fillStyle=i===datos.length-1?'#fff':'#ffd700'; g.fill(); });
+  g.fillStyle='#9fb3d9'; g.textAlign='left'; g.fillText(datos.length>1?'hace '+(datos.length-1)+' min':'',M.l,H-M.b/2); g.textAlign='right'; g.fillText('ahora',W-M.r,H-M.b/2);
+}
+function abrirInformeFabrica(){
+  const F=fabrica(); if(!F) return;
+  abrirPanel('👩‍💼 RECEPCIÓN DE LA FÁBRICA',C=>{
+    const h=F.hist, ult=h.length?h[h.length-1]:0, media=h.length?h.reduce((a,b)=>a+b,0)/h.length:0, D=disenosEnVenta();
+    const dice = !D.length ? 'Jefe, todavía no hay ningún coche a la venta. Pase a la sala de diseño, a la derecha, y dibuje el primero.'
+      : !h.length ? 'Ya estamos vendiendo. Dentro de un minuto le enseño las primeras cifras.'
+      : !ult ? 'Este minuto no hemos vendido nada. Pruebe a pintar coches más completos y con más colores.'
+      : h.length>2 && ult>media*1.1 ? '¡Vamos muy bien, jefe! Este minuto hemos vendido más que de media.'
+      : h.length>2 && ult<media*.9 ? 'Este minuto ha ido algo flojo, pero seguimos vendiendo.'
+      : 'Todo va bien, jefe. Aquí tiene las cuentas.';
+    C.insertAdjacentHTML('beforeend',`<div class="negocio"><span class="cara">👩‍💼</span><div class="dice"><b>Recepcionista:</b> “${dice}”</div></div>
+      <canvas id="grafFab" width="640" height="320" style="width:100%;max-width:560px;display:block;margin:8px auto;background:#0d1426;border-radius:10px"></canvas>
+      <p class="nota">📈 Lo que ha ganado la fábrica cada minuto${h.length>1?' (los últimos '+h.length+')':''}.<br>Último minuto: <b>${fmt(ult)}</b> · Total ganado: <b>${fmt(F.total)}</b> · Coches vendidos: <b>${(F.uds||0).toLocaleString('es-ES')}</b></p>`);
+    graficaLineas($('grafFab'),h);
+    if(D.length){ C.insertAdjacentHTML('beforeend','<h3 class="sec">🚗 Tus coches a la venta</h3>');
+      D.forEach(d=>C.insertAdjacentHTML('beforeend',`<div class="bebida"><span class="ico">${miniDiseno(d.pix)}</span><div><b>${d.nombre}</b><small>Vendidos: ${(d.vendidos||0).toLocaleString('es-ES')} · unos ${Math.round(ventaMedia(d))} cada minuto</small></div></div>`)); }
+  });
+}
+// --- Sala de diseño ---
+let disLienzo=null, disColor='4', disNombre='', disPintando=false;
+function abrirDisenador(){
+  if(!disLienzo) disLienzo=new Array(LADO_DIS*LADO_DIS).fill('0');
+  abrirPanel('🎨 SALA DE DISEÑO',C=>{
+    const D=disenosEnVenta();
+    C.insertAdjacentHTML('beforeend',`<p class="nota">Dibuja tu coche visto desde arriba, con el <b>morro hacia la derecha</b> ➡️. Coge un color de la izquierda y pinta los cuadraditos (puedes arrastrar). Cuanto más pintado y más colores, más se vende.</p>
+      <div class="disZona"><div class="disPaleta" id="disPaleta"></div><canvas id="disLienzo" width="300" height="300"></canvas></div>
+      <p class="nota" id="disCuenta" style="text-align:center"></p>
+      <div class="disAcciones"><input id="disNombre" maxlength="18" placeholder="Nombre del coche"><button id="disBorrar" class="gris">BORRAR TODO</button><button id="disGuardar">GUARDAR Y VENDER</button></div>`);
+    const P=$('disPaleta'), cv=$('disLienzo'), g=cv.getContext('2d'), Ld=LADO_DIS, cel=cv.width/Ld;
+    [...COLORES_DIS.map((col,i)=>({ch:(i+1).toString(16),col})),{ch:'0',col:null}].forEach(o=>{
+      const b=document.createElement('button'); b.title=o.col?'Color':'Goma'; if(o.ch===disColor) b.className='sel';
+      if(o.col) b.style.background=o.col; else { b.textContent='🧽'; b.style.background='#fff'; }
+      b.onclick=()=>{ disColor=o.ch; P.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b)); };
+      P.appendChild(b); });
+    const cuenta=()=>{ const q=cuentaDiseno(disLienzo.join('')); $('disCuenta').innerHTML=`Cuadraditos pintados: <b>${q.n}</b> de ${Ld*Ld} · Colores: <b>${q.cols}</b>${q.n>=MIN_PINTADO?' · Se venderían unos <b>'+Math.round(ventaMedia({pix:disLienzo.join('')}))+'</b> por minuto':' · Pinta al menos '+MIN_PINTADO}`; };
+    const pinta=()=>{ for(let i=0;i<Ld*Ld;i++){ const x=i%Ld, y=Math.floor(i/Ld), ch=disLienzo[i];
+        g.fillStyle= ch!=='0' ? colorDis(ch) : ((x+y)%2?'#e9e9e9':'#f7f7f7'); g.fillRect(x*cel,y*cel,cel,cel); }
+      g.strokeStyle='#0000001a'; g.lineWidth=1; g.beginPath(); for(let k=0;k<=Ld;k++){ g.moveTo(k*cel+.5,0); g.lineTo(k*cel+.5,cv.height); g.moveTo(0,k*cel+.5); g.lineTo(cv.width,k*cel+.5); } g.stroke(); cuenta(); };
+    let ant=null;      // último cuadradito pintado: si el ratón va rápido, se rellena la línea entre los dos
+    const tocar=e=>{ const r=cv.getBoundingClientRect(), x=Math.floor((e.clientX-r.left)/r.width*Ld), y=Math.floor((e.clientY-r.top)/r.height*Ld);
+      const de=ant||{x,y}, pasos=Math.max(Math.abs(x-de.x),Math.abs(y-de.y),1); let cambia=false;
+      for(let k=0;k<=pasos;k++){ const px=Math.round(de.x+(x-de.x)*k/pasos), py=Math.round(de.y+(y-de.y)*k/pasos);
+        if(px<0||py<0||px>=Ld||py>=Ld) continue; const i=py*Ld+px; if(disLienzo[i]!==disColor){ disLienzo[i]=disColor; cambia=true; } }
+      ant={x,y}; if(cambia) pinta(); };
+    cv.addEventListener('pointerdown',e=>{ e.preventDefault(); disPintando=true; ant=null; try{ cv.setPointerCapture(e.pointerId); }catch(_){} tocar(e); });
+    cv.addEventListener('pointermove',e=>{ if(disPintando) tocar(e); });
+    ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>cv.addEventListener(ev,()=>disPintando=false));
+    pinta();
+    const N=$('disNombre'); N.value=disNombre; N.addEventListener('input',()=>disNombre=N.value); N.addEventListener('keydown',e=>e.stopPropagation());
+    $('disBorrar').onclick=()=>{ disLienzo.fill('0'); pinta(); };
+    $('disGuardar').onclick=()=>{
+      const pix=disLienzo.join(''), q=cuentaDiseno(pix);
+      if(q.n<MIN_PINTADO){ aviso('🎨 Pinta un poco más el coche: al menos '+MIN_PINTADO+' cuadraditos.',true); return; }
+      if(disenosEnVenta().length>=MAX_DISENOS){ aviso('🎨 Ya vendes '+MAX_DISENOS+' coches. Retira alguno para poner otro.',true); return; }
+      const nombre=(disNombre.replace(/[<>"]/g,'').trim()||'Modelo '+(disenos().length+1)).slice(0,18);
+      disenos().push({id:'dis'+Date.now().toString(36),nombre,pix,vendidos:0});
+      registrarDisenos(); guardarEstado(); disLienzo=null; disNombre='';
+      SFX.granPremio(); confeti(60); aviso('🎉 ¡El '+nombre+' ya está a la venta!');
+      abrirDisenador();
+    };
+    if(D.length){ C.insertAdjacentHTML('beforeend','<h3 class="sec">🚗 Tus diseños ('+D.length+' de '+MAX_DISENOS+')</h3>');
+      D.forEach(d=>filaBotones(C,{ico:miniDiseno(d.pix),nombre:d.nombre,desc:'Vendidos: '+(d.vendidos||0).toLocaleString('es-ES')+' · unos '+Math.round(ventaMedia(d))+' cada minuto',
+        botones:[{txt:'🚗 FABRICAR UNO PARA MÍ · '+fmt(COSTE_MI_COCHE),off:dinero<COSTE_MI_COCHE,accion:()=>SALA.fabricarParaMi(d.id)},
+                 {txt:'✏️ COPIAR AL CUADRO',accion:()=>{ disLienzo=d.pix.split(''); disNombre=d.nombre+' 2'; repintarPanel(); }},
+                 {txt:'🗑️ DEJAR DE VENDER',accion:()=>{ d.retirado=1; guardarEstado(); repintarPanel(); }}]})); }
+  });
+}
 
 function oferta(casa,cant){
   if(cant>=casa.minimo){
@@ -2843,7 +2978,8 @@ function patrimonio(){
     + Object.values(bienes.casas).reduce((s,v)=>s+v,0)
     + Object.values(bienes.ciudades||{}).reduce((s,d)=>s+Object.values(d.casas||{}).reduce((a,v)=>a+v,0)
         + (d.coches||[]).reduce((a,c)=>a+((COCHES.find(m=>m.id===c.id)||COCHES[1]).precio),0),0)
-    + bienes.coches.reduce((s,c)=>s+((COCHES.find(m=>m.id===c.id)||COCHES[1]).precio),0);
+    + bienes.coches.reduce((s,c)=>s+((COCHES.find(m=>m.id===c.id)||COCHES[1]).precio),0)
+    + (bienes.fabrica?PRECIO_FABRICA:0);
 }
 const escHtml = s => String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 let borradorNombre=null;
@@ -3612,7 +3748,7 @@ function intentarCierre(){
   SALA.echarDelCasino(o?'🚫 '+o.n+' te ha prohibido jugar en su casino hasta el '+fmtAbs(o.vh)+'.':'');
 }
 function nocheEnLaCalle(){
-  if(durmioHoy || SALA.enCasa){ bienes.nochesFuera=0; return; }
+  if(durmioHoy || (SALA.enCasa && !SALA.casaActual.fab)){ bienes.nochesFuera=0; return; }
   if(bienes.casino && SALA.enElCasino){ bienes.nochesFuera=0; aviso('😴 Has dormido en tu despacho del casino.'); return; }
   const noches = bienes.nochesFuera = (bienes.nochesFuera||0)+1;
   guardarEstado();
@@ -4468,7 +4604,7 @@ const SALA = (()=>{
     G.zon.forEach(z=>{ z.x+=ax; z.y+=ay; if(z.clic&&z.clic!==z){ z.clic.x+=ax; z.clic.y+=ay; } });
     G.obj.forEach(o=>o.y=o.y0+dy); G.dx=dx; G.dy=dy;
   }
-  const SITIO_BASE={banco:[966,96], gas:[966,240], motos:[1180,110], escolta:[1180,300], viajes:[1250,1822]};
+  const SITIO_BASE={banco:[966,96], gas:[966,240], motos:[1180,110], escolta:[1180,300], viajes:[1250,1822], fabrica:[1440,246]};
   const PLANOS={            // dónde está cada edificio en cada ciudad (lo que no sale, en su sitio de siempre)
     montecarlo:{escolta:[1180,110], gas:[1180,300], viajes:[966,96],  motos:[300,1822],  banco:[2150,1822]},
     vegas:     {escolta:[1180,110], banco:[1180,300], viajes:[966,240], gas:[700,1822],  motos:[2000,1822]},
@@ -4484,6 +4620,7 @@ const SALA = (()=>{
     {id:'motos',   x:1180,y:110, w:180, h:96, pared:'#3a3a3a', tejado:'#d0021b', letrero:'MOTOS', col:'#ff7f2a', txt:'Concesionario de motos', boton:'ENTRAR', accion:()=>abrirMotos()},
     {id:'escolta', x:1180,y:300, w:160, h:110, pared:'#2a3a6a', tejado:'#111a33', letrero:'SEGURIDAD', col:'#4aa3ff', txt:'Agencia de seguridad', boton:'ENTRAR', accion:()=>abrirAgencia()},
     {id:'viajes',  x:1250,y:1822,w:120, h:90,  pared:'#f4f4f4', tejado:'#1e6fd9', letrero:'VIAJES',    col:'#8fd3ff', txt:'Agencia de viajes',    boton:'ENTRAR', accion:()=>abrirViajes()},
+    {id:'fabrica', x:1440,y:246, w:180, h:96,  pared:'#5a5f6a', tejado:'#2a2f3a', letrero:'FABRICA',   col:'#ffd700', txt:'🏭 Fábrica de coches',  boton:'ENTRAR', accion:()=>entrarFabrica()},
   ];
   TIENDAS.forEach(s=>{
     const mk=marca();
@@ -4980,7 +5117,7 @@ const SALA = (()=>{
   ['keydown','keyup'].forEach(ev=>$('chatChica').addEventListener(ev,e=>{ e.stopPropagation(); if(ev==='keydown'&&e.key==='Escape') $('chCerrar').click(); }));
 
   // Árboles, estanque y palmeras
-  const ARBOLES=[[1400,80],[1480,130],[1580,90],[1420,200],[1540,230],[1680,120],[1720,300],[1400,380],[1600,400],[1760,60],
+  const ARBOLES=[[1400,80],[1480,130],[1580,90],[1420,200],[1660,220],[1680,120],[1720,300],[1400,380],[1600,400],[1760,60],
     [1180,1080],[1220,1180],[1180,1300],[1200,1460],[1740,1080],[1760,1220],[1700,1400],[1500,1500],[1300,1500],[1620,1500]];
   function dibujaArbol(x,y){
     const a=paleta().arbol;
@@ -5090,6 +5227,11 @@ const SALA = (()=>{
   const DIM={moto:[14,5],motoagua:[13,7],lancha:[22,9],velero:[24,9],yate:[34,12],megayate:[46,16],crucero:[60,20],patinete:[12,5],compacto:[18,10],deportivo:[21,10],suv:[20,13],super:[23,11],limo:[32,12]};
   function dibujaCocheModelo(m,x,y,ang){
     c.save(); c.translate(Math.round(x),Math.round(y-4)); c.rotate(ang);
+    if(m.pix){      // coche diseñado por ti en la fábrica (30×30, se ve a 24×24)
+      const img=spriteDiseno(m.pix); c.imageSmoothingEnabled=false;
+      c.globalAlpha=.3; c.filter='brightness(0)'; c.drawImage(img,-11,-10,24,24); c.filter='none'; c.globalAlpha=1;
+      c.drawImage(img,-12,-12,24,24); c.restore(); return;
+    }
     const [L,A] = m.forma ? DIM[m.forma] : [m.largo,m.ancho];
     c.fillStyle='rgba(0,0,0,.3)'; c.fillRect(-L/2+1,-A/2+2,L,A);
     if(m.forma==='moto'){
@@ -6065,12 +6207,13 @@ const SALA = (()=>{
         if(!moverEnCasa(q,q.obj.x,q.obj.y,40,dt)) q.anda=false;
         if(Math.random()<.0015) q.burbuja={txt:azar(['¿Qué tal el día, cariño?','¿Cenamos algo?','Te he echado de menos','¡Qué casa tan bonita!','¿Vemos una peli?']),hasta:t+2.2}; } }
     const cama=E2.muebles[0]; let z=null;
-    if(p.x>cama.x && p.x<cama.x+cama.w+18 && p.y<cama.y+cama.h+10) z=zonaCama;
+    if(E2.fab){ z=zonaFabrica(E2,p); if(E2.recep) E2.recep.dir=Math.abs(p.x-E2.recep.x)<40&&p.y>E2.recep.y?'d':dirDe(p.x-E2.recep.x,p.y-E2.recep.y); }
+    else if(p.x>cama.x && p.x<cama.x+cama.w+18 && p.y<cama.y+cama.h+10) z=zonaCama;
     else if(p.y>E2.H-24 && Math.abs(p.x-E2.W/2)<22) z=zonaPuerta;
     if(!z && E2.esposa && !chat && Math.hypot(E2.esposa.x-p.x,E2.esposa.y-p.y)<20){ zonaMujerCasa.txt='💬 '+E2.esposa.chica.nombre+' · Tu mujer 💒'; z=zonaMujerCasa; }
     if(z!==pistaVista){ pistaVista=z; const P=$('salaPista');
       if(z){ $('salaTxt').textContent=z.txt; $('btnEntrar').textContent=z.boton; P.classList.add('ver'); } else P.classList.remove('ver'); }
-    const hud='🏠 '+CASAS_TIPO[E2.casa.tipo].nombre;
+    const hud=E2.fab ? '🏭 Tu fábrica de coches · '+(p.x<FAB_MURO?'Recepción':'Sala de diseño') : '🏠 '+CASAS_TIPO[E2.casa.tipo].nombre;
     if(hud!==hudTxt){ hudTxt=hud; $('salaHud').textContent=hud; }
     if(atVisible){ atVisible=false; $('btnAtacar').classList.add('oculto'); }
   }
@@ -6093,6 +6236,7 @@ const SALA = (()=>{
     E2.oy = vh>=H ? Math.round((vh-H)/2) : Math.round(-Math.max(0,Math.min(H-vh,p.y-vh/2)));
     c.setTransform(1,0,0,1,0,0); c.fillStyle='#000'; c.fillRect(0,0,vw,vh);
     c.setTransform(1,0,0,1,E2.ox,E2.oy);
+    if(E2.fab) return dibujarFabrica(E2);
     c.fillStyle=E2.lujo?'#e8e0d0':'#a0703a'; c.fillRect(0,0,W,H);
     if(E2.lujo){ c.fillStyle='#d4cab5'; for(let y=30;y<H;y+=16) for(let x=((y-30)/16)%2?8:0;x<W;x+=16) c.fillRect(x,y,8,8); }
     else { c.fillStyle='#8a5a2a'; for(let y=34;y<H;y+=8) c.fillRect(0,y,W,1); }
@@ -6115,6 +6259,75 @@ const SALA = (()=>{
     if(E2.lujo){ const x=Math.round(W/2), y=46; c.fillStyle='#ffd700'; c.fillRect(x-12,y,24,2); c.fillRect(x-1,30,2,16);
       for(let k=0;k<5;k++){ c.fillStyle=Math.floor(t*5+k)%3?'#fff2a0':'#ffd700'; c.fillRect(x-11+k*5,y-3,2,3); } }
     if(noche){ c.fillStyle='rgba(8,12,40,.25)'; c.fillRect(0,0,W,H); }
+  }
+  // --- Fábrica de coches por dentro: recepción a la izquierda y sala de diseño a la derecha ---
+  const FAB_W=460, FAB_H=210, FAB_MURO=270;      // el tabique entre las dos salas está en x=270, con puerta en el centro
+  function entrarFabrica(){
+    if(!fabrica()){ abrirCompraFabrica(); return; }
+    if(conduciendo()) bajar();
+    const m=[], M=(nombre,x,y,w,h,col)=>m.push({nombre,x,y,w,h,col});
+    M('mostrador',96,72,84,16,'#d9d2c0');
+    M('pared',FAB_MURO-4,30,8,62,'#c9ccd4'); M('pared',FAB_MURO-4,136,8,FAB_H-136,'#c9ccd4');
+    M('mesaDis',330,76,90,26,'#f4f4f4');
+    M('sofaFab',20,150,56,16,'#1e6fd9');
+    enCasa={fab:true,W:FAB_W,H:FAB_H,muebles:m,ox:0,oy:0,destino:null,ninos:[],pet:null,esposa:null,
+      p:{x:138,y:FAB_H-14,dir:'u',ropa:jugador.ropa,paso:0,anda:false},
+      recep:{x:138,y:64,dir:'d',paso:0,ropa:{piel:'#e8b98f',pelo:'#5a2e12',camisa:'#1a2a6a',falda:'#1a2a6a',pant:'#e8b98f',zap:'#111',melena:1}}};
+    enCasa.recep.burbuja={txt:'¡Buenos días, jefe!',hasta:t+2.5};
+    teclas.clear(); jugador.ruta=[]; pistaVista=undefined; $('salaAyuda').style.opacity=0;
+    tono(500,0,.08,'triangle',.1); tono(700,.1,.1,'triangle',.1);
+  }
+  const zonaRecep={txt:'👩‍💼 Recepcionista · Cómo va tu empresa',boton:'💬 HABLAR',accion:()=>{ if(enCasa&&enCasa.recep) enCasa.recep.burbuja={txt:'Le enseño las cuentas',hasta:t+2}; abrirInformeFabrica(); }};
+  const zonaDisenar={txt:'🎨 Mesa de diseño',boton:'DISEÑAR',accion:()=>abrirDisenador()};
+  function zonaFabrica(E2,p){
+    if(p.x>86 && p.x<190 && p.y<112) return zonaRecep;
+    if(p.x>FAB_MURO && p.x>316 && p.x<434 && p.y<128) return zonaDisenar;
+    if(p.y>E2.H-24 && Math.abs(p.x-138)<22) return zonaPuerta;
+    return null;
+  }
+  function fabricarParaMi(id){
+    const d=disenos().find(q=>q.id===id); if(!d || dinero<COSTE_MI_COCHE) return;
+    dinero-=COSTE_MI_COCHE; registrarDisenos();
+    const n=bienes.coches.filter(k=>String(k.id).startsWith('dis')).length;
+    bienes.coches.push({id:d.id,x:1452+(n%6)*26,y:412+Math.floor(n/6)%2*-30,ang:0,gas:100});
+    SFX.compra(); animarDinero('baja'); guardarEstado(); refrescar();
+    avisoSala('🚗 ¡Tu '+d.nombre+' te espera en la puerta de la fábrica!');
+  }
+  function dibujarFabrica(E2){
+    const W=E2.W, H=E2.H, noche=oscuridad()>.2;
+    c.fillStyle='#d8dbe2'; c.fillRect(0,0,FAB_MURO,H);                         // recepción: suelo claro
+    c.fillStyle='#cfd3db'; for(let y=34;y<H;y+=16) for(let x=((y-34)/16)%2?8:0;x<FAB_MURO;x+=16) c.fillRect(x,y,8,8);
+    c.fillStyle='#3a3f4a'; c.fillRect(FAB_MURO,0,W-FAB_MURO,H);                 // sala de diseño: suelo oscuro
+    c.fillStyle='#454b58'; for(let y=34;y<H;y+=12) c.fillRect(FAB_MURO,y,W-FAB_MURO,1);
+    c.fillStyle='#2a2f3a'; c.fillRect(0,0,W,30); c.fillStyle='#0003'; c.fillRect(0,26,W,4);
+    for(const x of [40,210]){ c.fillStyle=noche?'#0b1440':'#8fd3ff'; c.fillRect(x-14,6,28,14); c.fillStyle='#fff'; c.fillRect(x-1,6,2,14); }
+    c.font='bold 9px system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+    c.fillStyle='#ffd700'; c.fillText('RECEPCIÓN',125,14); c.fillStyle='#ff5fa2'; c.fillText('DISEÑO',W-60,14);
+    // carteles con tus coches en la pared de la sala de diseño
+    disenosEnVenta().slice(0,4).forEach((d,k)=>{ const x=FAB_MURO+14+k*28; c.fillStyle='#fff'; c.fillRect(x,4,24,22); c.imageSmoothingEnabled=false; c.drawImage(spriteDiseno(d.pix),x+1,5,20,20); });
+    c.fillStyle='#e94b3c'; c.fillRect(150,150,70,30); c.fillStyle='#ffffff55'; c.fillRect(150,150,70,2);  // alfombra de la entrada
+    c.fillStyle='#3a2a1a'; c.fillRect(0,0,6,H); c.fillRect(W-6,0,6,H); c.fillRect(0,H-4,138-16,4); c.fillRect(138+16,H-4,W-138-16,4);
+    c.fillStyle='#ffcc33'; c.fillRect(138-16,H-4,2,4); c.fillRect(138+14,H-4,2,4);
+    [[12,44],[252,44],[FAB_MURO+14,H-16],[W-14,H-16]].forEach(([x,y])=>{ c.fillStyle='#7a3a12'; c.fillRect(x-4,y-6,8,6); c.fillStyle='#2ecc71'; c.fillRect(x-5,y-14,10,8); });
+    const lista=[];
+    E2.muebles.forEach(q=>lista.push({y:q.y+q.h,dibujar:()=>dibujaMuebleFab(q)}));
+    lista.push({y:E2.recep.y,dibujar:()=>persona(E2.recep)},{y:E2.p.y,dibujar:()=>persona(E2.p)});
+    lista.sort((a,b)=>a.y-b.y).forEach(o=>o.dibujar());
+    if(noche){ c.fillStyle='rgba(8,12,40,.2)'; c.fillRect(0,0,W,H); }
+  }
+  function dibujaMuebleFab(q){
+    switch(q.nombre){
+      case 'mostrador': c.fillStyle='#5a3a1a'; c.fillRect(q.x,q.y+4,q.w,q.h-4); c.fillStyle=q.col; c.fillRect(q.x,q.y,q.w,6);
+        c.fillStyle='#111'; c.fillRect(q.x+50,q.y-8,16,10); c.fillStyle='#2b6bff'; c.fillRect(q.x+52,q.y-6,12,6);       // ordenador
+        c.fillStyle='#ffd700'; c.fillRect(q.x+10,q.y-3,6,3); break;                                                       // timbre
+      case 'mesaDis': c.fillStyle='#777'; c.fillRect(q.x+4,q.y+q.h,4,8); c.fillRect(q.x+q.w-8,q.y+q.h,4,8);
+        c.fillStyle=q.col; c.fillRect(q.x,q.y,q.w,q.h); c.fillStyle='#8fd3ff'; c.fillRect(q.x+8,q.y+4,30,18);
+        c.fillStyle='#0003'; for(let k=0;k<5;k++){ c.fillRect(q.x+8+k*6,q.y+4,1,18); c.fillRect(q.x+8,q.y+4+k*4,30,1); }
+        ['#d0021b','#ffd700','#2ecc71','#1e6fd9','#ff5fa2'].forEach((col,k)=>{ c.fillStyle=col; c.fillRect(q.x+48+k*7,q.y+8,5,5); });
+        c.fillStyle='#111'; c.fillRect(q.x+50,q.y+16,30,4); break;
+      case 'sofaFab': c.fillStyle=q.col; c.fillRect(q.x,q.y,q.w,q.h); c.fillStyle='#0003'; c.fillRect(q.x,q.y,q.w,5); c.fillRect(q.x,q.y,5,q.h); c.fillRect(q.x+q.w-5,q.y,5,q.h); break;
+      default: c.fillStyle=q.col; c.fillRect(q.x,q.y,q.w,q.h); c.fillStyle='#0002'; c.fillRect(q.x,q.y+q.h-3,q.w,3);
+    }
   }
   // --- Atracos a mano armada (si eres el dueño del casino) ---
   function atraco(){
@@ -6712,7 +6925,7 @@ const SALA = (()=>{
     esconderVecinos, llamar, irA, CHICAS, esposas, conmigo, dejarEnCasa, llamarMujer, escandalo, mujeriego, comoTePresentas, nombreReal, pareja, abrirChat, cerrarChat, enviarChat, aplicarAccion, entrarRestaurante, pedirCena, terminarCita, entrarIglesia, empezarBoda,
     get chat(){ return chat; }, get citaR(){ return citaR; }, get boda(){ return boda; }, amor,
     atacar, ladrones, escoltas, CASAS, TIENDAS, mandar, misiones, ninos, robarCoches, empezarCarrera, policias, subirBusca, llenarDeposito,
-    get carrera(){ return carrera; }, entrarCasa, salirCasa, echarDelCasino, atraco, get enCasa(){ return !!enCasa; }, get casaActual(){ return enCasa; },
+    get carrera(){ return carrera; }, entrarCasa, salirCasa, entrarFabrica, fabricarParaMi, echarDelCasino, atraco, get enCasa(){ return !!enCasa; }, get casaActual(){ return enCasa; },
     get enElCasino(){ return !enCasa && !fuera(jugador.x,jugador.y); }, dormir, get busca(){ return busca; }, get mascota(){ return mascota; }, aplicarAspecto(){ jugador.ropa=aspectoJugador(); },
     get guardiasLibres(){ ajustarEscoltas(); return escoltas.filter(g=>!g.mision).length; }, subir, bajar, nuevoLadron, estadoRed,
     mesaActual(jg){ const k=jg==='poker'?/óker/:jg==='bj'?/lackjack/:null; if(!k) return ''; let mi=-1, md=1e9;
