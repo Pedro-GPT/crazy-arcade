@@ -83,6 +83,13 @@
   .kpi .val { font-family: var(--font-display); font-weight: 600; font-size: 1.9rem; line-height: 1.15; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .kpi .note { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
   .kpi.total { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .ir-nombres { display: grid; place-items: center; text-decoration: none; font-family: var(--font-display); font-weight: 700; font-size: 3rem; line-height: 1; cursor: pointer; transition: filter .15s; }
+  .ir-nombres:hover { filter: brightness(1.1); }
+  .ir-nombres:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+  html { scroll-behavior: smooth; }
+  .nombres { list-style: none; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
+  .nombres:empty { display: none; }
+  .nombres li { padding: 5px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg); font-weight: 500; overflow-wrap: anywhere; }
 
   section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   h2 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -141,7 +148,7 @@
     <div class="kpi"><div class="lbl">Juego más jugado</div><div class="val" id="v-j">—</div><div class="note" id="v-jn">—</div></div>
     <div class="kpi"><div class="lbl">Horas totales</div><div class="val" id="v-h">—</div><div class="note">Entre todos</div></div>
     <div class="kpi" aria-hidden="true"></div>
-    <div class="kpi total" aria-hidden="true"></div>
+    <a class="kpi total ir-nombres" href="#nombres" title="Ver los nombres de todas las personas" aria-label="Ver los nombres de todas las personas">N</a>
   </div>
 
   <section>
@@ -160,6 +167,12 @@
     <h2>Top 5 de cada juego</h2>
     <p class="desc">Los 5 juegos con más tiempo de juego, de más a menos. En cada uno, sus 5 mejores jugadores por tiempo jugado, no por veces. Fecha y horario son los de su última partida.</p>
     <div class="tops" id="tops"></div>
+  </section>
+
+  <section id="nombres">
+    <h2>Nombres</h2>
+    <p class="desc" id="nombres-desc"></p>
+    <ul class="panel nombres" id="nombres-lista"></ul>
   </section>
 </div>
 
@@ -338,6 +351,17 @@
       t ? `${fmin(t.juego.minutos)} · ${nf(0).format(t.juego.veces)} veces` : 'Aún no hay visitas',
       t ? t.top : []
     )));
+
+    // Todos los nombres que la gente ha escrito, sin repetir, por orden alfabético.
+    const lista = [...new Set(filas.map(s => s.nombre).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es', {sensitivity: 'base'}));
+    $('nombres-desc').textContent = lista.length
+      ? `${nf(0).format(lista.length)} nombres diferentes, por orden alfabético. Quien no escribió nombre no aparece.`
+      : 'Todavía nadie ha escrito su nombre.';
+    $('nombres-lista').replaceChildren(...lista.map(n => {
+      const li = document.createElement('li');
+      li.textContent = n;
+      return li;
+    }));
   }
 
   // Un bloque del Top 5: título del juego y tabla de sus 5 mejores jugadores.
