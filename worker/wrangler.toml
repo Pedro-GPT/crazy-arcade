@@ -3,7 +3,7 @@ main = "src/index.js"
 compatibility_date = "2026-10-01"
 
 [vars]
-ALLOWED_ORIGINS = "https://pedro-gpt.github.io"
+ALLOWED_ORIGINS = "https://pedro-gpt.github.io,https://crazyarcade-p.com,https://www.crazyarcade-p.com"
 
 [[d1_databases]]
 binding = "DB"
