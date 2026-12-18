@@ -36,3 +36,12 @@ CREATE TABLE IF NOT EXISTS chat_uso (
   n       INTEGER NOT NULL,
   PRIMARY KEY (dia, partida)
 );
+
+-- Buzón de sugerencias de la Ruleta de la Suerte (todos ven las últimas 50).
+CREATE TABLE IF NOT EXISTS sugerencias (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  partida TEXT NOT NULL,             -- código aleatorio de la partida que la escribió
+  nombre  TEXT NOT NULL,
+  texto   TEXT NOT NULL,
+  fecha   INTEGER NOT NULL           -- milisegundos, reloj del servidor
+);

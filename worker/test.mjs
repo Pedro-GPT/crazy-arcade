@@ -261,3 +261,27 @@ test('chica: si él la llama al móvil, sabe que es una llamada', () => {
   assert.match(promptChica({ ...e, l: 'movil' }), /teléfono/);
   assert.match(promptChica({ ...e, l: 'calle' }), /en la calle del barrio/);
 });
+
+const sugerir = (cuerpo, origen = ORIGEN) => mf.dispatchFetch(`${URL_BASE}/sugerencias`, {
+  method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: origen },
+  body: typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo)
+});
+
+test('sugerencias: todos ven las de todos, las nuevas primero, y cada uno sabe cuáles son suyas', async () => {
+  await (await mf.getD1Database('DB')).exec('DELETE FROM sugerencias');
+  assert.equal((await sugerir({ p: 'partida-pedro-1', n: 'Pedro', t: 'Más ruletas' })).status, 200);
+  const r = await (await sugerir({ p: 'partida-otro-22', n: 'Ana', t: 'Un acuario' })).json();
+  assert.deepEqual(r.sugerencias.map(x => x.texto), ['Un acuario', 'Más ruletas']);
+  const v = await (await mf.dispatchFetch(`${URL_BASE}/sugerencias?p=partida-pedro-1`, { headers: { Origin: ORIGEN } })).json();
+  assert.deepEqual(v.sugerencias.map(x => x.yo), [false, true]);
+});
+
+test('sugerencias: como mucho 5 al día por partida y rechaza datos malos', async () => {
+  await (await mf.getD1Database('DB')).exec('DELETE FROM sugerencias');
+  for (let i = 0; i < 5; i++) assert.equal((await sugerir({ p: 'partida-pedro-1', n: 'Pedro', t: 'Idea ' + i })).status, 200);
+  assert.equal((await sugerir({ p: 'partida-pedro-1', n: 'Pedro', t: 'Otra' })).status, 429);
+  assert.equal((await sugerir({ p: 'partida-pedro-1', n: 'Pedro', t: '' })).status, 400);
+  assert.equal((await sugerir({ p: 'partida-pedro-2', n: 'Pedro', t: 'x'.repeat(301) })).status, 400);
+  assert.equal((await sugerir({ p: 'x', n: 'Pedro', t: 'Hola' })).status, 400);
+  assert.equal((await sugerir({ p: 'partida-pedro-3', n: 'Pedro', t: 'Hola' }, 'https://malo.example')).status, 403);
+});

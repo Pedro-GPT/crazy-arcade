@@ -269,6 +269,38 @@ async function entregarDatos(request, env, origen) {
   return responder({ sesiones: results }, 200, origen);
 }
 
+// Buzón de sugerencias de la Ruleta de la Suerte: cualquiera escribe y todos ven las últimas.
+const SUGERENCIAS_VER = 50;
+const SUGERENCIA_MAX = 300;          // letras por sugerencia
+const SUGERENCIAS_DIA = 5;           // por partida y día, para que nadie llene el buzón
+const MAX_CUERPO_SUG = 1500;
+
+async function listaSugerencias(env, partida, origen) {
+  const { results } = await env.DB
+    .prepare('SELECT partida, nombre, texto, fecha FROM sugerencias ORDER BY fecha DESC LIMIT ?1')
+    .bind(SUGERENCIAS_VER).all();
+  const lista = results.map(r => ({ nombre: r.nombre, texto: r.texto, fecha: r.fecha, yo: r.partida === partida }));
+  return responder({ sugerencias: lista }, 200, origen);
+}
+
+async function guardarSugerencia(request, env, origen) {
+  const cuerpo = await request.text();
+  if (cuerpo.length > MAX_CUERPO_SUG) return responder({ error: 'demasiado grande' }, 413, origen);
+  let e;
+  try { e = JSON.parse(cuerpo); } catch { return responder({ error: 'json' }, 400, origen); }
+  const nombre = limpiarNombre(e && e.n);
+  const texto = typeof (e && e.t) === 'string' ? e.t.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').replace(/\n{3,}/g, '\n\n').trim() : '';
+  const valido = e && ID.test(e.p) && nombre && [...nombre].length <= 16 && texto && [...texto].length <= SUGERENCIA_MAX;
+  if (!valido) return responder({ error: 'datos' }, 400, origen);
+  const ahora = Date.now();
+  const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM sugerencias WHERE partida = ?1 AND fecha > ?2')
+    .bind(e.p, ahora - 24 * 3600 * 1000).first();
+  if (n >= SUGERENCIAS_DIA) return responder({ error: 'limite' }, 429, origen);
+  await env.DB.prepare('INSERT INTO sugerencias (partida, nombre, texto, fecha) VALUES (?1, ?2, ?3, ?4)')
+    .bind(e.p, nombre, texto, ahora).run();
+  return listaSugerencias(env, e.p, origen);
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
@@ -287,6 +319,11 @@ export default {
     if (request.method === 'POST' && pathname === '/ranking') return guardarRanking(request, env, origen);
     if (request.method === 'POST' && pathname === '/sala') return avisarSala(request, env, origen);
     if (request.method === 'POST' && pathname === '/chica') return hablarChica(request, env, origen);
+    if (request.method === 'POST' && pathname === '/sugerencias') return guardarSugerencia(request, env, origen);
+    if (request.method === 'GET' && pathname === '/sugerencias') {
+      const p = new URL(request.url).searchParams.get('p') || '';
+      return listaSugerencias(env, ID.test(p) ? p : null, origen);
+    }
     if (request.method === 'GET' && pathname === '/ranking') {
       const p = new URL(request.url).searchParams.get('p') || '';
       return listaRanking(env, ID.test(p) ? p : null, origen);

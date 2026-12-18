@@ -350,7 +350,7 @@ header h1{font-family:Bungee,Impact,sans-serif;font-size:20px;letter-spacing:1px
 #btnMisCosas{position:absolute;top:10px;right:10px;font:900 13px system-ui,sans-serif;padding:8px 12px;border-radius:10px;
   background:#1c2230ee;color:#8fd3ff;border:2px solid #4aa3ff;box-shadow:0 3px 0 #0008}
 
-#btnRanking,#btnOnline{font-size:20px;padding:4px 8px;border-radius:8px;background:#221f2b}
+#btnRanking,#btnSugerencias,#btnOnline{font-size:20px;padding:4px 8px;border-radius:8px;background:#221f2b}
 .rankForm{display:flex;gap:8px;margin:8px 0}
 .rankForm input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:2px solid #4aa3ff;background:#0c0f16;color:#fff;user-select:text}
 .rankForm button{font-weight:900;padding:8px 14px;border-radius:10px;background:#ffd700;color:#2a1a00}
@@ -591,6 +591,11 @@ table.rank tr.top td{color:#ffd700;font-weight:800}
 #negCompra{align-items:center;justify-content:space-between;gap:8px;margin-top:8px;background:#3a2716;padding:8px;border-radius:10px}
 #negCompra button.no{background:#e53935;color:#fff}
 #negEspera{color:#ffd99a;font-size:12px;margin-top:4px;min-height:14px}
+.sugForm{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
+.sugForm input,.sugForm textarea{font:14px system-ui,sans-serif;padding:8px;border-radius:8px;border:1px solid #555;background:#111;color:#fff;resize:vertical}
+.sugForm button{font-weight:900;padding:9px 12px;border-radius:10px;background:#ff9f4a;color:#2a1000}
+.sugItem{padding:8px 10px;margin:6px 0;border-radius:10px;background:#ffffff0d;font-size:14px;overflow-wrap:anywhere}
+.sugItem small{color:var(--mut)} .sugItem.yo{background:#ffd7001a;border:1px solid #ffd70055}
 .disZona{display:flex;gap:10px;justify-content:center;align-items:flex-start;margin:8px 0}
 .disPaleta{display:grid;grid-template-columns:repeat(2,28px);gap:5px}
 .disPaleta button{width:28px;height:28px;padding:0;border:2px solid #0008;border-radius:6px;font-size:15px;line-height:1}
@@ -621,6 +626,7 @@ table.rank tr.top td{color:#ffd700;font-weight:800}
     <div><div class="lbl" id="relojDia">Día 1</div><div class="val" id="relojHora">10:00</div></div>
     <button id="btnTienda" title="Tienda">🛒 TIENDA</button>
     <button id="btnRanking" title="Ranking">🏆</button>
+    <button id="btnSugerencias" title="Sugerencias">💡</button>
     <button id="btnOnline" title="Jugar online con amigos">👥</button>
     <button id="btnMusica" title="Música">🎵</button>
     <button id="btnSonido" title="Sonido">🔊</button>
@@ -879,9 +885,10 @@ const RULETAS = [
 
   { id:'dificil', nombre:'DIFÍCIL', precio:1000, estrellas:4,
     desc:'Para valientes. Mucho que ganar, más que perder.',
-    segs:[ {k:'add',v:1500,w:3},{k:'all',w:2},{k:'fut',ef:'mul',v:3,w:2},{k:'add',v:-1000,w:2},{k:'mul',v:3,w:1},
-           {k:'fut',ef:'mitad',w:2},{k:'add',v:500,w:3},{k:'all',w:2},{k:'fut',ef:'mul',v:2,w:1},{k:'add',v:3000,w:2},
-           {k:'half',w:3},{k:'add',v:-1000,w:2},{k:'mul',v:2,w:1},{k:'add',v:9000,w:1} ],
+    // sin casillas que multipliquen el dinero (ni ×2 ni ×3): en su sitio, premios fijos
+    segs:[ {k:'add',v:1500,w:3},{k:'all',w:2},{k:'add',v:2000,w:2},{k:'add',v:-1000,w:2},{k:'add',v:6000,w:1},
+           {k:'fut',ef:'mitad',w:2},{k:'add',v:500,w:3},{k:'all',w:2},{k:'add',v:1000,w:1},{k:'add',v:3000,w:2},
+           {k:'half',w:3},{k:'add',v:-1000,w:2},{k:'add',v:4000,w:1},{k:'add',v:9000,w:1} ],
     colores:['#1a0000','#5c0000','#2a0a0a','#8b0000'], texto:'#ffb3b3', borde:['#ffffff','#ff4d4d','#5c0000','#ff8080','#300000'],
     bordeAncho:.07, separador:'#ff2a2a', bombillas:24, vueltas:6, dur:6200 },
 
@@ -1114,8 +1121,23 @@ function crearSelector(){
   });
 }
 
+// Ruletas de cada sala del casino: abajo solo se puede elegir entre las de la sala donde estás
+const SALAS_RULETA={
+  comun:   ['poco','trebol','normal'],
+  vip:     ['poco','trebol','normal','premium','doble','dificil'],
+  platino: ['imposible','leyenda','galactica'],
+  diamante:['infinita'],
+};
+let salaRuleta='comun';
+const salaPermite=id=>(SALAS_RULETA[salaRuleta]||SALAS_RULETA.comun).includes(id);
+function ponerSalaRuleta(s){
+  if(!SALAS_RULETA[s]) return;
+  salaRuleta=s;
+  if(!sel || !salaPermite(sel.id)){ seleccionar(RULETAS.find(r=>r.id===SALAS_RULETA[s][0])); }
+  document.querySelectorAll('.carta').forEach(e=>e.style.display=salaPermite(e.dataset.id)?'':'none');
+}
 function seleccionar(R){
-  if(girando) return;
+  if(girando || !R || !salaPermite(R.id)) return;
   sel=R;
   $('escenario').className='t-'+R.id;
   $('cartelNombre').textContent=R.nombre;
@@ -1494,7 +1516,7 @@ function pintarTienda(){
   ay.style.display='';
   const T=$('tiendaLista'); T.innerHTML='';
   const R=sel;
-  T.insertAdjacentHTML('beforeend',`<h3>Poderes para <select id="tiendaRuleta">${RULETAS.map(r=>`<option value="${r.id}"${r===R?' selected':''}>${r.nombre}</option>`).join('')}</select></h3><p class="nota">Solo sirven en la ruleta que elijas aquí.</p>`);
+  T.insertAdjacentHTML('beforeend',`<h3>Poderes para <select id="tiendaRuleta">${RULETAS.filter(r=>salaPermite(r.id)).map(r=>`<option value="${r.id}"${r===R?' selected':''}>${r.nombre}</option>`).join('')}</select></h3><p class="nota">Solo sirven en la ruleta que elijas aquí.</p>`);
   $('tiendaRuleta').onchange=e=>seleccionar(RULETAS.find(r=>r.id===e.target.value));
   const todos={...PODERES,...PODERES_PARAR};
   let alguno=false;
@@ -2525,7 +2547,7 @@ setInterval(()=>{
 function tickMinuto(){ cobrarAlquileres(minutoFabrica()); interesBanco(); SALA.robarCoches(); minutoCasino(); revisarEncargo(); }
 
 /* ---------- Fábrica de coches: diseñas coches en un cuadro de 30×30, la fábrica los vende cada minuto y puedes conducirlos ---------- */
-const PRECIO_FABRICA=2e6, COSTE_MI_COCHE=20000, PRECIO_UNIDAD=3000, MAX_DISENOS=8, LADO_DIS=30, MIN_PINTADO=20;
+const PRECIO_FABRICA=1e21, COSTE_MI_COCHE=20000, PRECIO_UNIDAD=1.5e18, MAX_DISENOS=8, LADO_DIS=30, MIN_PINTADO=20;
 const COLORES_DIS=['#111111','#f4f4f4','#8a8a8a','#d0021b','#ff7f2a','#ffd700','#2ecc71','#1e6a3a','#8fd3ff','#1e6fd9','#1a2a6a','#8e44ad','#ff5fa2','#6b3b1a','#e8c39e'];
 const fabrica=()=>bienes.fabrica||null;
 const disenos=()=>bienes.disenos||(bienes.disenos=[]);
@@ -3021,6 +3043,46 @@ function abrirRanking(){
       pedirRanking({p:idPartida(),n,v:Math.floor(patrimonio())});
     };
   });  pedirRanking();
+}
+
+/* ---------- Buzón de sugerencias: todos los que juegan escriben cómo mejorar el juego y ven las de los demás ---------- */
+const SUGERENCIAS_URL=RANKING_URL.replace(/\/ranking$/,'/sugerencias');
+let sugLista=null, sugEstado='', sugBorrador='';
+function pedirSugerencias(envio){
+  sugEstado='cargando'; repintarSug();
+  const pet = envio
+    ? fetch(SUGERENCIAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(envio)})
+    : fetch(SUGERENCIAS_URL+'?p='+encodeURIComponent(idPartida()));
+  pet.then(r=>{ if(r.status===429) throw 'limite'; if(!r.ok) throw 0; return r.json(); })
+    .then(d=>{ sugLista=d.sugerencias; sugEstado=''; if(envio){ sugBorrador=''; SFX.granPremio(); aviso('💡 ¡Gracias! Tu sugerencia ya la pueden leer todos.'); } })
+    .catch(e=>{ sugEstado= e==='limite' ? 'limite' : 'error';
+      if(envio) aviso(e==='limite'?'💡 Ya has mandado 5 sugerencias hoy. Mañana puedes mandar más.':'💡 No se ha podido mandar: hace falta internet. Inténtalo otra vez.',true); })
+    .finally(repintarSug);
+}
+function repintarSug(){ if($('panel').classList.contains('ver') && $('panelTit').textContent.includes('SUGERENCIAS')) repintarPanel(); }
+function abrirSugerencias(){
+  sugLista=null;
+  abrirPanel('💡 SUGERENCIAS',C=>{
+    const nombre=cargar('rds_nombre','');
+    C.insertAdjacentHTML('beforeend',`<p class="nota">¿Cómo mejorarías el juego? Escríbelo aquí: lo leen todas las personas que juegan (y quien lo hace). Máximo 300 letras y 5 sugerencias al día.</p>
+      <div class="sugForm"><input id="sugNombre" maxlength="16" placeholder="Tu nombre" value="${escHtml(nombre)}">
+      <textarea id="sugTexto" maxlength="300" rows="3" placeholder="Mi sugerencia es…"></textarea>
+      <button id="sugMandar"${sugEstado==='cargando'?' disabled':''}>MANDAR SUGERENCIA</button></div>`);
+    const L=sugLista||[];
+    C.insertAdjacentHTML('beforeend','<h3 class="sec">📬 Las últimas</h3>'+(
+      sugEstado==='cargando'&&!sugLista ? '<p class="nota">Cargando…</p>'
+      : sugEstado==='error'&&!sugLista ? '<p class="nota">No se pueden ver ahora (¿hay internet?).</p>'
+      : L.map(s=>`<div class="sugItem${s.yo?' yo':''}"><b>${escHtml(s.nombre)}${s.yo?' (tú)':''}</b> <small>${new Date(s.fecha).toLocaleDateString('es-ES')}</small><div>${escHtml(s.texto).replace(/\n/g,'<br>')}</div></div>`).join('')
+        || '<p class="nota">Todavía no hay ninguna. ¡Sé el primero!</p>'));
+    const T=$('sugTexto'); T.value=sugBorrador; T.oninput=()=>sugBorrador=T.value;
+    [T,$('sugNombre')].forEach(el=>el.addEventListener('keydown',e=>e.stopPropagation()));
+    $('sugMandar').onclick=()=>{
+      const n=$('sugNombre').value.trim().slice(0,16), t=T.value.trim().slice(0,300);
+      if(!n){ $('sugNombre').focus(); return; } if(!t){ T.focus(); return; }
+      guardar('rds_nombre',n); pedirSugerencias({p:idPartida(),n,t});
+    };
+  });
+  pedirSugerencias();
 }
 
 /* ---------- Online: la misma partida con amigos ----------
@@ -4109,7 +4171,7 @@ const SALA = (()=>{
   const solidos=[ R(0,0,WW,3*T), R(0,0,T,CH), R(0,CH,4,WH-CH), R(WW-4,0,4,WH),
     R(0,1960,1520,WH-1960), R(1552,1960,WW-1552,WH-1960), R(1520,2160,32,WH-2160),   // mar (con el muelle del puerto)
     R(CW-T,0,T,224), R(CW-T,256,T,CH-256),         // pared derecha del casino (con la puerta VIP)
-    R(0,CH-T,256,T), R(320,CH-T,960-320,T),        // pared de abajo (puerta principal abierta)
+    R(0,CH-T,256,T), R(320,CH-T,880-320,T), R(912,CH-T,960-912,T),   // pared de abajo (puerta principal y puerta de la VIP)
     R(944,0,16,CH),                                // pared derecha de la sala VIP
     {...R(CW-T,224,T,32), si:()=>!bienes.vip} ];   // puerta VIP: cerrada sin pase
   // Los obstáculos se reparten en celdas de 64 px: al moverse solo se miran los de alrededor, no los ~400 del mapa
@@ -4206,36 +4268,48 @@ const SALA = (()=>{
   function zona(r,clic,txt,boton,accion){ zonas.push({...r,clic,txt,boton,accion}); }
 
   // Ruedas de ruleta (como en el juego: la barata sencilla, la cara dorada y con luces)
+  // Cada sala tiene sus ruletas: común (Poco a Poco → Normal), VIP (Poco a Poco → Difícil),
+  // Platino (Imposible → Galáctica) y Diamante (solo la Infinita). Las dos últimas son salas aparte (ver entrarSalaCasino).
+  const RUEDA_ASPECTO={
+    poco:     {nivel:0, cols:['#d8d2c4','#b9b1a0','#d8d2c4','#b9b1a0','#d8d2c4','#b9b1a0']},
+    trebol:   {nivel:0, cols:['#2f7a34','#eaffe4','#3f9445','#eaffe4','#25602a','#eaffe4']},
+    normal:   {nivel:1, cols:['#d0021b','#f2f2f2','#1e6fd9','#f2f2f2','#2ecc71','#f2f2f2','#ffcc33','#f2f2f2']},
+    premium:  {nivel:1, cols:['#6a0dad','#ffd700','#4b0082','#ffd700','#8a2be2','#ffd700']},
+    doble:    {nivel:1, cols:['#111','#f2f2f2','#111','#f2f2f2','#111','#f2f2f2','#111','#f2f2f2']},
+    dificil:  {nivel:2, cols:['#1a0000','#ff4d4d','#5c0000','#ff8080','#8b0000','#ff4d4d']},
+    imposible:{nivel:2, cols:['#ffd700','#111','#ff2bd6','#111','#00e5ff','#111','#ffd700','#111','#7bff9e','#111']},
+    leyenda:  {nivel:2, cols:['#e8fbff','#4fb6e8','#e8fbff','#0b2440','#8fe9ff','#0b2440','#e8fbff','#4fb6e8']},
+    galactica:{nivel:2, cols:['#ff2bd6','#05010f','#8a5bff','#05010f','#2b6bff','#05010f','#00ffd5','#05010f']},
+    infinita: {nivel:2, cols:['#ffd700','#5a3d00','#fff2a0','#000','#ffd700','#5a3d00','#fff2a0','#000']},
+  };
+  const nuevaRueda=(id,cx,sala)=>({cx,id,sala,...RUEDA_ASPECTO[id],ang:Math.random()*6,vel:.4,prox:2+Math.random()*6});
   const RUEDAS=[
-    {cx:44,  id:'poco',      nivel:0, cols:['#d8d2c4','#b9b1a0','#d8d2c4','#b9b1a0','#d8d2c4','#b9b1a0']},
-    {cx:96,  id:'normal',    nivel:1, cols:['#d0021b','#f2f2f2','#1e6fd9','#f2f2f2','#2ecc71','#f2f2f2','#ffcc33','#f2f2f2']},
-    {cx:148, id:'imposible', nivel:2, cols:['#ffd700','#111','#ff2bd6','#111','#00e5ff','#111','#ffd700','#111','#7bff9e','#111']},
+    ...['poco','trebol','normal'].map((id,k)=>nuevaRueda(id,44+k*52,'comun')),
+    ...['poco','trebol','normal','premium','doble','dificil'].map((id,k)=>nuevaRueda(id,604+k*44,'vip')),
   ];
-  RUEDAS.push(
-    {cx:640, id:'leyenda',   nivel:2, cols:['#e8fbff','#4fb6e8','#e8fbff','#0b2440','#8fe9ff','#0b2440','#e8fbff','#4fb6e8']},
-    {cx:712, id:'galactica', nivel:2, cols:['#ff2bd6','#05010f','#8a5bff','#05010f','#2b6bff','#05010f','#00ffd5','#05010f']},
-    {cx:784, id:'infinita',  nivel:2, cols:['#ffd700','#5a3d00','#fff2a0','#000','#ffd700','#5a3d00','#fff2a0','#000']});
+  // la rueda de pie (en la sala o en las salas Platino y Diamante): base = el suelo, r = radio
+  function pintarRueda(w,cx,base,r){
+    const cy=base-r-16;
+    c.fillStyle='#3a2a1a'; c.fillRect(cx-2,cy,4,r+14); c.fillRect(cx-10,base-4,20,4);
+    if(w.nivel) { c.fillStyle=w.nivel>1?'#ffd700':'#999'; c.fillRect(cx-10,base-4,20,1); }
+    const n=w.cols.length;
+    for(let i=0;i<n;i++){ c.beginPath(); c.moveTo(cx,cy); c.arc(cx,cy,r,w.ang+i*TAU/n,w.ang+(i+1)*TAU/n); c.closePath(); c.fillStyle=w.cols[i]; c.fill(); }
+    c.lineWidth=2; c.strokeStyle=['#8a7a5a','#e6e6e6','#ffd700'][w.nivel]; c.beginPath(); c.arc(cx,cy,r,0,TAU); c.stroke();
+    c.fillStyle=w.nivel>1?'#fff2a0':'#ccc'; c.fillRect(cx-2,cy-2,4,4);
+    c.fillStyle=w.nivel>1?'#ffd700':'#eee'; c.beginPath(); c.moveTo(cx-4,cy-r-5); c.lineTo(cx+4,cy-r-5); c.lineTo(cx,cy-r+3); c.fill();
+    if(w.nivel>=1){
+      const nb=w.nivel>1?14:10;
+      for(let i=0;i<nb;i++){ const a=i*TAU/nb; const on=(Math.floor(t*(w.nivel>1?6:3))+i)%2;
+        c.fillStyle= on ? (w.nivel>1?'#fff27a':'#ffffff') : (w.nivel>1?'#7a5a00':'#555');
+        c.fillRect(Math.round(cx+Math.cos(a)*(r+4))-1,Math.round(cy+Math.sin(a)*(r+4))-1,2,2); }
+    }
+  }
   RUEDAS.forEach(w=>{
-    w.ang=Math.random()*6; w.vel=.4; w.prox=2+Math.random()*6;
     const base=112, r=20, cy=base-r-16;
     solidos.push(R(w.cx-12,96,24,18));
     const Rr=RULETAS.find(x=>x.id===w.id);
-    zona(R(w.cx-24,114,48,26),R(w.cx-24,cy-24,48,base-cy+26),'Ruleta '+Rr.nombre,'JUGAR',()=>entrar('ruleta',w.id));
-    objetos.push({y:base,dibujar(){
-      c.fillStyle='#3a2a1a'; c.fillRect(w.cx-2,cy,4,r+14); c.fillRect(w.cx-10,base-4,20,4);
-      if(w.nivel) { c.fillStyle=w.nivel>1?'#ffd700':'#999'; c.fillRect(w.cx-10,base-4,20,1); }
-      const n=w.cols.length;
-      for(let i=0;i<n;i++){ c.beginPath(); c.moveTo(w.cx,cy); c.arc(w.cx,cy,r,w.ang+i*TAU/n,w.ang+(i+1)*TAU/n); c.closePath(); c.fillStyle=w.cols[i]; c.fill(); }
-      c.lineWidth=2; c.strokeStyle=['#8a7a5a','#e6e6e6','#ffd700'][w.nivel]; c.beginPath(); c.arc(w.cx,cy,r,0,TAU); c.stroke();
-      c.fillStyle=w.nivel>1?'#fff2a0':'#ccc'; c.fillRect(w.cx-2,cy-2,4,4);
-      c.fillStyle=w.nivel>1?'#ffd700':'#eee'; c.beginPath(); c.moveTo(w.cx-4,cy-r-5); c.lineTo(w.cx+4,cy-r-5); c.lineTo(w.cx,cy-r+3); c.fill();
-      if(w.nivel>=1){
-        const nb=w.nivel>1?14:10;
-        for(let i=0;i<nb;i++){ const a=i*TAU/nb; const on=(Math.floor(t*(w.nivel>1?6:3))+i)%2;
-          c.fillStyle= on ? (w.nivel>1?'#fff27a':'#ffffff') : (w.nivel>1?'#7a5a00':'#555');
-          c.fillRect(Math.round(w.cx+Math.cos(a)*(r+4))-1,Math.round(cy+Math.sin(a)*(r+4))-1,2,2); }
-      }
-    }});
+    zona(R(w.cx-22,114,44,26),R(w.cx-22,cy-24,44,base-cy+26),'Ruleta '+Rr.nombre,'JUGAR',()=>entrar('ruleta',w.id,w.sala));
+    objetos.push({y:base,dibujar(){ pintarRueda(w,w.cx,base,r); }});
   });
 
   // Mesas de blackjack (mesa en media luna, crupier detrás, jugadores sentados delante)
@@ -4267,7 +4341,7 @@ const SALA = (()=>{
   const MAQ=[];
   [380,406,432,458,484,510,536].forEach(x=>MAQ.push({x,by:90}));
   [404,430,456,482,508].forEach(x=>MAQ.push({x,by:152}));
-  [856,882,908].forEach(x=>MAQ.push({x,by:90,oro:1}));          // tragaperras de oro (sala VIP)
+  [876,902,928].forEach(x=>MAQ.push({x,by:90,oro:1}));          // tragaperras de oro (sala VIP)
   const SYMC=['#e0283a','#ffd700','#2ecc71','#1e6fd9','#c58bff','#ff7f2a'];
   MAQ.forEach((q,i)=>{
     q.sim=[i%6,(i+2)%6,(i+4)%6]; q.gira=0; q.premio=0;
@@ -4419,6 +4493,35 @@ const SALA = (()=>{
     c.fillStyle='#444'; c.fillRect(890,328,16,3); c.fillRect(910,327,12,4);
   }});
   const LAMPARAS=[[700,140],[860,150],[760,280]];
+  // --- Puertas de la sala VIP a las salas Platino y Diamante (en la pared derecha) ---
+  const PUERTAS_SALA=[{id:'platino',y:118,col:'#e5e4e2',txt:'PLATINO'},{id:'diamante',y:168,col:'#8fe9ff',txt:'DIAMANTE'}];
+  PUERTAS_SALA.forEach(P=>{
+    zona(R(904,P.y,40,32),R(916,P.y-6,28,40),'Sala '+(P.id==='platino'?'Platino':'Diamante'),'ENTRAR',()=>entrarSalaCasino(P.id));
+    objetos.push({y:P.y+30,dibujar(){
+      c.fillStyle='#ffd700'; c.fillRect(936,P.y-2,8,34); c.fillStyle=P.col; c.fillRect(938,P.y,6,30);
+      c.fillStyle='#0004'; c.fillRect(938,P.y+14,6,1); c.fillStyle='#ffd700'; c.fillRect(938,P.y+16,2,2);
+      c.font='5px '+FUENTE; c.textAlign='right'; c.textBaseline='middle'; c.fillStyle=P.col; c.fillText(P.txt,934,P.y+6);
+      if(!bienes[P.id]){ c.fillStyle='#b3122a'; c.fillRect(932,P.y+12,3,12); }
+    }});
+  });
+  // --- Puerta de la sala VIP a la calle (abajo a la derecha) ---
+  solidos.push({...R(880,CH-T,32,T), si:()=>!bienes.vip || (casinoProhibido() && !bienes.casino)});
+  objetos.push({y:CH,dibujar(){
+    c.fillStyle='#ffd700'; c.fillRect(878,CH-T,2,T); c.fillRect(912,CH-T,2,T);
+    if(!bienes.vip){ c.fillStyle='#b3122a'; for(let k=0;k<7;k++) c.fillRect(881+k*4,CH-T+6+Math.round(Math.sin(k)),3,2); }
+    c.font='5px '+FUENTE; c.textAlign='center'; c.textBaseline='top'; c.fillStyle='#ffd700'; c.fillText('VIP',896,CH+2);
+  }});
+  // --- Cajeros automáticos: sacar o meter dinero del banco sin salir del casino ---
+  [[212,384],[600,384]].forEach(([x,y])=>{
+    solidos.push(R(x-8,y-6,16,8));
+    zona(R(x-14,y+2,28,22),R(x-10,y-26,20,30),'🏧 Cajero automático','SACAR',()=>abrirBanco());
+    objetos.push({y:y+2,dibujar(){
+      c.fillStyle='#3a3f4a'; c.fillRect(x-8,y-24,16,26); c.fillStyle='#5a6070'; c.fillRect(x-8,y-24,16,3);
+      c.fillStyle=Math.floor(t*2)%2?'#2b6bff':'#3b7bff'; c.fillRect(x-5,y-19,10,7);
+      c.fillStyle='#ffd700'; c.font='5px '+FUENTE; c.textAlign='center'; c.textBaseline='top'; c.fillText('€',x,y-18);
+      c.fillStyle='#111'; c.fillRect(x-5,y-9,10,2); c.fillStyle='#2ecc71'; c.fillRect(x+3,y-5,2,2);
+    }});
+  });
 
   // --- Barrio ---
   // Cada casa es una parcela (x,y,w,h): el edificio, y según el tipo jardín, piscina, fuente o playa.
@@ -5316,10 +5419,21 @@ const SALA = (()=>{
     const j=jugador, cc=conduciendo(), V=vuelo;
     const st={x:Math.round(j.x),y:Math.round(j.y),dir:j.dir,anda:!!j.anda,ropa:j.ropa,lg:V?'vuelo':enCasa?'casa':'mundo',
       veh:cc?{id:cc.id,ang:+(cc.ang||0).toFixed(2)}:null, pas:pasajero};
+    // coche diseñado en tu fábrica: el dibujo (900 letras) se manda cada 2 segundos; los demás lo guardan
+    const m=cc&&cocheDe(cc); envioPix=(envioPix+1)%20;
+    if(m && m.pix && (envioPix===0 || pixEnviado!==cc.id)){ st.veh.pix=m.pix; st.veh.nm=m.nombre; pixEnviado=cc.id; }
     if(V){ const pp=V.p||{}; st.vu={fid:V.fid||'',ori:V.ori||ciudadActual().id,dest:V.dest||'',fase:V.fase,e:+(V.e||0).toFixed(2),cr:V.crash??null,
       as:V.asiento?V.asientos.indexOf(V.asiento):-1,p:{x:Math.round(pp.x||0),y:Math.round(pp.y||0),dir:pp.dir,anda:!!pp.anda},
       rx:V.robo?+(V.robo.x/vw).toFixed(3):null,ry:V.robo?+(V.robo.y/vh).toFixed(3):null,ra:V.robo?+V.robo.ang.toFixed(2):0}; }
     return st;
+  }
+  let envioPix=0, pixEnviado=null;
+  const DIS_AMIGOS={};
+  function cocheAmigo(v){            // el coche de un amigo; si es diseñado, con su dibujo
+    if(typeof v.pix==='string' && v.pix.length===LADO_DIS*LADO_DIS && /^[0-9a-f]+$/.test(v.pix))
+      DIS_AMIGOS[v.id]={pix:v.pix,nombre:String(v.nm||'Coche diseñado').replace(/[<>]/g,'').slice(0,18)};
+    const d=DIS_AMIGOS[v.id];
+    return d ? {id:v.id,nombre:d.nombre,ico:'🎨',vel:210,color:'#d0021b',forma:'deportivo',tipo:'diseno',pix:d.pix} : cocheDe({id:v.id});
   }
   function amigoConVehiculoCerca(){
     const j=jugador, ci=ciudadActual().id;
@@ -5356,7 +5470,7 @@ const SALA = (()=>{
       const lleva=otrosRed().filter(([,q])=>q.s.pas===id).length+(pasajero===id?1:0);
       const jugando=st.jg && st.jg!=='sala';
       lista.push({y:o.y,dibujar:()=>{
-        if(st.veh){ const P={x:o.x,y:o.y,dir:st.dir,anda:false,ropa:st.ropa&&typeof st.ropa==='object'?st.ropa:ROPA_DEF}; conJinete(cocheDe({id:st.veh.id}),P,st.veh.ang||0); }
+        if(st.veh){ const P={x:o.x,y:o.y,dir:st.dir,anda:false,ropa:st.ropa&&typeof st.ropa==='object'?st.ropa:ROPA_DEF}; conJinete(cocheAmigo(st.veh),P,st.veh.ang||0); }
         else personaAmigo(o,o.x,o.y,{sentado:jugando});
         etiqueta(st.n+(lleva?' +'+lleva:'')+(jugando?' · JUGANDO':''),o.x,o.y-(st.veh?32:28));
       }});
@@ -6129,7 +6243,8 @@ const SALA = (()=>{
     c.fillStyle='#8fd3ffaa'; c.fillRect(256,CH-T+2,64,T-2); c.fillStyle='#ffcc33'; c.fillRect(287,CH-T+2,2,T-2);
     c.fillStyle='#d0021b'; c.fillRect(270,CH+2,36,9); c.fillStyle='#fff'; c.font='6px '+FUENTE; c.textAlign='center'; c.textBaseline='top'; c.fillText('CERRADO',288,CH+4); }});
   function echarDelCasino(txt){
-    const j=jugador; if(fuera(j.x,j.y) || enCasa) return false;
+    const j=jugador; if(enCasa && enCasa.salaCas) enCasa=null;      // en las salas Platino y Diamante también te echan
+    if(fuera(j.x,j.y) || enCasa) return false;
     if(conduciendo()) bajar();
     Object.assign(j,{x:288,y:446,ruta:[],dir:'d',auto:null,vuelta:null});
     escoltas.forEach((g,k)=>{ if(!g.mision){ g.x=j.x+(k%2?11:-11); g.y=j.y+8; } });
@@ -6207,13 +6322,14 @@ const SALA = (()=>{
         if(!moverEnCasa(q,q.obj.x,q.obj.y,40,dt)) q.anda=false;
         if(Math.random()<.0015) q.burbuja={txt:azar(['¿Qué tal el día, cariño?','¿Cenamos algo?','Te he echado de menos','¡Qué casa tan bonita!','¿Vemos una peli?']),hasta:t+2.2}; } }
     const cama=E2.muebles[0]; let z=null;
-    if(E2.fab){ z=zonaFabrica(E2,p); if(E2.recep) E2.recep.dir=Math.abs(p.x-E2.recep.x)<40&&p.y>E2.recep.y?'d':dirDe(p.x-E2.recep.x,p.y-E2.recep.y); }
+    if(E2.salaCas){ z=zonaSalaCasino(E2,p); E2.ruedas.forEach(w=>{ w.ang+=w.vel*dt; if(w.vel>.5) w.vel=Math.max(.4,w.vel*Math.pow(.55,dt)); if(t>w.prox){ w.prox=t+8+Math.random()*10; w.vel=9+Math.random()*4; } }); }
+    else if(E2.fab){ z=zonaFabrica(E2,p); if(E2.recep) E2.recep.dir=Math.abs(p.x-E2.recep.x)<40&&p.y>E2.recep.y?'d':dirDe(p.x-E2.recep.x,p.y-E2.recep.y); }
     else if(p.x>cama.x && p.x<cama.x+cama.w+18 && p.y<cama.y+cama.h+10) z=zonaCama;
     else if(p.y>E2.H-24 && Math.abs(p.x-E2.W/2)<22) z=zonaPuerta;
     if(!z && E2.esposa && !chat && Math.hypot(E2.esposa.x-p.x,E2.esposa.y-p.y)<20){ zonaMujerCasa.txt='💬 '+E2.esposa.chica.nombre+' · Tu mujer 💒'; z=zonaMujerCasa; }
     if(z!==pistaVista){ pistaVista=z; const P=$('salaPista');
       if(z){ $('salaTxt').textContent=z.txt; $('btnEntrar').textContent=z.boton; P.classList.add('ver'); } else P.classList.remove('ver'); }
-    const hud=E2.fab ? '🏭 Tu fábrica de coches · '+(p.x<FAB_MURO?'Recepción':'Sala de diseño') : '🏠 '+CASAS_TIPO[E2.casa.tipo].nombre;
+    const hud=E2.salaCas ? '💎 '+E2.S.nombre : E2.fab ? '🏭 Tu fábrica de coches · '+(p.x<FAB_MURO?'Recepción':'Sala de diseño') : '🏠 '+CASAS_TIPO[E2.casa.tipo].nombre;
     if(hud!==hudTxt){ hudTxt=hud; $('salaHud').textContent=hud; }
     if(atVisible){ atVisible=false; $('btnAtacar').classList.add('oculto'); }
   }
@@ -6237,6 +6353,7 @@ const SALA = (()=>{
     c.setTransform(1,0,0,1,0,0); c.fillStyle='#000'; c.fillRect(0,0,vw,vh);
     c.setTransform(1,0,0,1,E2.ox,E2.oy);
     if(E2.fab) return dibujarFabrica(E2);
+    if(E2.salaCas) return dibujarSalaCasino(E2);
     c.fillStyle=E2.lujo?'#e8e0d0':'#a0703a'; c.fillRect(0,0,W,H);
     if(E2.lujo){ c.fillStyle='#d4cab5'; for(let y=30;y<H;y+=16) for(let x=((y-30)/16)%2?8:0;x<W;x+=16) c.fillRect(x,y,8,8); }
     else { c.fillStyle='#8a5a2a'; for(let y=34;y<H;y+=8) c.fillRect(0,y,W,1); }
@@ -6259,6 +6376,70 @@ const SALA = (()=>{
     if(E2.lujo){ const x=Math.round(W/2), y=46; c.fillStyle='#ffd700'; c.fillRect(x-12,y,24,2); c.fillRect(x-1,30,2,16);
       for(let k=0;k<5;k++){ c.fillStyle=Math.floor(t*5+k)%3?'#fff2a0':'#ffd700'; c.fillRect(x-11+k*5,y-3,2,3); } }
     if(noche){ c.fillStyle='rgba(8,12,40,.25)'; c.fillRect(0,0,W,H); }
+  }
+  // --- Salas Platino y Diamante (se entra desde la sala VIP; se compran una vez) ---
+  const SALAS_CAS={
+    platino: {nombre:'Sala Platino', precio:PRECIO_VIP*2, W:400, H:200, suelo:['#d9dadf','#c9cad1'], pared:'#5a5f6a', luz:'#e5e4e2',
+      ruedas:[['imposible',90],['leyenda',200],['galactica',310]], desc:'Ruletas Imposible, Leyenda y Galáctica.'},
+    diamante:{nombre:'Sala Diamante', precio:PRECIO_VIP*3, W:440, H:210, suelo:['#cfefff','#b5e3f7'], pared:'#14324a', luz:'#8fe9ff',
+      ruedas:[['infinita',80]], bj:{cx:230,ty:88}, caja:{x:330,y:70,w:90,h:30}, desc:'La ruleta Infinita, blackjack y una mesa para comprar coches y armas.'},
+  };
+  function entrarSalaCasino(id){
+    const S=SALAS_CAS[id];
+    if(!bienes[id]){
+      abrirPanel('💎 '+S.nombre.toUpperCase(),C=>{
+        C.insertAdjacentHTML('beforeend',`<div class="negocio"><span class="cara">🕴️</span><div class="dice"><b>Portero:</b> “La ${S.nombre} es solo para socios. ${S.desc}”</div></div>`);
+        filaCompra(C,{ico:id==='platino'?'🥈':'💎',nombre:'Pase de la '+S.nombre,desc:'Para siempre (hasta que te arruines).',precio:S.precio,lujo:1,
+          accion:()=>{ bienes[id]=1; setTimeout(()=>{ cerrarPanel(); entrarSalaCasino(id); },60); }});
+      });
+      return;
+    }
+    if(conduciendo()) bajar();
+    const m=[], ruedas=S.ruedas.map(([rid,cx])=>({...nuevaRueda(rid,cx,id),base:96}));
+    ruedas.forEach(w=>m.push({nombre:'rueda',x:w.cx-12,y:w.base-14,w:24,h:14,col:'#3a2a1a'}));
+    if(S.bj) m.push({nombre:'bj',x:S.bj.cx-50,y:S.bj.ty-10,w:100,h:40,col:'#1a8a45'});
+    if(S.caja) m.push({nombre:'caja',...S.caja,col:'#111'});
+    enCasa={salaCas:id,S,W:S.W,H:S.H,muebles:m,ruedas,ox:0,oy:0,destino:null,ninos:[],pet:null,esposa:null,
+      p:{x:S.W/2,y:S.H-14,dir:'u',ropa:jugador.ropa,paso:0,anda:false},
+      crupier:S.bj?{x:S.bj.cx,y:S.bj.ty-14,dir:'d',paso:0,ropa:{piel:'#e0ac69',pelo:'#111',camisa:'#f4f4f4',pant:'#111',zap:'#111',chaleco:1}}:null,
+      cajero:S.caja?{x:S.caja.x+S.caja.w/2,y:S.caja.y-4,dir:'d',paso:0,ropa:{piel:'#8d5524',pelo:'#111',camisa:'#1a1a1a',pant:'#111',zap:'#000',chaleco:1}}:null};
+    teclas.clear(); jugador.ruta=[]; pistaVista=undefined; $('salaAyuda').style.opacity=0;
+    tono(600,0,.08,'triangle',.1); tono(900,.1,.12,'triangle',.1);
+  }
+  function zonaSalaCasino(E2,p){
+    for(const w of E2.ruedas) if(Math.abs(p.x-w.cx)<24 && p.y>w.base-2 && p.y<w.base+30)
+      return w.zona||(w.zona={txt:'Ruleta '+RULETAS.find(x=>x.id===w.id).nombre,boton:'JUGAR',accion:()=>entrar('ruleta',w.id,E2.salaCas)});
+    const S=E2.S;
+    if(S.bj && Math.abs(p.x-S.bj.cx)<54 && p.y>S.bj.ty+28 && p.y<S.bj.ty+58) return zonaBjDiamante;
+    if(S.caja && p.x>S.caja.x-6 && p.x<S.caja.x+S.caja.w+6 && p.y>S.caja.y+S.caja.h-2 && p.y<S.caja.y+S.caja.h+28) return zonaCajaDiamante;
+    if(p.y>E2.H-24 && Math.abs(p.x-E2.W/2)<22) return zonaPuerta;
+    return null;
+  }
+  const zonaBjDiamante={txt:'Blackjack Diamante',boton:'JUGAR',accion:()=>entrar('bj')};
+  const zonaCajaDiamante={txt:'Mesa de compras: coches y armas',boton:'COMPRAR',accion:()=>abrirCajaVip()};
+  function dibujarSalaCasino(E2){
+    const S=E2.S, W=E2.W, H=E2.H;
+    for(let y=30;y<H;y+=16) for(let x=0;x<W;x+=16){ c.fillStyle=((x+y)/16)%2?S.suelo[0]:S.suelo[1]; c.fillRect(x,y,16,16); }
+    c.fillStyle=S.pared; c.fillRect(0,0,W,30); c.fillStyle='#0003'; c.fillRect(0,26,W,4);
+    c.fillStyle='#ffd700'; c.fillRect(0,28,W,1);
+    c.font='bold 10px system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillStyle=S.luz; c.fillText(S.nombre.toUpperCase(),W/2,13);
+    for(let k=0;k<4;k++){ const x=Math.round(W*(k+.5)/4); c.fillStyle=Math.floor(t*3+k)%2?'#fff':S.luz; c.fillRect(x-1,4,2,2); }
+    c.fillStyle='#b3122a'; c.fillRect(W/2-30,H-50,60,46); c.fillStyle='#ffd70066'; c.fillRect(W/2-28,H-48,56,1);
+    c.fillStyle='#3a2a1a'; c.fillRect(0,0,6,H); c.fillRect(W-6,0,6,H); c.fillRect(0,H-4,W/2-16,4); c.fillRect(W/2+16,H-4,W/2-16,4);
+    c.fillStyle='#ffcc33'; c.fillRect(W/2-16,H-4,2,4); c.fillRect(W/2+14,H-4,2,4);
+    const lista=[];
+    E2.ruedas.forEach(w=>lista.push({y:w.base,dibujar:()=>pintarRueda(w,w.cx,w.base,w.id==='infinita'?26:22)}));
+    if(S.bj){ const m=S.bj; lista.push({y:m.ty+30,dibujar:()=>{
+      c.fillStyle='#4a240c'; c.beginPath(); c.ellipse(m.cx,m.ty,50,36,0,0,Math.PI); c.fill();
+      c.fillStyle='#0f6b8a'; c.beginPath(); c.ellipse(m.cx,m.ty,45,31,0,0,Math.PI); c.fill();
+      c.fillStyle='#4a240c'; c.fillRect(m.cx-50,m.ty-3,100,4); c.fillStyle='#8fe9ff'; c.fillRect(m.cx-50,m.ty-3,100,1);
+      c.fillStyle='#fdfdf8'; c.fillRect(m.cx-3,m.ty+3,5,7); c.fillRect(m.cx+3,m.ty+3,5,7); }});
+      lista.push({y:E2.crupier.y,dibujar:()=>persona(E2.crupier)}); }
+    if(S.caja){ const q=S.caja; lista.push({y:E2.cajero.y,dibujar:()=>persona(E2.cajero)},{y:q.y+q.h,dibujar:()=>{
+      c.fillStyle='#8fe9ff33'; c.fillRect(q.x+2,q.y-14,q.w-4,14); c.fillStyle='#d4a017'; c.fillRect(q.x,q.y,q.w,6); c.fillStyle='#111'; c.fillRect(q.x,q.y+6,q.w,q.h-6);
+      c.fillStyle='#e3000f'; c.fillRect(q.x+8,q.y+12,12,5); c.fillStyle='#ffd700'; c.fillRect(q.x+26,q.y+12,12,5); c.fillStyle='#444'; c.fillRect(q.x+56,q.y+13,16,3); }}); }
+    lista.push({y:E2.p.y,dibujar:()=>persona(E2.p)});
+    lista.sort((a,b)=>a.y-b.y).forEach(o=>o.dibujar());
   }
   // --- Fábrica de coches por dentro: recepción a la izquierda y sala de diseño a la derecha ---
   const FAB_W=460, FAB_H=210, FAB_MURO=270;      // el tabique entre las dos salas está en x=270, con puerta en el centro
@@ -6585,6 +6766,7 @@ const SALA = (()=>{
     f.fillStyle=P.oro; f.fillRect(T-2,3*T,2,CH-4*T); f.fillRect(CW-T,3*T,2,CH-4*T); f.fillRect(T,CH-T,960-2*T,2); f.fillRect(942,3*T,2,CH-4*T);
     f.fillStyle='#3a0a2a'; f.fillRect(CW-T,224,T,32);                 // hueco de la puerta VIP
     f.fillStyle=P.cas; f.fillRect(16*T,CH-T,4*T,T);               // puerta principal abierta
+    f.fillStyle=P.vip2; f.fillRect(880,CH-T,32,T);                // puerta de la sala VIP a la calle
     f.fillStyle=P.oro; f.fillRect(16*T-2,CH-T,2,T); f.fillRect(20*T,CH-T,2,T);
     return lienzo;
   }
@@ -6731,7 +6913,7 @@ const SALA = (()=>{
     else if(cc) z = dentro(j.x,j.y,GAS_ZONA) ? zonaGas : (!carrera && dentro(j.x,j.y,CARRERA_ZONA)) ? zonaCarrera : zonaCoche(bienes.conduce,true);
     else { const i=bienes.coches.findIndex(k=>!k.alquiler && Math.hypot(k.x-j.x,k.y-j.y)<18);
       if(i<0 && MODO_SALA) amigo=amigoConVehiculoCerca();
-      if(amigo){ const o=RED.otros[amigo]; zonaSubirAmigo.id=amigo; zonaSubirAmigo.txt=cocheDe({id:o.s.veh.id}).nombre+' de '+o.s.n; if(pistaVista===zonaSubirAmigo) $('salaTxt').textContent=zonaSubirAmigo.txt; }
+      if(amigo){ const o=RED.otros[amigo]; zonaSubirAmigo.id=amigo; zonaSubirAmigo.txt=cocheAmigo(o.s.veh).nombre+' de '+o.s.n; if(pistaVista===zonaSubirAmigo) $('salaTxt').textContent=zonaSubirAmigo.txt; }
       z = i>=0 ? zonaCoche(i,false) : amigo ? zonaSubirAmigo : (zonas.find(z=>(!z.si||z.si())&&dentro(j.x,j.y,z))||zonaChica()||null); }
     if(z!==pistaVista){
       pistaVista=z; const P=$('salaPista');
@@ -6846,7 +7028,8 @@ const SALA = (()=>{
     jugador.ruta=[]; jugador.auto=null; teclas.clear();
     z.accion();
   }
-  function entrar(j,idRuleta){
+  function entrar(j,idRuleta,sala){
+    if(sala) ponerSalaRuleta(sala);
     if(idRuleta) seleccionar(RULETAS.find(r=>r.id===idRuleta));
     cambiarJuego(j);
   }
@@ -6925,7 +7108,7 @@ const SALA = (()=>{
     esconderVecinos, llamar, irA, CHICAS, esposas, conmigo, dejarEnCasa, llamarMujer, escandalo, mujeriego, comoTePresentas, nombreReal, pareja, abrirChat, cerrarChat, enviarChat, aplicarAccion, entrarRestaurante, pedirCena, terminarCita, entrarIglesia, empezarBoda,
     get chat(){ return chat; }, get citaR(){ return citaR; }, get boda(){ return boda; }, amor,
     atacar, ladrones, escoltas, CASAS, TIENDAS, mandar, misiones, ninos, robarCoches, empezarCarrera, policias, subirBusca, llenarDeposito,
-    get carrera(){ return carrera; }, entrarCasa, salirCasa, entrarFabrica, fabricarParaMi, echarDelCasino, atraco, get enCasa(){ return !!enCasa; }, get casaActual(){ return enCasa; },
+    get carrera(){ return carrera; }, entrarCasa, salirCasa, entrarFabrica, fabricarParaMi, entrarSalaCasino, echarDelCasino, atraco, get enCasa(){ return !!enCasa; }, get casaActual(){ return enCasa; },
     get enElCasino(){ return !enCasa && !fuera(jugador.x,jugador.y); }, dormir, get busca(){ return busca; }, get mascota(){ return mascota; }, aplicarAspecto(){ jugador.ropa=aspectoJugador(); },
     get guardiasLibres(){ ajustarEscoltas(); return escoltas.filter(g=>!g.mision).length; }, subir, bajar, nuevoLadron, estadoRed,
     mesaActual(jg){ const k=jg==='poker'?/óker/:jg==='bj'?/lackjack/:null; if(!k) return ''; let mi=-1, md=1e9;
@@ -6950,6 +7133,7 @@ $('btnPkIgualar').onclick=pkIgualar; $('btnPkRetirarse').onclick=pkRetirarse;
 $('btnCerrarBar').onclick=cerrarBar;
 $('btnCerrarPanel').onclick=cerrarPanel;
 $('btnRanking').onclick=()=>{ audio(); abrirRanking(); };
+$('btnSugerencias').onclick=()=>{ audio(); abrirSugerencias(); };
 $('btnOnline').onclick=()=>{ audio(); abrirOnline(); };
 $('marcadorOnline').onclick=()=>{ audio(); abrirOnline(); };
 pintarMarcador(); conectarSala();
@@ -7032,7 +7216,7 @@ window.addEventListener('resize',()=>ponerBombillas(sel));
 document.addEventListener('keyup',e=>{ if(juego==='sala') SALA.tecla(e,false); });
 crearSelector();
 iniciarTraga();
-seleccionar(RULETAS[0]);
+seleccionar(RULETAS[0]); ponerSalaRuleta('comun');
 juego='';
 cambiarJuego('sala');
 if(document.fonts) document.fonts.ready.then(()=>{ dibujar(cv,sel,true); });
