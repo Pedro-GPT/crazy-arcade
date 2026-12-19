@@ -6322,7 +6322,7 @@ const SALA = (()=>{
         if(!moverEnCasa(q,q.obj.x,q.obj.y,40,dt)) q.anda=false;
         if(Math.random()<.0015) q.burbuja={txt:azar(['¿Qué tal el día, cariño?','¿Cenamos algo?','Te he echado de menos','¡Qué casa tan bonita!','¿Vemos una peli?']),hasta:t+2.2}; } }
     const cama=E2.muebles[0]; let z=null;
-    if(E2.salaCas){ z=zonaSalaCasino(E2,p); E2.ruedas.forEach(w=>{ w.ang+=w.vel*dt; if(w.vel>.5) w.vel=Math.max(.4,w.vel*Math.pow(.55,dt)); if(t>w.prox){ w.prox=t+8+Math.random()*10; w.vel=9+Math.random()*4; } }); }
+    if(E2.salaCas){ if(E2.bailarines) actualizarBaile(E2,p); z=zonaSalaCasino(E2,p); E2.ruedas.forEach(w=>{ w.ang+=w.vel*dt; if(w.vel>.5) w.vel=Math.max(.4,w.vel*Math.pow(.55,dt)); if(t>w.prox){ w.prox=t+8+Math.random()*10; w.vel=9+Math.random()*4; } }); }
     else if(E2.fab){ z=zonaFabrica(E2,p); if(E2.recep) E2.recep.dir=Math.abs(p.x-E2.recep.x)<40&&p.y>E2.recep.y?'d':dirDe(p.x-E2.recep.x,p.y-E2.recep.y); }
     else if(p.x>cama.x && p.x<cama.x+cama.w+18 && p.y<cama.y+cama.h+10) z=zonaCama;
     else if(p.y>E2.H-24 && Math.abs(p.x-E2.W/2)<22) z=zonaPuerta;
@@ -6381,8 +6381,9 @@ const SALA = (()=>{
   const SALAS_CAS={
     platino: {nombre:'Sala Platino', precio:PRECIO_VIP*2, W:400, H:200, suelo:['#d9dadf','#c9cad1'], pared:'#5a5f6a', luz:'#e5e4e2',
       ruedas:[['imposible',90],['leyenda',200],['galactica',310]], desc:'Ruletas Imposible, Leyenda y Galáctica.'},
-    diamante:{nombre:'Sala Diamante', precio:PRECIO_VIP*3, W:440, H:210, suelo:['#cfefff','#b5e3f7'], pared:'#14324a', luz:'#8fe9ff',
-      ruedas:[['infinita',80]], bj:{cx:230,ty:88}, caja:{x:330,y:70,w:90,h:30}, desc:'La ruleta Infinita, blackjack y una mesa para comprar coches y armas.'},
+    diamante:{nombre:'Sala Diamante', precio:PRECIO_VIP*3, W:440, H:290, suelo:['#cfefff','#b5e3f7'], pared:'#14324a', luz:'#8fe9ff',
+      ruedas:[['infinita',80]], bj:{cx:230,ty:88}, caja:{x:330,y:70,w:90,h:30},
+      escena:{x:262,y:168,w:160,h:46}, pista:{x:18,y:166,w:160,h:96}, desc:'La ruleta Infinita, blackjack, espectáculo de baile y una mesa para comprar coches y armas.'},
   };
   function entrarSalaCasino(id){
     const S=SALAS_CAS[id];
@@ -6399,7 +6400,8 @@ const SALA = (()=>{
     ruedas.forEach(w=>m.push({nombre:'rueda',x:w.cx-12,y:w.base-14,w:24,h:14,col:'#3a2a1a'}));
     if(S.bj) m.push({nombre:'bj',x:S.bj.cx-50,y:S.bj.ty-10,w:100,h:40,col:'#1a8a45'});
     if(S.caja) m.push({nombre:'caja',...S.caja,col:'#111'});
-    enCasa={salaCas:id,S,W:S.W,H:S.H,muebles:m,ruedas,ox:0,oy:0,destino:null,ninos:[],pet:null,esposa:null,
+    if(S.escena) m.push({nombre:'escena',...S.escena,col:'#2a1040'});
+    enCasa={salaCas:id,S,baile:0,bailando:false,pulso:-1,bailarines:S.escena?nuevosBailarines(S.escena):null,W:S.W,H:S.H,muebles:m,ruedas,ox:0,oy:0,destino:null,ninos:[],pet:null,esposa:null,
       p:{x:S.W/2,y:S.H-14,dir:'u',ropa:jugador.ropa,paso:0,anda:false},
       crupier:S.bj?{x:S.bj.cx,y:S.bj.ty-14,dir:'d',paso:0,ropa:{piel:'#e0ac69',pelo:'#111',camisa:'#f4f4f4',pant:'#111',zap:'#111',chaleco:1}}:null,
       cajero:S.caja?{x:S.caja.x+S.caja.w/2,y:S.caja.y-4,dir:'d',paso:0,ropa:{piel:'#8d5524',pelo:'#111',camisa:'#1a1a1a',pant:'#111',zap:'#000',chaleco:1}}:null};
@@ -6412,14 +6414,63 @@ const SALA = (()=>{
     const S=E2.S;
     if(S.bj && Math.abs(p.x-S.bj.cx)<54 && p.y>S.bj.ty+28 && p.y<S.bj.ty+58) return zonaBjDiamante;
     if(S.caja && p.x>S.caja.x-6 && p.x<S.caja.x+S.caja.w+6 && p.y>S.caja.y+S.caja.h-2 && p.y<S.caja.y+S.caja.h+28) return zonaCajaDiamante;
+    if(S.escena && p.x>S.escena.x-6 && p.x<S.escena.x+S.escena.w+6 && p.y>S.escena.y+S.escena.h && p.y<S.escena.y+S.escena.h+30){
+      const z=zonasShow[E2.baile]; return z; }
+    if(S.pista && p.x>S.pista.x && p.x<S.pista.x+S.pista.w && p.y>S.pista.y && p.y<S.pista.y+S.pista.h) return E2.bailando?zonaParar:zonaBailar;
     if(p.y>E2.H-24 && Math.abs(p.x-E2.W/2)<22) return zonaPuerta;
     return null;
   }
   const zonaBjDiamante={txt:'Blackjack Diamante',boton:'JUGAR',accion:()=>entrar('bj')};
   const zonaCajaDiamante={txt:'Mesa de compras: coches y armas',boton:'COMPRAR',accion:()=>abrirCajaVip()};
+  // --- Espectáculo de baile de la Sala Diamante: 4 bailes a 120 pulsos por minuto y una pista donde bailas tú ---
+  const BAILES=['Disco','Robot','Salsa','Ola'];
+  const zonasShow=BAILES.map(n=>({txt:'💃 Baile '+n,boton:'OTRO BAILE',accion:()=>{ const E2=enCasa; if(!E2||!E2.bailarines) return;
+    E2.baile=(E2.baile+1)%BAILES.length; E2.bailarines[1].burbuja={txt:'¡Ahora, '+BAILES[E2.baile]+'!',hasta:t+1.6}; }}));
+  const zonaBailar={txt:'🕺 Pista de baile',boton:'BAILAR',accion:()=>{ if(enCasa){ enCasa.destino=null; enCasa.bailando=true; } }};
+  const zonaParar={txt:'🕺 ¡Estás bailando!',boton:'PARAR',accion:()=>{ if(enCasa) enCasa.bailando=false; }};
+  function nuevosBailarines(e){
+    const L=[['#e0ac69','#3a1a0a','#ffd700',1],['#8d5524','#111','#00d5ff',0],['#f1c27d','#b5651d','#ff2bd6',1],['#c68642','#111','#7bff4f',0]];
+    return L.map(([piel,pelo,col,melena],k)=>({x0:e.x+26+k*36,x:e.x+26+k*36,y:e.y+32,dir:'d',paso:0,
+      ropa:{piel,pelo,camisa:col,pant:melena?col:'#1a1a2a',zap:'#fff',melena,brilla:1}}));
+  }
+  // pone a alguien en la postura del baile b; k = su puesto en la fila (la Ola va con retraso)
+  function posturaBaile(q,x0,b,k){
+    const r=t*2, n=Math.floor(r), f=r-n; let x=0; q.salto=0; q.dir='d'; q.brazo=q.brazoI=0; q.anda=true; q.paso=n*5;
+    if(b===0){ x=[0,5,0,-5][n%4]; q.brazo=n%2; q.brazoI=!(n%2); q.salto=Math.abs(Math.sin(f*Math.PI))*2; }
+    else if(b===1){ q.dir=['d','r','d','l'][n%4]; q.anda=false; q.brazo=(n>>1)%2; q.brazoI=n%2; x=(n%8<4?n%4:4-n%4)-2; }
+    else if(b===2){ x=Math.sin(r*Math.PI/2)*8; q.paso=r*10; const g=n%8; q.dir=g>3?['r','u','l','d'][g-4]:'d'; }
+    else { const s=Math.sin(r*Math.PI/2-k*.8); q.brazo=q.brazoI=s>0; q.salto=Math.max(0,s)*7; q.anda=false; }
+    q.x=x0+x;
+  }
+  function pintarBailarin(q){
+    persona(q);
+    if(q.brazoI && q.dir!=='r'){ const x=Math.round(q.x), y=Math.round(q.y-(q.salto||0))-11; c.fillStyle=q.ropa.camisa; c.fillRect(x-5,y-3,1,4); c.fillStyle=q.ropa.piel; c.fillRect(x-5,y-4,1,1); }
+  }
+  function actualizarBaile(E2,p){
+    if(p.anda) E2.bailando=false;
+    E2.bailarines.forEach((q,k)=>posturaBaile(q,q.x0,E2.baile,k));
+    const n=Math.floor(t*2); if(n===E2.pulso) return; E2.pulso=n;
+    if(p.y<150) return;                                    // la música del espectáculo solo se oye cerca
+    tono(70,0,.12,'sine',.12,40);
+    tono([220,262,330,262,196,247,294,247][n%8],.02,.1,'triangle',.04); if(n%2) tono(1800,0,.03,'square',.015);
+  }
+  function dibujarPista(P2){
+    const n=Math.floor(t*2), COL=['#ff2bd6','#00d5ff','#ffd700','#8a5bff','#2ecc71'];
+    for(let y=0;y<P2.h;y+=16) for(let x=0;x<P2.w;x+=16){ c.fillStyle=COL[(x/16*3+y/16*2+n)%5]; c.fillRect(P2.x+x,P2.y+y,16,16); c.fillStyle='#0005'; c.fillRect(P2.x+x,P2.y+y,16,1); c.fillRect(P2.x+x,P2.y+y,1,16); }
+    c.strokeStyle='#ffd700'; c.lineWidth=2; c.strokeRect(P2.x,P2.y,P2.w,P2.h);
+  }
+  function dibujarEscena(e,E2){
+    c.fillStyle='#7a0d2a'; c.fillRect(e.x,e.y-24,e.w,26); c.fillStyle='#b3122a'; for(let x=0;x<e.w;x+=10) c.fillRect(e.x+x,e.y-24,5,26);
+    c.fillStyle='#ffd700'; c.fillRect(e.x,e.y-26,e.w,2);
+    c.fillStyle='#3a1a5a'; c.fillRect(e.x,e.y,e.w,e.h-8); c.fillStyle='#1a0a2a'; c.fillRect(e.x,e.y+e.h-8,e.w,8);
+    for(let x=5;x<e.w;x+=10){ c.fillStyle=(Math.floor(t*4)+x/5)%4<2?'#fff27a':'#7a5a00'; c.fillRect(e.x+x,e.y+e.h-5,2,2); }
+    E2.bailarines.forEach((q,k)=>{ c.globalAlpha=.22; c.fillStyle=q.ropa.camisa; const x=q.x0+Math.sin(t*1.5+k)*6;      // focos
+      c.beginPath(); c.moveTo(q.x0,e.y-24); c.lineTo(x-13,e.y+35); c.lineTo(x+13,e.y+35); c.fill(); c.globalAlpha=1; });
+    E2.bailarines.forEach(pintarBailarin);
+  }
   function dibujarSalaCasino(E2){
     const S=E2.S, W=E2.W, H=E2.H;
-    for(let y=30;y<H;y+=16) for(let x=0;x<W;x+=16){ c.fillStyle=((x+y)/16)%2?S.suelo[0]:S.suelo[1]; c.fillRect(x,y,16,16); }
+    for(let y=30;y<H;y+=16) for(let x=0;x<W;x+=16){ c.fillStyle=((x+y)/16)%2?S.suelo[0]:S.suelo[1]; c.fillRect(x,y,Math.min(16,W-x),Math.min(16,H-y)); }
     c.fillStyle=S.pared; c.fillRect(0,0,W,30); c.fillStyle='#0003'; c.fillRect(0,26,W,4);
     c.fillStyle='#ffd700'; c.fillRect(0,28,W,1);
     c.font='bold 10px system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillStyle=S.luz; c.fillText(S.nombre.toUpperCase(),W/2,13);
@@ -6427,7 +6478,9 @@ const SALA = (()=>{
     c.fillStyle='#b3122a'; c.fillRect(W/2-30,H-50,60,46); c.fillStyle='#ffd70066'; c.fillRect(W/2-28,H-48,56,1);
     c.fillStyle='#3a2a1a'; c.fillRect(0,0,6,H); c.fillRect(W-6,0,6,H); c.fillRect(0,H-4,W/2-16,4); c.fillRect(W/2+16,H-4,W/2-16,4);
     c.fillStyle='#ffcc33'; c.fillRect(W/2-16,H-4,2,4); c.fillRect(W/2+14,H-4,2,4);
+    if(S.pista) dibujarPista(S.pista);
     const lista=[];
+    if(S.escena) lista.push({y:S.escena.y+S.escena.h,dibujar:()=>dibujarEscena(S.escena,E2)});
     E2.ruedas.forEach(w=>lista.push({y:w.base,dibujar:()=>pintarRueda(w,w.cx,w.base,w.id==='infinita'?26:22)}));
     if(S.bj){ const m=S.bj; lista.push({y:m.ty+30,dibujar:()=>{
       c.fillStyle='#4a240c'; c.beginPath(); c.ellipse(m.cx,m.ty,50,36,0,0,Math.PI); c.fill();
@@ -6438,7 +6491,7 @@ const SALA = (()=>{
     if(S.caja){ const q=S.caja; lista.push({y:E2.cajero.y,dibujar:()=>persona(E2.cajero)},{y:q.y+q.h,dibujar:()=>{
       c.fillStyle='#8fe9ff33'; c.fillRect(q.x+2,q.y-14,q.w-4,14); c.fillStyle='#d4a017'; c.fillRect(q.x,q.y,q.w,6); c.fillStyle='#111'; c.fillRect(q.x,q.y+6,q.w,q.h-6);
       c.fillStyle='#e3000f'; c.fillRect(q.x+8,q.y+12,12,5); c.fillStyle='#ffd700'; c.fillRect(q.x+26,q.y+12,12,5); c.fillStyle='#444'; c.fillRect(q.x+56,q.y+13,16,3); }}); }
-    lista.push({y:E2.p.y,dibujar:()=>persona(E2.p)});
+    lista.push({y:E2.p.y,dibujar:()=>{ if(!E2.bailando) return persona(E2.p); const q={...E2.p}; posturaBaile(q,E2.p.x,E2.baile,0); pintarBailarin(q); }});
     lista.sort((a,b)=>a.y-b.y).forEach(o=>o.dibujar());
   }
   // --- Fábrica de coches por dentro: recepción a la izquierda y sala de diseño a la derecha ---
