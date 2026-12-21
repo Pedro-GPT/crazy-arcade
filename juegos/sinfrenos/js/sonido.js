@@ -1,13 +1,15 @@
 // SONIDO: todo sintetizado, sin archivos.
 (function (G) {
 'use strict';
-let ac, sal, ruido, v = null, mudo = localStorage.getItem('sf_mudo') === '1', paso = 0, prox = 0;
+let ac, sal, salMotor, ruido, v = null, mudo = localStorage.getItem('sf_mudo') === '1', paso = 0, prox = 0;
 const gan = (x, d) => { const g = ac.createGain(); g.gain.value = x; g.connect(d || sal); return g; };
 const filt = (t, f, q, d) => { const b = ac.createBiquadFilter(); b.type = t; b.frequency.value = f; b.Q.value = q; b.connect(d); return b; };
 function arrancar() {
   if (ac) { ac.resume(); return; }
   const AC = G.AudioContext || G.webkitAudioContext; if (!AC) return;
   ac = new AC(); const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination); sal = ac.createGain(); sal.gain.value = mudo ? 0 : .8; sal.connect(comp);
+  // los motores van por su propio compresor, suave como el de la lista del chat: el fuerte de los efectos aplastaba el «brum»
+  const cm = ac.createDynamicsCompressor(); cm.threshold.value = -10; cm.ratio.value = 6; cm.connect(ac.destination); salMotor = ac.createGain(); salMotor.gain.value = mudo ? 0 : .9; salMotor.connect(cm);
   ruido = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const bucle = dest => { const s = ac.createBufferSource(); s.buffer = ruido; s.loop = true; s.connect(dest); s.start(); };
   const capa = (tipo, f, q) => { const g = gan(0), b = filt(tipo, f, q, g); bucle(b); return { g, b }; };
@@ -51,9 +53,9 @@ function montaBocina(c, destino) {
 let propio = null;
 const S = {
   arrancar,
-  montaMotor: id => ac ? G.Motores.monta(ac, sal, id) : null,
-  ponMotor(id) { if (propio) propio.motor.para(); propio = null; if (ac && id) { const g = gan(0); propio = { g, motor: G.Motores.monta(ac, g, id), va: new G.Motores.Conduce(id), t: ac.currentTime }; } },
-  mudo() { mudo = !mudo; localStorage.setItem('sf_mudo', mudo ? '1' : '0'); if (sal) sal.gain.value = mudo ? 0 : .8; return mudo; },
+  montaMotor: id => ac ? G.Motores.monta(ac, salMotor, id) : null,
+  ponMotor(id) { if (propio) propio.motor.para(); propio = null; if (ac && id) { const g = gan(0, salMotor); propio = { g, motor: G.Motores.monta(ac, g, id), va: new G.Motores.Vueltas(G.Motores.LISTA.find(x => x.id === id) || G.Motores.LISTA[0]), t: ac.currentTime }; } },
+  mudo() { mudo = !mudo; localStorage.setItem('sf_mudo', mudo ? '1' : '0'); if (sal) { sal.gain.value = mudo ? 0 : .8; salMotor.gain.value = mudo ? 0 : .9; } return mudo; },
   esMudo: () => mudo,
   // capas continuas: dependen de lo que hace el coche de verdad
   vivo(vel, suelo, desliza, roce, fuego, activo, roto) {
@@ -62,7 +64,7 @@ const S = {
     p(v.viento.g, k * k * .5 * fondo); v.viento.b.frequency.setTargetAtTime(300 + 1100 * k, t, .1); p(v.rodar.g, suelo ? (.15 + k * .75) * fondo : 0); v.rodar.b.frequency.setTargetAtTime(90 + 260 * k, t, .1);
     p(v.derrape.g, desliza * .5); p(v.roce.g, roce * .35); p(v.fuego.g, fuego * .3);
     const f = 32 + vel * 1.5 + Math.sin(t * 23) * 2.5; v.motor.o.frequency.setTargetAtTime(f, t, .05); v.motor.o2.frequency.setTargetAtTime(f * .503, t, .05); p(v.motor.g, propio ? 0 : .13);
-    if (propio) { const c = propio.va.paso(Math.min(.1, t - propio.t), vel, suelo, roto); propio.t = t; p(propio.g, 1.15); if (activo) propio.motor.regla(c.rpm, c.gas); }
+    if (propio) { const va = propio.va, gas = va.paso(Math.min(.1, t - propio.t), roto ? 0 : 1); propio.t = t; p(propio.g, 1); if (activo) propio.motor.regla(va.rpm, gas); /* siempre el acelerón a fondo, como en el panel */ }
     // latido de tambores que se acelera con la velocidad
     if (activo && t > prox) { const n = paso++ % 16; if (n % 4 === 0) tono('sine', 105, 38, .42 * fondo, .22); if (n % 8 === 4) golpe('bandpass', 1500, .8, .16 * fondo, .12); if (n % 2) golpe('highpass', 6500, .7, .045, .04); const b = [41, 41, 49, 41, 55, 41, 49, 36][(paso >> 2) % 8]; if (n % 2 === 0) tono('sawtooth', b, b * .98, .085 * fondo, .13); prox = t + 60 / (118 + k * 46) / 4; }
   },

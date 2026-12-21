@@ -59,7 +59,7 @@ function monta(c, destino, id) {
     regla(rpm, gas, t = c.currentTime) {
       const k = Math.min(1, Math.max(0, (rpm - m.min) / (m.max - m.min))), dt = Math.min(.1, Math.max(0, t - ult)); ult = t; const p = (x, y, s = .03) => x.setTargetAtTime(y, t, s);
       p(motor.playbackRate, rpm / ref, .015); p(fuerza.gain, .3 + gas * .5 + k * .2); p(agudos.frequency, 650 + m.brillo * (.12 + .4 * k + .48 * gas * (.4 + .6 * k)));
-      p(fin.gain, .3 * m.vol * (.55 + .3 * gas + .15 * k)); p(paso.frequency, 450 + 1300 * k); p(admision.gain, m.aire * gas * (.03 + .1 * k));
+      const nivel = .55 + .3 * gas + .15 * k; p(fin.gain, .3 * m.vol * nivel); p(paso.frequency, 450 + 1300 * k); p(admision.gain, m.aire * gas * (.03 + .1 * k));
       if (silbido) { const antes = carga; carga += (gas * (.25 + .75 * k) - carga) * Math.min(1, dt * (gas > carga ? 2.2 : 5)); p(silbido.o.frequency, 2200 + carga * 5200, .05); p(silbido.g.gain, .02 * m.turbo * carga); if (gas < .1 && antes > .45 && !this.soplo) { this.soplo = true; rafaga(t, 2600, .7, .2 * m.turbo, .42); } if (gas > .5) this.soplo = false; }
       if (chillido) { const f = rpm / 60 * 2.1 * 5; p(chillido.o.frequency, f); p(chillido.o2.frequency, f * 2.01); p(chillido.g.gain, .05 + .2 * (.35 * k + .65 * k * gas)); }
       if (m.petardea && gas < .1 && k > .3 && Math.random() < dt * 13 * m.petardea * k) rafaga(t, 260 + Math.random() * 500, .8, .25 + Math.random() * .4, .05 + Math.random() * .06);
@@ -72,7 +72,7 @@ class Vueltas {
   constructor(m) { this.m = m; this.rpm = m.min; this.marcha = 1; this.corte = 0; }
   paso(dt, gas) {
     const m = this.m, r = m.max - m.min; this.corte = Math.max(0, this.corte - dt); const g = this.corte ? 0 : gas;
-    if (g > .05) { this.rpm += r * dt * g * 1.05 / (1 + (this.marcha - 1) * .55); if (this.rpm > m.max * .985) { if (this.marcha < 5) { this.marcha++; this.corte = .13; this.baja = m.min + r * .62; } else this.rpm = m.max * .965; } }
+    if (g > .05) { this.rpm += r * dt * g * 1.05 / (1 + (Math.min(this.marcha, 7) - 1) * .55); if (this.rpm > m.max * .985) { this.marcha++; this.corte = .13; this.baja = m.min + r * .62; } }      // marchas infinitas: nunca se queda clavado en el corte
     else if (this.corte) this.rpm += (this.baja - this.rpm) * Math.min(1, dt * 18);
     else { this.rpm += (m.min - this.rpm) * Math.min(1, dt * 1.5); if (this.rpm < m.min + r * .3) this.marcha = 1; }
     return g;
@@ -83,11 +83,13 @@ class Conduce {
   constructor(id) { this.m = LISTA.find(x => x.id === id) || LISTA[0]; this.rpm = this.m.min; this.marcha = 0; this.corte = 0; this.v = 0; this.gas = 0; }
   paso(dt, v, suelo, roto) {
     const m = this.m, T = Conduce.TOPES, acel = dt > 0 ? (v - this.v) / dt : 0; this.v = v; this.corte = Math.max(0, this.corte - dt);
-    if (suelo && !roto && !this.corte) { if (this.marcha < T.length - 1 && v > T[this.marcha] * .96) { this.marcha++; this.corte = .14; } else if (this.marcha > 0 && v < T[this.marcha - 1] * .78) { this.marcha--; this.corte = .1; } }
-    const meta = roto ? m.min : suelo ? Math.max(m.min, m.max * Math.min(1, v / T[this.marcha])) : m.max * .97; this.rpm += (meta - this.rpm) * Math.min(1, dt * (roto ? 2 : suelo ? 14 : 5));
-    const quiere = roto || this.corte ? 0 : suelo ? Math.min(1, Math.max(.45, .7 + acel * .06)) : 1; this.gas += (quiere - this.gas) * Math.min(1, dt * (this.corte ? 40 : 10)); return this;
+    if (suelo && !roto && !this.corte) { if (this.marcha < T.length - 1 && v > T[this.marcha] * .96) { this.marcha++; this.corte = .14; } else if (this.marcha > 0 && v < T[this.marcha - 1] * .92) { this.marcha--; this.corte = .1; } }
+    // vueltas proporcionales a la velocidad dentro de cada marcha; la última es larga: a 60 km/h va bajo de vueltas y retumba
+    const meta = roto ? m.min : !suelo ? m.max * .8 : Math.max(m.min, m.max * .97 * Math.min(1, v / T[this.marcha])); this.rpm += (meta - this.rpm) * Math.min(1, dt * (roto ? 2 : suelo ? 14 : 5));
+    // sin frenos y cuesta abajo: el pie siempre a fondo, como cuando se acelera en el panel
+    const quiere = roto || this.corte ? 0 : 1; this.gas += (quiere - this.gas) * Math.min(1, dt * (this.corte ? 40 : 10)); return this;
   }
 }
-Conduce.TOPES = [7, 12, 17, 22, 27.5, 35];      // m/s a los que se acaba cada marcha
+Conduce.TOPES = [24, 34, 46, 59, 200].map(k => k / 3.6);      // km/h a los que se acaba cada marcha: a 60 ya va en quinta (la quinta no se acaba)
 const M = { LISTA, LIBRES, monta, Vueltas, Conduce }; if (typeof module !== 'undefined') module.exports = M; else G.Motores = M;
 })(typeof window !== 'undefined' ? window : globalThis);
