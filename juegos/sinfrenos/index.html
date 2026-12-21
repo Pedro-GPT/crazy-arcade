@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#140805"><meta name="description" content="Baja sin frenos por una ciudad en llamas llena de zombis.">
+<link rel="icon" href="data:,">
+<title>Sin Frenos</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark}
+html,body{height:100%;overflow:hidden;background:#140805;color:#f3e6cd;font-family:"Arial Narrow","Roboto Condensed",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.grande{font-family:Impact,"Arial Black","Roboto Condensed",sans-serif;font-weight:400;text-transform:uppercase}
+#vin{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 52%,rgba(12,3,0,.62) 100%)}
+#dano{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(220,40,0,.75));opacity:0}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;text-shadow:0 2px 0 #000a,0 0 12px #000c}
+body.jugando #hud{opacity:1}
+#dist{position:absolute;top:max(14px,env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:clamp(38px,6.4vw,68px);line-height:1}
+#dist small{font-size:.42em;margin-left:.15em;color:#e2b26b}
+#izq{position:absolute;top:18px;left:22px;font-size:20px}
+#izq .grande{font-size:30px;color:#ffc85a}
+#der{position:absolute;right:24px;bottom:20px;text-align:right}
+#vel{font-size:clamp(46px,7vw,80px);line-height:.9}
+#der span{font-size:18px;color:#e2b26b}
+#chapa{position:absolute;left:22px;bottom:24px;width:min(34vw,260px);font-size:18px}
+#barra{height:14px;margin-top:6px;background:#000a;border:2px solid #f3e6cd;transform:skewX(-14deg)}
+#barra i{display:block;height:100%;width:100%;background:#d98b35;transition:width .15s}
+#msg{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + clamp(46px,7.4vw,80px));left:0;right:0;text-align:center;font-size:clamp(20px,2.9vw,34px);color:#ffd169;display:flex;flex-direction:column;align-items:center;gap:2px}
+#msg div{animation:sube 1.5s ease-out forwards}
+#msg .malo{color:#ff6a3c}
+@keyframes sube{0%{transform:scale(.6);opacity:0}12%{transform:scale(1.12);opacity:1}22%{transform:scale(1)}75%{opacity:1}100%{transform:translateY(-34px);opacity:0}}
+.panel{position:fixed;inset:0;display:none;flex-direction:column;padding:clamp(20px,5vw,64px);text-shadow:0 3px 0 #0009,0 0 24px #000}
+body.menu #menu,body.garaje #garaje,body.mejoras #mejoras,body.motores #motores,body.retos #retos,body.fin #fin,body.pausa #pausa{display:flex}
+#menu{justify-content:space-between}
+h1{font-size:clamp(64px,14vw,190px);line-height:.84;letter-spacing:-.01em;color:#f6dfb4;transform:rotate(-3deg);transform-origin:left;margin-top:.12em}
+h1 b{display:block;font-weight:400;color:#ff7a2a}
+.sub{font-size:clamp(18px,2.2vw,27px);max-width:24em;line-height:1.3;margin-top:1.1em}
+.jugar{font-size:clamp(26px,3.6vw,46px);color:#ffd169;animation:late 1.1s infinite}
+@keyframes late{50%{opacity:.45}}
+.teclas{display:flex;flex-wrap:wrap;gap:8px 26px;font-size:18px;align-items:center}
+kbd{font:700 16px Arial;background:#f3e6cd;color:#1b0f08;padding:4px 9px;border-radius:4px;box-shadow:0 3px 0 #8d6f48;text-shadow:none;margin-right:5px}
+#fin,#pausa{align-items:center;justify-content:center;text-align:center;background:rgba(18,5,0,.5);gap:16px;cursor:pointer}
+#fin h2,#pausa h2{font-size:clamp(36px,6.6vw,84px);font-weight:400;line-height:1;color:#ff7a2a;transform:rotate(-2deg)}
+#fin .d{font-size:clamp(60px,11vw,140px);line-height:1}
+#fin ul{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 34px;font-size:21px}
+#fin li b{color:#ffd169;font-size:1.3em;margin-right:.25em}
+#rec{color:#ffd169;font-size:30px;min-height:1.2em}
+#bot{position:fixed;top:16px;right:20px;display:flex;gap:8px;z-index:5}
+#bot button{width:44px;height:44px;background:#0008;border:2px solid #f3e6cd;color:#f3e6cd;border-radius:6px;cursor:pointer;display:grid;place-items:center}
+#bot button:focus-visible{outline:3px solid #ffd169}
+#bot svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+body:not(.jugando):not(.pausa) #bp{display:none}
+#menu,#garaje{justify-content:space-between}#menu{cursor:pointer}
+nav{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.bt{font-size:22px;font-family:inherit;font-weight:700;color:#f6dfb4;background:#1b0d07d0;border:3px solid #f6dfb4;padding:10px 24px;cursor:pointer;transform:rotate(-1.2deg);text-shadow:none;transition:transform .12s,background .12s}
+.bt.grande{font-family:Impact,"Arial Black",sans-serif;font-weight:400;font-size:clamp(26px,3.3vw,42px)}
+.bt.pri{background:#ff7a2a;color:#1b0d07;border-color:#1b0d07}
+.bt:hover{transform:rotate(-1.2deg) scale(1.05)}.bt:active{transform:scale(.97)}
+.bt:focus-visible,.fle:focus-visible{outline:4px solid #ffd169;outline-offset:3px}
+.bt.caro{background:#4a352a;color:#d8c3a0}
+.bt.no{animation:tiembla .35s}@keyframes tiembla{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.saldo{font-size:20px;margin:18px 0 16px}.saldo b{font-weight:400;font-size:32px;color:#ffc85a}
+.garr{display:flex;justify-content:space-between;align-items:center;padding-right:70px}.garr .saldo{margin:0}
+.gno{position:absolute;top:clamp(14px,4vw,44px);left:200px;right:270px;text-align:center}.gab{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+#gn{font-size:clamp(38px,6vw,78px);line-height:1;font-weight:400;color:#f6dfb4}#gf{font-size:clamp(16px,1.8vw,21px);max-width:34em;margin:8px auto 0}#ge{font-size:18px;min-height:1.3em;color:#ffd169}
+#gp{display:flex;gap:9px;margin:4px 0 8px}#gp i{width:26px;height:7px;background:#f3e6cd55;transform:skewX(-14deg)}#gp .mio{background:#d98b35}#gp .ya{outline:2px solid #f3e6cd;outline-offset:2px}
+.fle{position:absolute;top:44%;width:68px;height:84px;background:#1b0d07b0;border:3px solid #f6dfb4;color:#f6dfb4;cursor:pointer;display:grid;place-items:center}#gi{left:clamp(14px,5vw,64px)}#gd{right:clamp(14px,5vw,64px)}.fle:hover{background:#ff7a2a;color:#1b0d07}
+.fle svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:3.4}
+@media (max-width:820px) and (min-height:481px){.gno{top:110px;left:16px;right:16px}}
+@media (max-height:480px){.gno{top:10px}.panel{padding:14px 26px}.saldo{margin:8px 0}#gn{font-size:32px}#gf{font-size:15px}.gab{gap:3px}.bt{padding:6px 18px}#fin,#pausa{gap:6px}#fin .d{font-size:60px}#fin h2{font-size:34px}h1{font-size:92px}.teclas{display:none}}
+#tac{position:fixed;inset:0;display:none;pointer-events:none;text-align:center;font-size:20px;text-shadow:0 2px 6px #000;animation:seva 5s forwards}
+body.tactil.jugando #tac{display:flex}
+body.tactil .pc{display:none}
+body:not(.tactil) .mov{display:none}
+#tac div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0003}#tac div+div{border-left:3px dashed #f3e6cd80}
+#tac svg{width:60px;height:60px;fill:none;stroke:#ffd169;stroke-width:3}
+#tac p{position:absolute;left:0;right:0;bottom:21%}#tac b{color:#ffd169}
+@keyframes seva{0%,70%{opacity:1}100%{opacity:0;visibility:hidden}}
+#garaje nav{justify-content:center;gap:10px}.bt.chi{font-size:18px;padding:7px 16px}
+#mejoras,#retos{background:rgba(18,5,0,.62);gap:14px;overflow-y:auto;touch-action:pan-y}#mejoras h2,#retos h2{font-size:clamp(34px,5vw,64px);font-weight:400;line-height:1;color:#f6dfb4}
+#ml{display:grid;gap:10px;width:min(100%,820px);margin:auto}.mej{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#1b0d07c8;border-left:6px solid #ff7a2a;padding:10px 16px}
+.mej b{font-size:24px;margin-right:12px}.mej p{font-size:17px;color:#e6cfa6}.mej .bt{font-size:19px;padding:9px 14px;min-width:142px;flex:none}.mej .bt:disabled{background:none;color:#ffd169;border-color:transparent;cursor:default;transform:none}
+.niv{display:inline-flex;gap:5px}.niv i{width:18px;height:8px;background:#f3e6cd40;transform:skewX(-14deg)}.niv .mio{background:#ffb13d}
+#rl{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:9px;width:min(100%,1000px);margin:0 auto auto}.reto{background:#1b0d07c8;border-left:6px solid #ff7a2a;padding:9px 14px;display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:center;font-size:18px;line-height:1.2}
+.reto b{color:#ffd169;white-space:nowrap}.reto small{grid-column:1/-1;font-size:15px;color:#d8c3a0}.reto.si{border-color:#7fae5a;opacity:.75}.reto.si b{color:#a9d684}
+.bt.pronto:disabled{opacity:.6;cursor:default;border-style:dashed;transform:none;font-size:18px;padding:5px 16px}.pronto small{font-size:14px;font-weight:400;display:block}
+#menu nav.ab{margin:14px 0 18px}#mg{margin:0}
+#mejoras,#retos{overscroll-behavior:contain}
+#pru{display:none;color:#ffd169;font-size:18px;margin-top:10px}body.prueba #pru{display:block}
+#fa{max-width:46em;color:#ffd169;font-size:22px}#fa:empty{display:none}
+@media (max-width:640px){.mej{padding:8px 10px;gap:8px}.mej b{font-size:20px;display:block}.mej p{font-size:15px}.mej .bt{min-width:112px;font-size:16px;padding:9px 8px}}
+@media (max-height:480px){#mejoras,#retos{gap:6px}#mejoras h2,#retos h2{font-size:28px}.reto{padding:5px 10px;font-size:15px}.reto small{font-size:13px}#menu nav.ab{margin:6px 0}#menu .sub{font-size:15px;margin-top:.5em}#menu h1{font-size:70px}#menu .mov{font-size:14px}#ml{grid-template-columns:1fr 1fr;gap:6px;width:100%}.mej{padding:5px 10px}.mej b{font-size:18px}.mej p{font-size:13px;line-height:1.15}.mej .bt{min-width:104px;font-size:15px;padding:7px 8px}.bt.chi{font-size:15px;padding:5px 12px}#gb{font-size:24px}#fa{font-size:17px}}
+#motores{background:rgba(18,5,0,.8);gap:12px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}#motores>*{flex:none;width:min(100%,1000px);margin-inline:auto}#motores h2{font-size:clamp(34px,5vw,64px);font-weight:400;line-height:1;color:#f6dfb4}#motores h3{font-size:24px;margin-top:10px}#mtn{font-size:19px;line-height:1.3}
+#mtl,#mtc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
+.mt{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;font:inherit;color:inherit;background:#1b0d07;border:3px solid #4a2a1a;padding:8px 12px;cursor:pointer}.mt b{font-weight:400;font-size:32px;color:#ffc85a}.mt strong{display:block;font-size:20px}.mt span span{display:block;font-size:15px;line-height:1.2;color:#e6cfa6}.mt em{font-style:normal;font-size:15px;color:#a9d684;max-width:92px;text-align:right;line-height:1.15}.mt.cerrado em{color:#d8c3a0}.mt.cerrado b{color:#a48c6c}.mt:hover{border-color:#a8683c}.mt[aria-pressed=true]{border-color:#ff7a2a;background:#3a1a0c}
+#mtm{position:sticky;bottom:0;z-index:2;background:#1b0d07;border:3px solid #ff7a2a;padding:10px 14px 14px}.mtf{display:flex;gap:12px;justify-content:space-between;font-size:18px}#mtr{color:#ffd169;font-variant-numeric:tabular-nums;white-space:nowrap}#mtb{height:9px;background:#3a2013;margin:7px 0 11px;overflow:hidden}#mta{display:block;height:100%;background:#ff7a2a;transform-origin:0 0;transform:scaleX(0)}#mtm .bt{transform:none;min-height:50px}#mtg{flex:1;touch-action:none}#mtg.on{background:#ffd169}
+#mtc label{display:grid;gap:4px;font-size:18px}#mtc select{font:inherit;color:#f6dfb4;background:#1b0d07;border:3px solid #a48c6c;padding:9px 10px;width:100%}.mt:focus-visible,#mtc select:focus-visible{outline:3px solid #ffd169;outline-offset:2px}
+@media (max-height:480px){#motores{gap:7px}#motores h2{font-size:28px}#mtm{padding:5px 12px 8px}#mtb{margin:4px 0 6px}#mtm .bt{min-height:42px}}
+#err{position:fixed;inset:0;display:none;place-items:center;padding:30px;text-align:center;font-size:22px;background:#140805}
+@media (max-width:640px){#izq{top:142px}#chapa{bottom:14px}#der{bottom:10px}.teclas{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.jugar,#msg div{animation-duration:2.2s}.jugar{animation:none}}
+</style>
+<script src="https://pedro-gpt.github.io/crazy-arcade/visitas.js" data-juego="sinfrenos" defer></script>
+</head>
+<body class="menu">
+<canvas id="c"></canvas><div id="vin"></div><div id="dano"></div>
+<div id="hud">
+  <div id="dist" class="grande"><span id="dn">0</span><small>m</small></div>
+  <div id="izq"><span class="grande" id="pts">0</span> puntos<br><span class="grande" id="tor">0</span> tornillos<br><span class="grande" id="zom">0</span> zombis</div>
+  <div id="msg" class="grande"></div>
+  <div id="chapa">Chapa que queda<div id="barra"><i></i></div></div>
+  <div id="der"><div id="vel" class="grande">0</div><span>km/h</span></div>
+</div>
+<div id="menu" class="panel">
+  <div><h1 class="grande">Sin<b>frenos</b></h1><p class="sub">La ciudad arde, los zombis suben y tu coche solo sabe bajar. El pedal del freno se cayó en 2009.</p></div>
+  <div><p id="pru">Partida de prueba: todos los coches con alas y todos los motores. Aquí no se guarda nada.</p>
+  <p class="jugar grande"><span class="pc">Pulsa espacio para tirarte</span><span class="mov">Toca para tirarte</span></p>
+  <nav class="ab"><button id="mg" class="bt">Garaje</button><button id="mm" class="bt">Motores</button><button id="mr" class="bt">Retos</button><button class="bt pronto" disabled>Submarino<small>Próximamente</small></button></nav>
+  <p class="mov">Toca la izquierda o la derecha para girar, y los dos lados a la vez para saltar.</p>
+  <div class="teclas pc"><span><kbd>←</kbd><kbd>→</kbd>girar</span><span><kbd>Espacio</kbd>saltar</span><span><kbd>↓</kbd>frenar (buena suerte)</span><span><kbd>B</kbd>bocina</span><span><kbd>P</kbd>pausa</span></div></div>
+</div>
+<div id="garaje" class="panel">
+  <div class="garr"><button id="gv" class="bt">Volver</button><p class="saldo"><b class="grande mon">0</b> tornillos</p></div>
+  <button id="gi" class="fle" aria-label="Coche anterior"><svg viewBox="0 0 24 24"><path d="M16 3L7 12l9 9"/></svg></button><button id="gd" class="fle" aria-label="Coche siguiente"><svg viewBox="0 0 24 24"><path d="M8 3l9 9-9 9"/></svg></button>
+  <div class="gno"><h2 class="grande" id="gn"></h2><p id="gf"></p></div>
+  <div class="gab"><div id="gp"></div><button id="gb" class="bt pri grande"></button><p id="ge"></p><nav><button id="gm" class="bt chi">Mejoras</button><button id="gt" class="bt chi">Motores</button><button id="ga" class="bt chi"></button></nav></div>
+</div>
+<div id="mejoras" class="panel">
+  <div class="garr"><button id="mv" class="bt">Volver</button><p class="saldo"><b class="grande mon">0</b> tornillos</p></div>
+  <h2 class="grande">Mejoras</h2><p>Valen para todos tus coches.</p><div id="ml"></div>
+</div>
+<div id="motores" class="panel">
+  <div class="garr"><button id="tv" class="bt">Volver</button></div>
+  <h2 class="grande">Motores</h2><p id="mtn"></p><div id="mtl"></div>
+  <div id="mtm"><div class="mtf"><span id="mtq" aria-live="polite">Toca un motor para oírlo</span><span id="mtr"></span></div><div id="mtb"><i id="mta"></i></div><div class="mtf"><button id="mtg" class="bt pri">Mantén para acelerar</button><button id="mtp" class="bt">Apagar</button></div></div>
+  <h3>Qué motor lleva cada coche</h3><div id="mtc"></div>
+</div>
+<div id="retos" class="panel">
+  <div class="garr"><button id="rv" class="bt">Volver</button><p class="saldo"><b class="grande mon">0</b> tornillos</p></div>
+  <h2 class="grande">Retos</h2><p>Se cumplen en una sola partida y cada uno se paga una vez.</p><div id="rl"></div>
+</div>
+<div id="fin" class="panel"><h2 class="grande" id="mot"></h2><div class="d grande" id="fd"></div><div id="rec" class="grande"></div><ul id="fl"></ul><p id="fa"></p><p class="jugar grande"><span class="pc">Espacio para volver a tirarte</span><span class="mov">Toca para volver a tirarte</span></p><nav><button id="fg" class="bt">Garaje</button><button id="fm" class="bt">Menú principal</button></nav></div>
+<div id="pausa" class="panel"><h2 class="grande">En pausa</h2><nav><button id="pg" class="bt pri grande">Seguir bajando</button><button id="pm" class="bt">Menú principal</button></nav></div>
+<div id="tac"><div><svg viewBox="0 0 24 24"><path d="M16 3L7 12l9 9"/></svg>Toca aquí</div><div><svg viewBox="0 0 24 24"><path d="M8 3l9 9-9 9"/></svg>Toca aquí</div><p><b>Los dos lados a la vez:</b> saltar</p></div>
+<div id="bot"><button id="bs" aria-label="Sonido"></button><button id="bp" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="err"></div>
+<script src="js/three.min.js?v=15"></script>
+<script src="js/mundo.js?v=15"></script>
+<script src="js/fisica.js?v=15"></script>
+<script src="js/graficos.js?v=15"></script>
+<script src="js/ciudad.js?v=15"></script>
+<script src="js/coches.js?v=15"></script>
+<script src="js/motores.js?v=15"></script>
+<script src="js/sonido.js?v=15"></script>
+<script src="js/puntos.js?v=15"></script>
+<script src="js/mejoras.js?v=15"></script>
+<script src="js/retos.js?v=15"></script>
+<script src="js/panel-motores.js?v=15"></script>
+<script src="js/juego.js?v=15"></script>
+</body>
+</html>
