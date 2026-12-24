@@ -41,13 +41,13 @@ document.body.classList.toggle('prueba', PRUEBA);
 let hechos = datos(leer('sf_retos', {})), cuenta = new Cuenta(), tReto = 0;
 const ganados = [];
 const enGaraje = () => estado === 'garaje' || estado === 'mejoras', enMenu = () => estado === 'menu' || estado === 'motores' || enGaraje();
+let muros = +leer('sf_muros', 0) || 0;      // veces que has muerto contra la pared (una frase solo sale a partir de la tercera)
 let nuevasAlas = [], alasFuera = 0; const balas = [];
 let giroExpo = 2.4, saltoHasta = -1;                       // un toque de salto vale durante 0,18 s aunque aún no toque el suelo
 let planear = false; const saltando = new Set();         // alas: hay que volver a pulsar saltar en el aire y mantenerlo
 let desdeModo = 0; const dedos = new Map();               // dedos en la pantalla: id -> 'izq' o 'der'
 const ent = { izq: false, der: false }, camPos = new T3.Vector3(), camMira = new T3.Vector3(), a = new T3.Vector3(), b = new T3.Vector3(), q = new T3.Quaternion(), CERO = new T3.Vector3();
 const ORDEN = ['parachoquesT', 'retrovisor', 'puertaD', 'capo', 'baca', 'parachoquesD', 'maletero', 'puertaI'];
-const MOTIVOS = { coche: 'Empotrado en un coche', furgon: 'Furgón 1, tú 0', bus: 'El bus no se apartó', hormigon: 'El hormigón gana siempre', escombro: 'Hecho escombros', farola: 'Farolazo', muro: 'Contra la pared', grieta: 'Te tragó la grieta', volcado: 'Panza arriba', zombis: 'Te han pillado los zombis', explosion: 'Bidón rojo: mala idea', fuego: 'Coche a la brasa' };
 
 const sueltaTodo = () => { dedos.clear(); planear = false; saltando.clear(); for (const k in ent) ent[k] = false; };
 function modo(m) { if (estado === 'motores') panel.apaga(); if (m === 'menu' || m === 'garaje') S.ponMotor(''); estado = m; S.bocinaFin(); desdeModo = performance.now(); sueltaTodo(); document.body.classList.remove('menu', 'garaje', 'mejoras', 'motores', 'retos', 'jugando', 'fin', 'pausa'); document.body.classList.add(m); pintaMenu(); }
@@ -150,7 +150,7 @@ const reloj = s => { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s
 function terminar() {
   miraRetos(); miraMotores(); for (const r of RETOS) if (hechos[r.id] !== true) hechos[r.id] = Math.max(+hechos[r.id] || 0, Math.floor(r.va(cuenta))); guardar('sf_retos', hechos);
   const d = Math.floor(coche.s), p = total(), nuevo = p > record; if (nuevo) { record = p; guardar('sf_record', p); }
-  $('mot').textContent = MOTIVOS[coche.motivo] || 'Siniestro total'; $('fd').textContent = d.toLocaleString('es-ES') + ' m'; $('rec').textContent = nuevo ? `¡Récord! ${p.toLocaleString('es-ES')} puntos` : `${p.toLocaleString('es-ES')} puntos · récord ${record.toLocaleString('es-ES')}`;
+  const frase = window.Frases.elige(coche.motivo, muros); if (coche.motivo === 'muro') guardar('sf_muros', ++muros); $('mot').textContent = frase; $('mot').classList.toggle('larga', frase.length > 26); $('fd').textContent = d.toLocaleString('es-ES') + ' m'; $('rec').textContent = nuevo ? `¡Récord! ${p.toLocaleString('es-ES')} puntos` : `${p.toLocaleString('es-ES')} puntos · récord ${record.toLocaleString('es-ES')}`;
   $('fl').innerHTML = `<li><b>${totalZ}</b>zombis</li><li><b>+${tornillos}</b>tornillos (tienes ${monedero.toLocaleString('es-ES')})</li><li><b>${mejorAire.toFixed(1).replace('.', ',')} s</b>mejor salto</li><li><b>${reloj(aireTotal)}</b>en el aire en total</li>`; $('fa').textContent = [...ganados.map(r => `Reto cumplido: ${r.txt} (+${r.da})`), nuevasAlas.length ? `Alas desbloqueadas: ${nuevasAlas.join(', ')}. Pónselas en el garaje.` : '', motorNuevo ? `Motor ganado: ${motorNuevo.nombre}. Pónselo a un coche en Motores.` : Motores.LISTA[motoresGanados] ? `Próximo motor, ${Motores.LISTA[motoresGanados].nombre}: ${totalZ} de ${Motores.LISTA[motoresGanados].zombis} zombis` : ''].filter(Boolean).join(' · ');
   modo('fin');
 }
@@ -231,7 +231,7 @@ function avanza(real) {
   sacudida = Math.max(0, sacudida - real * 2.2); const D = $('dano'); if (D.style.opacity > 0) D.style.opacity = Math.max(0, D.style.opacity - real * 1.6);
   alasFuera += ((coche.abiertas ? 1 : 0) - alasFuera) * Math.min(1, dt * (coche.abiertas ? 9 : 14));
   moverTrozos(dt); zombis(dt); colocarCoche(); camara(real); ambiente(dt); fuego.paso(dt, coche.pos); polvo.paso(dt, coche.pos);
-  const v = coche.vel.length(), des = Math.max(0, ...coche.ruedas.map(r => r.desliza)); S.vivo(v, coche.suelo > 0, des, coche.roce, ciudad.fuegosCerca(coche.pos.z, 1).length ? 1 : 0, estado === 'jugando', coche.roto); if (estado === 'motores') panel.paso(real);
+  const v = coche.vel.length(), des = Math.max(0, ...coche.ruedas.map(r => r.desliza)); S.vivo(v, coche.suelo > 0, des, coche.roce, ciudad.fuegosCerca(coche.pos.z, 1).length ? 1 : 0, estado === 'jugando', coche.roto, coche.abiertas); if (estado === 'motores') panel.paso(real);
   if (estado === 'jugando') {
     const pon = (id, x) => { if (pAnt[id] !== x) { pAnt[id] = x; $(id).textContent = x; } }; pon('dn', Math.max(0, Math.floor(coche.s)).toLocaleString('es-ES')); pon('vel', Math.round(v * 3.6)); pon('pts', total().toLocaleString('es-ES')); pon('tor', tornillos); pon('zom', totalZ);
     const vd = Math.max(0, Math.round(coche.vida)); if (pAnt.vida !== vd) { pAnt.vida = vd; const B = $('barra').firstChild; B.style.width = vd + '%'; B.style.background = vd > 55 ? '#d98b35' : vd > 28 ? '#e8641f' : '#e02a12'; }

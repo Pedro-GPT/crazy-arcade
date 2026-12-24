@@ -54,17 +54,19 @@ let propio = null;
 const S = {
   arrancar,
   montaMotor: id => ac ? G.Motores.monta(ac, salMotor, id) : null,
-  ponMotor(id) { if (propio) propio.motor.para(); propio = null; if (ac && id) { const g = gan(0, salMotor); propio = { g, motor: G.Motores.monta(ac, g, id), va: new G.Motores.Vueltas(G.Motores.LISTA.find(x => x.id === id) || G.Motores.LISTA[0]), t: ac.currentTime }; } },
+  ponMotor(id) { if (propio) propio.motor.para(); propio = null; if (ac && id) { const g = gan(0, salMotor); propio = { g, motor: G.Motores.monta(ac, g, id), pisa: true, va: new G.Motores.Vueltas(G.Motores.LISTA.find(x => x.id === id) || G.Motores.LISTA[0]), t: ac.currentTime }; } },
   mudo() { mudo = !mudo; localStorage.setItem('sf_mudo', mudo ? '1' : '0'); if (sal) { sal.gain.value = mudo ? 0 : .8; salMotor.gain.value = mudo ? 0 : .9; } return mudo; },
   esMudo: () => mudo,
   // capas continuas: dependen de lo que hace el coche de verdad
-  vivo(vel, suelo, desliza, roce, fuego, activo, roto) {
+  vivo(vel, suelo, desliza, roce, fuego, activo, roto, alas) {
     if (!v) return; const t = ac.currentTime, a = activo ? 1 : 0, k = Math.min(1, vel / 40), p = (g, x) => g.gain.setTargetAtTime(x * a, t, .06);
     const fondo = propio ? .4 : 1;      // con motor propio, viento, ruedas y tambores se apartan para que se oiga
     p(v.viento.g, k * k * .5 * fondo); v.viento.b.frequency.setTargetAtTime(300 + 1100 * k, t, .1); p(v.rodar.g, suelo ? (.15 + k * .75) * fondo : 0); v.rodar.b.frequency.setTargetAtTime(90 + 260 * k, t, .1);
     p(v.derrape.g, desliza * .5); p(v.roce.g, roce * .35); p(v.fuego.g, fuego * .3);
     const f = 32 + vel * 1.5 + Math.sin(t * 23) * 2.5; v.motor.o.frequency.setTargetAtTime(f, t, .05); v.motor.o2.frequency.setTargetAtTime(f * .503, t, .05); p(v.motor.g, propio ? 0 : .13);
-    if (propio) { const va = propio.va, gas = va.paso(Math.min(.1, t - propio.t), roto ? 0 : 1); propio.t = t; p(propio.g, 1); if (activo) propio.motor.regla(va.rpm, gas); /* siempre el acelerón a fondo, como en el panel */ }
+    if (propio) { const kmh = vel * 3.6; if (kmh < 20) propio.pisa = false; else if (kmh >= 60) propio.pisa = true;      /* por debajo de 20 suelta el pie y las vueltas caen; a 60 vuelve a pisar */
+      const va = propio.va, gas = va.paso(Math.min(.1, t - propio.t), roto || alas || !propio.pisa ? 0 : 1);      /* con las alas abiertas, como si soltara el acelerador */
+      propio.t = t; p(propio.g, 1); if (activo) propio.motor.regla(va.rpm, gas); /* siempre el acelerón a fondo, como en el panel */ }
     // latido de tambores que se acelera con la velocidad
     if (activo && t > prox) { const n = paso++ % 16; if (n % 4 === 0) tono('sine', 105, 38, .42 * fondo, .22); if (n % 8 === 4) golpe('bandpass', 1500, .8, .16 * fondo, .12); if (n % 2) golpe('highpass', 6500, .7, .045, .04); const b = [41, 41, 49, 41, 55, 41, 49, 36][(paso >> 2) % 8]; if (n % 2 === 0) tono('sawtooth', b, b * .98, .085 * fondo, .13); prox = t + 60 / (118 + k * 46) / 4; }
   },

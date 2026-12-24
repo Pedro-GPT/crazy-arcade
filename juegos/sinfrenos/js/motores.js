@@ -18,7 +18,7 @@ const LISTA = [
   { id: 'w16', nombre: 'W16', nota: 'Dieciséis cilindros y cuatro turbos. Un trueno espeso con soplido.', orden: [0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0], min: 700, max: 6800, ancho: 24, desigual: .34, tubo: [5.6, 7.9], cuerpo: [120, 8], voz: [380, 5], filo: [1600, 2], brillo: 3000, sucio: 2.4, aire: .34, turbo: 1.4, vol: 1 },
 ];
 // true: se puede poner cualquier motor sin haberlo ganado (temporal, lo pidió Pedro). false: hay que ganarlos matando zombis
-const LIBRES = true;
+const LIBRES = false;
 // zombis que hay que matar en UNA partida para ganar cada motor; se ganan en orden y como mucho uno por partida
 [100, 100, 100, 100, 100, 150, 150, 150, 150, 200].forEach((z, i) => { LISTA[i].zombis = z; });
 // un trozo de motor en marcha a revoluciones de referencia: cada canal es un banco de cilindros
@@ -72,7 +72,7 @@ class Vueltas {
   constructor(m) { this.m = m; this.rpm = m.min; this.marcha = 1; this.corte = 0; }
   paso(dt, gas) {
     const m = this.m, r = m.max - m.min; this.corte = Math.max(0, this.corte - dt); const g = this.corte ? 0 : gas;
-    if (g > .05) { this.rpm += r * dt * g * 1.05 / (1 + (Math.min(this.marcha, 7) - 1) * .55); if (this.rpm > m.max * .985) { this.marcha++; this.corte = .13; this.baja = m.min + r * .62; } }      // marchas infinitas: nunca se queda clavado en el corte
+    if (g > .05) { this.rpm += r * dt * g * 1.05 / (1 + (this.marcha - 1) * .55); /* cada marcha más larga que la anterior: cuanto más rato acelerando, más tarda en cambiar */ if (this.rpm > m.max * .985) { this.marcha++; this.corte = .13; this.baja = m.min + r * .62; } } /* marchas infinitas: nunca se queda clavado en el corte */
     else if (this.corte) this.rpm += (this.baja - this.rpm) * Math.min(1, dt * 18);
     else { this.rpm += (m.min - this.rpm) * Math.min(1, dt * 1.5); if (this.rpm < m.min + r * .3) this.marcha = 1; }
     return g;
