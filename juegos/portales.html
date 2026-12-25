@@ -1241,7 +1241,7 @@ function fuga(k){Object.assign(FG,{on:true,t:0,mt:0,al:0,nT:0,l:[],aviso:0});if(
   const p=lab.portal;p.open=p.opening=false;p.u.op.value=0;const l=lab.p1;FG.luz=[l.color.clone(),l.position.clone(),l.distance];
   FG.cola=lab.tanks.filter(q=>q.m&&q!==k).sort((a,b)=>hypot(a.x-k.x,a.z-k.z)-hypot(b.x-k.x,b.z-k.z));FG.gap=min(.5,4.5/max(1,FG.cola.length));FG.sig=1.3;suelta1(k);S.sirena();
   banner('¡Has roto el tubo!',FG.cola.length?DEF[k.n].nom+' anda suelto y los demás tubos están reventando.':DEF[k.n].nom+' anda suelto.',4);if(document.activeElement)document.activeElement.blur()}
-function suelta1(k){const m=k.m,d=DEF[k.n],h=SP[d.sp];k.suelto=true;k.vid.visible=false;lab.scene.add(m);burst(k.x,1.6,k.z,0xdff4ff,70,7,.1,1.1,11,2);burst(k.x,1.3,k.z,d.c[0],50,5,.16,1,9,2);noise(.5,.8,7000,900,'highpass');for(let i=0;i<4;i++)tone(rnd(1800,4200),.25,.1,rnd(900,1600),'triangle',i*.04);S.roar();P.shake=max(P.shake,.4);
+function suelta1(k){const m=k.m,d=DEF[k.n],h=SP[d.sp];k.suelto=true;k.vid.visible=false;delete sala[k.n];guarda();lab.scene.add(m);burst(k.x,1.6,k.z,0xdff4ff,70,7,.1,1.1,11,2);burst(k.x,1.3,k.z,d.c[0],50,5,.16,1,9,2);noise(.5,.8,7000,900,'highpass');for(let i=0;i<4;i++)tone(rnd(1800,4200),.25,.1,rnd(900,1600),'triangle',i*.04);S.roar();P.shake=max(P.shake,.4);
   const g=min(2.15/m.tam.y,2.3/max(m.tam.x,m.tam.z));Object.assign(m.e,{al:1,mv:1,st:'al'});FG.l.push({k,m,x:k.x,z:k.z,y:0,h:0,s0:m.scale.x,s1:g,t:0,at:rnd(.2,.7),vx:0,vz:0,fly:h.fly?.7:0,r:.42*max(m.tam.x,m.tam.z)*g,yaw:k.ry,ph:random()*6,v:rnd(.85,1.15),c:h.blood})}
 /* las armas los empujan, pero no los paran */
 function fgDa(o,ix,iz,n=8){burst(o.x,o.y+1.1,o.z,o.c,n,5,.1,.6);const l=hypot(ix,iz)||1,k=min(9,l*.35+3);o.vx=ix/l*k;o.vz=iz/l*k;S.hit();if(!FG.aviso){FG.aviso=1;msg('Las armas solo los enfadan. ¡Corre!',3.5)}}
@@ -1249,7 +1249,7 @@ function fgRayo(d,w,kn){if(!FG.on)return 0;let b=null,t=w;for(const o of FG.l){c
 function fgCono(rng,arc,kn){if(!FG.on)return;for(const o of FG.l){const dx=o.x-eye.x,dz=o.z-eye.z,l=hypot(dx,dz)||1;if(l-o.r<rng&&(dx*fwd.x+dz*fwd.z)/l>arc)fgDa(o,dx*kn,dz*kn,4)}}
 function fgBoom(x,y,z,r){if(FG.on){for(const o of FG.l)if(hypot(o.x-x,o.z-z)<r)fgDa(o,(o.x-x)*9,(o.z-z)*9)}else if(cur===lab)vidrio(x,1.5,z,r*.7+.6)}
 function stepFuga(dt){if(!FG.on)return;FG.t+=dt;const T1=FG.t;lab.panico=9;
-  FG.sig-=dt;while(FG.sig<=0&&FG.cola.length){FG.sig+=FG.gap;suelta1(FG.cola.shift());if(!FG.cola.length&&FG.l.length>2)banner('Están todos fuera','',2.5)}
+  FG.sig-=dt;while(FG.sig<=0&&FG.cola.length){FG.sig+=FG.gap;suelta1(FG.cola.shift());if(!FG.cola.length&&FG.l.length>2)banner('Están todos fuera','Adiós a tu colección.',2.5)}
   FG.al-=dt;if(FG.al<=0&&st.mode==='juego'){FG.al=1.1;tone(620,.5,.16,980,'square');tone(980,.5,.12,620,'square',.52)}
   const l=lab.p1;l.intensity=2.2+1.8*sin(T1*7);l.distance=26;l.color.set(0xff1a10);l.position.set(P.x,3.6,P.z);
   FG.nT-=dt;if(FG.nT<=0){FG.nT=.3;fgCampo()}const D=FG.d,v0=min(11.5,4.6+T1*.3);
@@ -1262,7 +1262,7 @@ function stepFuga(dt){if(!FG.on)return;FG.t+=dt;const T1=FG.t;lab.panico=9;
     const e=o.m.e;e.walk+=dt*(2+v*1.3);e.mv+=((v>0?1:.3)-e.mv)*min(1,dt*6);e.atk=max(0,e.atk-dt*2);o.m.scale.setScalar(s);o.m.position.set(o.x,o.y+o.m.tam.y*s*.5+(o.fly?o.fly*g*(d<2.2?.45:1)+sin(T1*3+o.ph)*.12:0),o.z);o.m.rotation.y=o.yaw;if(d<16)o.m.pose(T1+o.ph);
     o.at-=dt;if(d<1.7+o.r*.8&&o.at<=0&&st.mode==='juego'&&o.t>.7&&(!FG.cola.length||T1>6.5)){o.at=.7;e.atk=1;hurt(9+T1*.4,o.x,o.z)}
     for(const h of lab.en)if(vivo(h)&&hypot(h.x-o.x,h.z-o.z)<.95){h.st='dead';h.dt=0;h.tl=0;h.sp=rnd(3,6);h.kx=tx*5;h.kz=tz*5;h.ky=4;e.atk=1;S.grito();burst(h.x,1.1,h.z,0x8a0c0c,16,4,.1,.7)}}}
-function finFuga(){if(!FG.on)return;const l=lab.p1;if(FG.luz){l.color.copy(FG.luz[0]);l.position.copy(FG.luz[1]);l.distance=FG.luz[2]}l.intensity=0;for(const o of FG.l){const k=o.k;k.suelto=false;k.vid.visible=true;if(!k.m)continue;(k.gr||lab.scene).add(o.m);o.m.scale.setScalar(o.s0);o.m.position.set(k.x,1.5,k.z);o.m.rotation.y=k.ry;Object.assign(o.m.e,{al:0,atk:0,st:'idle'});o.m.pose(0)}FG.l=[];FG.cola=[];FG.on=false;lab.panico=0;$('negro').style.opacity=0;$('titular').textContent=''}
+function finFuga(){if(!FG.on)return;const l=lab.p1;if(FG.luz){l.color.copy(FG.luz[0]);l.position.copy(FG.luz[1]);l.distance=FG.luz[2]}l.intensity=0;for(const o of FG.l){const k=o.k;k.suelto=false;k.vid.visible=true;vacia(k)}FG.l=[];FG.cola=[];FG.on=false;lab.panico=0;$('negro').style.opacity=0;$('titular').textContent=''}
 
 /* ============ el periódico ============ */
 const TITULAR='Fábrica misteriosa e ilegal desata una catástrofe mundial al soltar monstruos de otras dimensiones';
