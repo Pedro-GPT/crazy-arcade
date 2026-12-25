@@ -23,7 +23,7 @@ i = s.index('id="gdata">') + len('id="gdata">')
 d, fin = json.JSONDecoder().raw_decode(s, i)
 h = html.replace('src="js/', 'src="juegos/sinluz/js/')
 assert 'src="js/' not in h
-d['sinluz'] = {'n': 'Sin Luz', 'u': 'juegos/sinluz/index.html', 'h': h}
+d['sinluz'] = {'n': 'SpaceshipX', 'u': 'juegos/sinluz/index.html', 'h': h}
 ESC = '\\' + 'u003c'          # así no se convierte en "<" al escribir el script
 txt = json.dumps(d, ensure_ascii=False).replace('<', ESC)
 assert '<' not in txt and json.loads(txt) == d
