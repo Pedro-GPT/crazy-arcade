@@ -158,16 +158,10 @@ function mueble(t) {
       g.luz = new R.MeshBasicMaterial({ color: 0x06090a }); [-1, 1].forEach(s => { pon(g, cil(1.2, 1.2, .3, 22), g.luz, 0, 2.4, s * 4.4, PI / 2); for (let i = 0; i < 4; i++) pon(g, cil(.14, .14, 2.2, 8), M.cobre, s * 2.3, 1.2, -3 + i * 2, 0, 0, s * .5); });
       g.huecos = []; for (let i = 0; i < 4; i++) { const h = new R.Group(); h.position.set(-2.7, 1.15, -2.4 + i * 1.6); pon(h, caja(.35, .9, .95), M.negro); pon(h, caja(.05, .95, .06), M.amarillo, -.17, 0, .5); pon(h, caja(.05, .95, .06), M.amarillo, -.17, 0, -.5); g.add(h); g.huecos.push(h); } break; }
     case 'reactor': { pon(g, cil(1.8, 1.8, .6, 24), M.oscuro, 0, .3); pon(g, cil(1.8, 1.4, .7, 24), M.oscuro, 0, 4.65); g.luz = new R.MeshBasicMaterial({ color: 0x0c4a5c }); pon(g, cil(.6, .6, 4, 18), g.luz, 0, 2.4); pon(g, cil(1.1, 1.1, 3.8, 20, true), M.vidrio, 0, 2.4); for (let i = 0; i < 6; i++) pon(g, caja(.2, 4, .3), M.metal, Math.cos(i * PI / 3) * 1.45, 2.4, Math.sin(i * PI / 3) * 1.45, 0, -i * PI / 3); break; }
-    case 'nave': g.add(naveRepuesto()); break;
+    case 'nave': g.add(G.naveRepuesto()); break;
   }
   return g;
 }
-const naveRepuesto = G.naveRepuesto = () => { // morro hacia +x
-  const g = new R.Group(), c = pon(g, capsula(1.25, 5), M.blanco, 0, 1.9, 0, 0, 0, PI / 2); c.scale.set(.95, 1, 1.25);
-  pon(g, esf(1.02, 18), f(0x113344, { specular: 0xffffff, shininess: 140 }), 2.7, 2.35, 0).scale.set(1.4, .75, 1); pon(g, caja(6, .3, .3), M.naranja, -.2, 1.9, 1.52); pon(g, caja(6, .3, .3), M.naranja, -.2, 1.9, -1.52);
-  [-1, 1].forEach(s => { pon(g, caja(2.6, .16, 1.7), M.metal, -1.6, 1.7, s * 1.95, 0, s * .25); pon(g, cil(.45, .6, 2, 16), M.oscuro, -3.3, 1.7, s * 1.9, 0, 0, PI / 2); pon(g, cil(.42, .42, .1, 16), M.pantalla, -4.32, 1.7, s * 1.9, 0, 0, PI / 2); pon(g, cil(.08, .08, .9, 8), M.metal, 1.8, .45, s * .8); pon(g, cil(.08, .08, .9, 8), M.metal, -2.4, .45, s * .9); });
-  pon(g, caja(1.6, 1.1, .12), M.metal, -2.6, 3.4, 0, 0, 0, -.5); pon(g, caja(.1, 1.5, 1.1), M.oscuro, -3.72, 1.9, 0); g.piloto = pon(g, caja(.08, .1, 1), M.ledVerde, -3.76, 2.75, 0); return g; };
-
 // ---------- objetos: agarre en el origen, se alargan hacia +y; las armas de fuego apuntan a -z ----------
 G.objeto = t => {
   const g = new R.Group(); const p = (...a) => pon(g, ...a);
@@ -228,16 +222,4 @@ G.manos = () => {
   return { esc, cam, der, izq, linterna, fogonazo, pinta };
 };
 
-// ---------- la huida ----------
-G.final = () => {
-  const esc = new R.Scene(), cam = new R.PerspectiveCamera(55, 1, .1, 4000); const p = []; for (let i = 0; i < 2600; i++) { const v = new R.Vector3(az() - .5, az() - .5, az() - .5).normalize().multiplyScalar(1500); p.push(v.x, v.y, v.z); }
-  const gs = new R.BufferGeometry(); gs.setAttribute('position', new R.Float32BufferAttribute(p, 3)); esc.add(new R.Points(gs, new R.PointsMaterial({ color: 0xffffff, size: 3 })));
-  const sol = new R.DirectionalLight(0xfff2dd, 3.2); sol.position.set(-6, 4, 5); esc.add(sol, new R.AmbientLight(0x334455, .6));
-  const mapaT = lienzo(1024, (g, n) => { g.fillStyle = '#0d3f86'; g.fillRect(0, 0, n, n); for (let k = 0; k < 9; k++) { const x = az() * n, y = n * (.2 + az() * .6); for (let i = 0; i < 90; i++) { g.fillStyle = ['#3d6b2b', '#57813a', '#94824a', '#2f5a2a'][i % 4]; const a = az() * 7, r = az() * 105; for (const o of [-n, 0, n]) { g.beginPath(); g.arc(x + Math.cos(a) * r * 1.3 + o, y + Math.sin(a) * r, 6 + az() * 22, 0, 7); g.fill(); } } } g.fillStyle = '#eef6ff'; g.fillRect(0, 0, n, 50); g.fillRect(0, n - 60, n, 60); for (let i = 0; i < 420; i++) { g.fillStyle = `rgba(255,255,255,${az() * .35})`; g.beginPath(); g.ellipse(az() * n, az() * n, 20 + az() * 70, 4 + az() * 12, 0, 0, 7); g.fill(); } }, true);
-  const tierra = pon(esc, new R.SphereGeometry(120, 48, 32), new R.MeshPhongMaterial({ map: mapaT, shininess: 12 }), 30, -20, -620); pon(esc, new R.SphereGeometry(125, 48, 32), new R.MeshBasicMaterial({ color: 0x55aaff, transparent: true, opacity: .13, side: R.BackSide }), 30, -20, -620);
-  const vieja = new R.Group(); pon(vieja, caja(16, 9, 50), M.metal); pon(vieja, caja(26, 5, 18), M.oscuro, 0, 0, 14); pon(vieja, caja(9, 6, 14), M.metal, 0, 6, -14); for (let i = 0; i < 4; i++) pon(vieja, cil(2.6, 3.4, 7, 14), M.oscuro, -9 + i * 6, 0, 28, PI / 2); for (let i = 0; i < 40; i++) pon(vieja, caja(.6, .4, .1), M.ledRojo, 8.05, az2(-3, 3), az2(-22, 22), 0, PI / 2); vieja.position.set(0, 0, 60); esc.add(vieja);
-  const nave = new R.Group(), n = naveRepuesto(); n.rotation.y = PI / 2; n.position.y = -1.9; nave.add(n); esc.add(nave); [-1.9, 1.9].forEach(x => pon(nave, cono(.4, 4, 12), new R.MeshBasicMaterial({ color: 0x66ddff, transparent: true, opacity: .7, blending: R.AdditiveBlending }), x, -.2, 6.3, PI / 2));
-  const boom = pon(esc, esf(1, 24), new R.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0, blending: R.AdditiveBlending }), 0, 0, 60);
-  return { esc, cam, paso(t, asp) { cam.aspect = asp; cam.updateProjectionMatrix(); const z = 30 - t * t * 1.3; nave.position.set(Math.sin(t * .5) * 2, 6 + t * .4, z); nave.rotation.z = Math.sin(t * .8) * .2; const e = Math.max(0, t - 5); vieja.visible = e < .35; boom.scale.setScalar(1 + e * 65); boom.material.opacity = e ? Math.max(0, 1 - e / 2.6) : 0; if (t < 7.5) { cam.position.set(nave.position.x + 9, nave.position.y + 3, z - 16); cam.lookAt(nave.position.x, nave.position.y - 1, z + 10); } else { cam.position.set(nave.position.x - 4, nave.position.y + 4, z + 17); cam.lookAt(20, -8, z - 160); } tierra.rotation.y = t * .03; return e > 0 && e < .1; } };
-};
 })();

@@ -1,0 +1,51 @@
+// La base en la Tierra por dentro: hangar, pasillo y laboratorio. Se pasea andando después del aterrizaje.
+(function () {
+'use strict';
+const G = window.Graficos, R = THREE, PI = Math.PI, { pon, caja, cil, esf } = G;
+const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+const FONDO = -90, LAB = -114, FIN = -136; // dónde acaban el hangar, el pasillo y el laboratorio (el jugador anda hacia -z)
+G.SALIDA_NAVE = { x: 4.4, z: -61 }; G.VER_FINAL = -119.5;
+
+const dibujo = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new R.CanvasTexture(c); t.wrapS = t.wrapT = R.RepeatWrapping; t.anisotropy = 8; t.colorSpace = R.SRGBColorSpace; return t; };
+const cartel = (lineas, fondo, tinta, w = 1024, h = 256) => new R.MeshBasicMaterial({ map: dibujo(w, h, g => { g.fillStyle = fondo; g.fillRect(0, 0, w, h); g.strokeStyle = tinta; g.lineWidth = 8; g.strokeRect(12, 12, w - 24, h - 24); g.fillStyle = tinta; g.textAlign = 'center'; g.textBaseline = 'middle'; const a = h / (lineas.length + .6); lineas.forEach((t, i) => { let s = a * .78; do g.font = `bold ${s--}px Arial,sans-serif`; while (g.measureText(t).width > w - 90); g.fillText(t, w / 2, a * (i + .8) + 4); }); }) });
+
+G.llegada = esc => {
+  const g = new R.Group(); esc.add(g);
+  const panel = dibujo(512, 512, (q, w) => { q.fillStyle = '#d9dee1'; q.fillRect(0, 0, w, w); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { q.fillStyle = (i + j) % 2 ? '#e4e8ea' : '#dce1e4'; q.fillRect(i * 256 + 4, j * 256 + 4, 248, 248); q.strokeStyle = '#8d979d'; q.lineWidth = 4; q.strokeRect(i * 256 + 2, j * 256 + 2, 252, 252); } q.fillStyle = 'rgba(60,70,76,.14)'; for (let i = 0; i < 40; i++) q.fillRect(i * 97 % w, i * 211 % w, 2, 30); });
+  const losas = dibujo(512, 512, (q, w) => { q.fillStyle = '#6f787e'; q.fillRect(0, 0, w, w); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { q.fillStyle = ['#7b858b', '#788288', '#7f898f'][(i * 3 + j) % 3]; q.fillRect(i * 128 + 2, j * 128 + 2, 124, 124); } });
+  const pint = (t, w, h, o = {}) => { const m = t.clone(); m.needsUpdate = true; m.repeat.set(w / 4, h / 4); return new R.MeshPhongMaterial({ map: m, shininess: 45, specular: 0x555555, ...o }); };
+  const bloque = (w, h, d, x, y, z, m) => { const b = pon(g, caja(w, h, d), m, x, y, z); b.castShadow = b.receiveShadow = true; return b; };
+  const osc = G.mat.oscuro, met = G.mat.metal, luzB = G.brillo(0xeaf6ff, 1.5), azul = G.brillo(0x35d3ff, 1.1);
+
+  // pasillo: 4 m de ancho y 3 de alto
+  const lp = FONDO - LAB, mp = (FONDO + LAB) / 2; bloque(4.6, .2, lp + 1, 0, 0, mp, pint(losas, 4.6, lp)); bloque(4.6, .3, lp, 0, 3.15, mp, pint(panel, 4, lp)); [-1, 1].forEach(s => { bloque(.3, 3.2, lp, s * 2.15, 1.6, mp, pint(panel, lp, 3.2)); bloque(.06, .3, lp, s * 1.98, .25, mp, osc); pon(g, caja(.05, .06, lp), azul, s * 1.97, 1.05, mp); });
+  for (let z = FONDO - 2; z > LAB + 1; z -= 4) { pon(g, caja(1.6, .06, .5), luzB, 0, 2.98, z); bloque(4, .16, .2, 0, 2.94, z - 2, osc); [-1, 1].forEach(s => bloque(.16, 3, .2, s * 1.94, 1.5, z - 2, osc)); }
+  const flecha = new R.Shape(); [[0, 1], [.7, 0], [.28, 0], [.28, -.9], [-.28, -.9], [-.28, 0], [-.7, 0]].forEach(([x, y], i) => i ? flecha.lineTo(x, y) : flecha.moveTo(x, y)); const flechas = []; for (let z = FONDO - 3; z > LAB + 2; z -= 4) { const m = new R.MeshBasicMaterial({ color: 0x35d3ff }); pon(g, new R.ShapeGeometry(flecha), m, 0, .115, z, -PI / 2); flechas.push(m); }
+  ['ENFERMERÍA', 'COMEDOR', 'ARCHIVO', 'TALLER'].forEach((t, i) => { const s = i % 2 ? 1 : -1, z = FONDO - 6 - Math.floor(i / 2) * 9 - (i % 2) * 2; pon(g, caja(.08, 2.2, 1.3), met, s * 1.98, 1.2, z); pon(g, caja(.1, .7, .3), osc, s * 1.97, 1.55, z + .3); const c = pon(g, new R.PlaneGeometry(1.2, .24), cartel([t], '#25323a', '#dfeaf0', 512, 100), s * 1.92, 2.5, z); c.rotation.y = -s * PI / 2; });
+  // carteles: esto es lo que dice adónde ir
+  const ve = cartel(['VE AL LABORATORIO'], '#0a3a52', '#ffffff', 1024, 190); pon(g, caja(7.4, 1.6, .2), osc, 0, 4.4, FONDO + .5); pon(g, new R.PlaneGeometry(7.1, 1.32), ve, 0, 4.4, FONDO + .62); pon(g, new R.PlaneGeometry(3.4, .63), ve, 0, 2.62, FONDO - 7.8);
+  // puertas correderas
+  const puertas = [FONDO - .3, LAB - .1].map(z => { bloque(.5, 3, .5, -1.9, 1.5, z, G.mat.amarillo); bloque(.5, 3, .5, 1.9, 1.5, z, G.mat.amarillo); bloque(4.3, .5, .5, 0, 2.95, z, G.mat.amarillo); return { z, a: 0, h: [-1, 1].map(s => { const m = pon(g, caja(1.65, 2.7, .16), met, s * .82, 1.35, z); m.castShadow = true; pon(m, caja(.5, 1.1, .2), osc, -s * .3, .3); pon(m, caja(.08, 2.6, .2), azul, -s * .76, 0); return m; }) }; });
+
+  // laboratorio: 20 m de ancho, 22 de fondo y 7 de alto
+  const ll = LAB - FIN, ml = (LAB + FIN) / 2, A = 10, H = 7; bloque(A * 2, .2, ll, 0, 0, ml, pint(losas, A * 2, ll, { color: 0x9aa6ad })); bloque(A * 2 + .6, .3, ll, 0, H + .15, ml, pint(panel, A * 2, ll, { color: 0x8b979e })); [-1, 1].forEach(s => { bloque(.3, H, ll, s * (A + .15), H / 2, ml, pint(panel, ll, H)); bloque(A - 1.7, H, .3, s * (A + 1.7) / 2, H / 2, LAB - .2, pint(panel, A, H)); }); bloque(3.6, H - 3, .3, 0, 3 + (H - 3) / 2, LAB - .2, pint(panel, 3.6, 4)); bloque(A * 2, H, .3, 0, H / 2, FIN - .1, pint(panel, A * 2, H));
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) pon(g, caja(3.4, .08, .7), luzB, s * 5, H - .05, LAB - 3.5 - i * 5); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) bloque(.35, H, .4, s * (A - .15), H / 2, LAB - 1.5 - i * 4.8, osc);
+  const estorbos = [], tapa = (x, z, w, d) => estorbos.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]);
+  const puerta = G.portal(); puerta.position.set(0, .1, FIN + 6); puerta.scale.setScalar(1.25); g.add(puerta); tapa(0, FIN + 6, 6.4, 2); pon(g, cil(4, 4.3, .12, 40), osc, 0, .14, FIN + 6); const aro = pon(g, new R.TorusGeometry(4.1, .06, 6, 60), azul, 0, .22, FIN + 6, PI / 2); aro.receiveShadow = false;
+  for (const s of [-1, 1]) { pon(g, cil(.16, .16, 9, 10), G.mat.cobre, s * 3.6, .35, FIN + 3, PI / 2, 0, 0); bloque(1.2, 3.4, 1.2, s * 4.6, 1.7, FIN + 2, osc); for (let i = 0; i < 5; i++) pon(g, caja(1.24, .08, 1.24), azul, s * 4.6, .7 + i * .55, FIN + 2); }
+  const tit = cartel(['PROYECTO', 'VEINTE PORTALES'], '#071c28', '#7fe6ff', 1024, 220); pon(g, caja(4.2, .98, .16), osc, 0, 6.42, FIN + 9.5); pon(g, new R.PlaneGeometry(4, .86), tit, 0, 6.42, FIN + 9.6);
+  // tubos con cosas dentro: lo que se trajo de la Perséfone
+  const tubos = []; const carne = G.mat.huevo; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = s * 8.2, z = LAB - 5 - i * 4; pon(g, cil(1, 1.1, .5, 24), osc, x, .3, z).castShadow = true; pon(g, cil(1, .9, .5, 24), osc, x, 3.5, z).castShadow = true; pon(g, cil(.88, .88, 2.8, 24, true), G.mat.vidrio, x, 1.95, z); const li = pon(g, cil(.84, .84, 2.7, 24), new R.MeshPhongMaterial({ color: 0x1fae5c, emissive: 0x0d6e36, transparent: true, opacity: .4, depthWrite: false }), x, 1.9, z); li.renderOrder = 2; const b = new R.Group(); b.position.set(x, 1.9, z); g.add(b); if (i !== 2) { pon(b, esf(.3, 14), carne, 0, .35).scale.set(.8, 1, 1.5); pon(b, esf(.26, 12), carne, 0, -.15).scale.set(1, 1.6, .9); for (let k = 0; k < 5; k++) pon(b, cil(.05, .015, .9, 7), carne, Math.cos(k * 1.26) * .18, -.75, Math.sin(k * 1.26) * .18, .25 * Math.sin(k), 0, .25 * Math.cos(k)); } tubos.push(b); pon(g, caja(.5, .12, .05), i === 2 ? G.mat.ledRojo : G.mat.ledVerde, x - s * 1.05, .36, z, 0, PI / 2); tapa(x, z, 2.2, 2.2); }
+  // mesas con ordenadores
+  const pant = dibujo(256, 160, (q, w, h) => { q.fillStyle = '#04202c'; q.fillRect(0, 0, w, h); q.strokeStyle = '#4fe0ff'; q.lineWidth = 3; q.beginPath(); for (let i = 0; i < w; i += 4) q.lineTo(i, 80 + Math.sin(i * .09) * 26 + Math.sin(i * .31) * 12); q.stroke(); q.fillStyle = '#9ff0ff'; for (let i = 0; i < 5; i++) q.fillRect(14, 12 + i * 7, 40 + (i * 37) % 60, 3); }), mPant = new R.MeshBasicMaterial({ map: pant });
+  for (const s of [-1, 1]) for (const z of [LAB - 6, LAB - 11]) { const x = s * 4.7; bloque(1.2, .1, 3, x, .95, z, G.mat.blanco); [-1.3, 1.3].forEach(d => bloque(1, .9, .1, x, .5, z + d, osc)); [-.8, .5].forEach(d => { const m = pon(g, caja(.06, .5, .8), osc, x - s * .1, 1.38, z + d); m.castShadow = true; const p = pon(g, new R.PlaneGeometry(.74, .44), mPant, x - s * .14, 1.38, z + d); p.rotation.y = -s * PI / 2; pon(g, cil(.03, .1, .16, 8), osc, x - s * .1, 1.08, z + d); }); pon(g, cil(.24, .24, .08, 16), osc, x - s * 1.1, .6, z); pon(g, cil(.04, .04, .5, 6), met, x - s * 1.1, .35, z); tapa(x, z, 1.4, 3.2); }
+  const l1 = new R.PointLight(0xdcefff, 40, 26, 1.4), l2 = new R.PointLight(0x35c8ff, 90, 24, 1.5), l3 = new R.PointLight(0xdcefff, 90, 26, 1.4); l1.position.set(0, 2.6, mp); l2.position.set(0, 2.8, FIN + 8.5); l3.position.set(0, 5.8, LAB - 7); g.add(l1, l2, l3);
+
+  // por dónde se puede andar: [x0, x1, z0, z1]
+  const zonas = [[-14, 14, FONDO + .9, -45], [-1.15, 1.15, FONDO - 1.6, FONDO + 1.4], [-1.6, 1.6, LAB + .6, FONDO - 1], [-1.15, 1.15, LAB - 1.4, LAB + 1], [-A + .5, A - .5, FIN + .7, LAB - .8]];
+  tapa(0, -66, 6.2, 10.4); for (const s of [-1, 1]) tapa(s * 6.9, -89.4, 6.2, 1); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) tapa(s * (11.5 - i % 2), -56 - i * 7, 2.1, 2.1);
+  const r = .35, libre = (x, z) => zonas.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3]) && !estorbos.some(q => x > q[0] - r && x < q[1] + r && z > q[2] - r && z < q[3] + r); let t = 0;
+  return { g, libre, zonas, estorbos, mueve(o, dx, dz) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .1)); for (let i = 0; i < n; i++) { if (libre(o.x + dx / n, o.z)) o.x += dx / n; if (libre(o.x, o.z + dz / n)) o.z += dz / n; } },
+    paso(dt, o) { t += dt; puerta.u.t.value = t; l2.intensity = 90 + Math.sin(t * 3) * 14; flechas.forEach((m, i) => m.color.setHex(0x35d3ff).multiplyScalar(.25 + Math.max(0, Math.sin(t * 4 - i * .9)))); tubos.forEach((b, i) => { b.position.y = 1.9 + Math.sin(t * .8 + i) * .08; b.rotation.y = Math.sin(t * .3 + i * 2) * .8; }); const suena = []; puertas.forEach(p => { const ab = Math.abs(o.z - p.z) < 4.5 && Math.abs(o.x) < 4; if (ab !== p.ab) { p.ab = ab; if (ab) suena.push(p.z); } p.a = lim(p.a + (ab ? dt : -dt) * 2.6, 0, 1); p.h.forEach((m, i) => { m.position.x = (i ? 1 : -1) * (.82 + p.a * 1.5); m.visible = p.a < .98; }); }); return suena; } };
+};
+})();
