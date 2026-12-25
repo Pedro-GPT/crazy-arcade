@@ -67,6 +67,7 @@ label.sens{display:flex;align-items:center;gap:12px;font-size:16px}label.sens in
 .rej button{display:flex;text-align:left;height:auto;background:rgba(16,17,20,.78)}.rej button[aria-pressed=true]{border-color:var(--acc);background:rgba(60,48,14,.85)}
 #rejA button{flex-direction:column;gap:3px;padding:8px 14px 12px}#rejA img{width:100%;height:96px;object-fit:contain}#rejA span{font:500 15px/1.3 var(--ui);color:var(--dim)}
 #rejN button{align-items:center;gap:12px;padding:0 14px;font-size:19px}#rejN i{font:800 28px/1 var(--num);color:var(--c);min-width:30px}#rejN .cap:after{content:"Capturado";margin-left:auto;font:600 13px var(--ui);color:var(--good)}
+#mFuga{background:none;justify-content:flex-end;align-items:center;padding-bottom:calc(var(--b) + 22px);z-index:4}#mFuga:not([hidden]){animation:sale .6s}#cero{box-shadow:0 6px 26px rgba(0,0,0,.6)}@keyframes sale{from{opacity:0}}@media(orientation:landscape){#mFuga{align-items:flex-end;padding-right:calc(var(--r) + 24px)}}
 #negro{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:3}#titular{position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #mArm,#mNiv,#mWeb{justify-content:flex-start;background:rgba(9,10,12,.86)}#mArm .fila,#mNiv .fila,#mWeb .fila{display:flex;align-items:center;gap:20px;flex-wrap:wrap;max-width:1080px;justify-content:space-between}#mArm h2,#mNiv h2,#mWeb h2{font-size:clamp(34px,5vw,54px)}
 .cine #hud>*:not(#ban):not(#dano){visibility:hidden}.cine:before,.cine:after{content:"";position:fixed;left:0;right:0;height:9vh;background:#000;z-index:2}.cine:before{top:0}.cine:after{bottom:0}
@@ -102,6 +103,7 @@ label.sens{display:flex;align-items:center;gap:12px;font-size:16px}label.sens in
   <p class="mov">Palanca izquierda para moverte. Arrastra por la derecha para mirar. El botón de fuego también apunta si lo arrastras.</p>
 </div>
 <div id="negro" aria-hidden="true"></div><div id="titular" role="status"></div>
+<div class="menu" id="mFuga" hidden><button class="p" id="cero">Empezar desde cero</button></div>
 <div class="menu" id="mArm" hidden><div class="fila"><h2>¿Con qué la lías?</h2><b class="din"></b><button data-cierra>Volver</button></div><p id="avisoA"></p><div class="rej" id="rejA"></div></div>
 <div class="menu" id="mNiv" hidden><div class="fila"><h2>Niveles</h2><button data-cierra>Volver</button></div><p id="nivC"></p><div class="btns"><button id="ir1">Laboratorio: primer portal</button><button id="ir2">Laboratorio: montar el segundo portal</button></div><div class="rej" id="rejN"></div></div>
 <div class="menu" id="mNue" hidden><h2>¿Partida nueva?</h2><p>Se borran para siempre el dinero, las armas compradas, los monstruos capturados y los niveles. El volumen y la sensibilidad se quedan como están.</p><div class="btns"><button class="p" data-cierra>No, volver</button><button id="borra">Sí, borrar y empezar de cero</button></div></div>
@@ -1262,7 +1264,7 @@ function stepFuga(dt){if(!FG.on)return;FG.t+=dt;const T1=FG.t;lab.panico=9;
     const e=o.m.e;e.walk+=dt*(2+v*1.3);e.mv+=((v>0?1:.3)-e.mv)*min(1,dt*6);e.atk=max(0,e.atk-dt*2);o.m.scale.setScalar(s);o.m.position.set(o.x,o.y+o.m.tam.y*s*.5+(o.fly?o.fly*g*(d<2.2?.45:1)+sin(T1*3+o.ph)*.12:0),o.z);o.m.rotation.y=o.yaw;if(d<16)o.m.pose(T1+o.ph);
     o.at-=dt;if(d<1.7+o.r*.8&&o.at<=0&&st.mode==='juego'&&o.t>.7&&(!FG.cola.length||T1>6.5)){o.at=.7;e.atk=1;hurt(9+T1*.4,o.x,o.z)}
     for(const h of lab.en)if(vivo(h)&&hypot(h.x-o.x,h.z-o.z)<.95){h.st='dead';h.dt=0;h.tl=0;h.sp=rnd(3,6);h.kx=tx*5;h.kz=tz*5;h.ky=4;e.atk=1;S.grito();burst(h.x,1.1,h.z,0x8a0c0c,16,4,.1,.7)}}}
-function finFuga(){if(!FG.on)return;const l=lab.p1;if(FG.luz){l.color.copy(FG.luz[0]);l.position.copy(FG.luz[1]);l.distance=FG.luz[2]}l.intensity=0;for(const o of FG.l){const k=o.k;k.suelto=false;k.vid.visible=true;vacia(k)}FG.l=[];FG.cola=[];FG.on=false;lab.panico=0;$('negro').style.opacity=0;$('titular').textContent=''}
+function finFuga(){if(!FG.on)return;const l=lab.p1;if(FG.luz){l.color.copy(FG.luz[0]);l.position.copy(FG.luz[1]);l.distance=FG.luz[2]}l.intensity=0;for(const o of FG.l){const k=o.k;k.suelto=false;k.vid.visible=true;vacia(k)}FG.l=[];FG.cola=[];FG.on=false;lab.panico=0;$('negro').style.opacity=0;$('mFuga').hidden=true;$('titular').textContent=''}
 
 /* ============ el periódico ============ */
 const TITULAR='Fábrica misteriosa e ilegal desata una catástrofe mundial al soltar monstruos de otras dimensiones';
@@ -1294,13 +1296,14 @@ function stepPrensa(dt){const a=FG.mt,t=FG.mt+=dt,N=$('negro').style;
   if(t<2){P.eye=max(.35,P.eye-dt*2.2);stepFuga(dt);fxStep(dt);efStep(dt);stepDead(lab,dt);N.opacity=sstep(.9,1.7,t);return}
   if(!FG.pz){FG.pz=true;N.opacity=1;mkPrensa();maqueta();$('titular').textContent=TITULAR}
   N.opacity=1-sstep(3.7,4.3,t);const k=clamp((t-5)/.62,0,1),h=(1-k*k),q=clamp((t-5.62)/.45,0,1),des=1-(1-q)*(1-q),o=PR.hoja;o.visible=PR.sombra.visible=t>5;
-  if(a<5&&t>=5)noise(.5,.22,900,3200,'bandpass');if(!FG.gol&&k>=1){FG.gol=true;S.land();noise(.12,.6,2600,300)}
+  if(a<5&&t>=5)noise(.5,.22,900,3200,'bandpass');if($('mFuga').hidden&&t>=12.62){$('mFuga').hidden=false;if(document.pointerLockElement)document.exitPointerLock();$('cero').focus({preventScroll:true})}
+  if(!FG.gol&&k>=1){FG.gol=true;S.land();noise(.12,.6,2600,300)}
   o.position.set(1.15*(1-k)+.09*(1-des)*(k>=1?1:1),.012+h*1.5,-1.25*(1-k)-.06*(1-des));o.rotation.set(-.75*h,-.055+(1-k)*2.1+.07*(1-des),.5*h);
   const p=o.geometry.attributes.position,am=.012+.1*h+.045*(1-des)*k;for(let i=0;i<p.count;i++){const x=PR.z0[i*3],z=PR.z0[i*3+2],e=max(0,abs(x)-.52)*max(0,z+.05);p.array[i*3+1]=am*(sin(x*5+t*13*h)+sin(z*6+x*3+t*9*h)*.6)*.6+am*1.1+e*.42}p.needsUpdate=true;o.geometry.computeVertexNormals();
   PR.sombra.position.set(o.position.x+.03+h*.25,.004,o.position.z+.035+h*.2);PR.sombra.rotation.z=o.rotation.y;PR.sombra.material.opacity=.62*(1-h*.75);PR.sombra.scale.setScalar(1+h*.5)}
 function pintaPrensa(){const c=PR.c,A=innerWidth/innerHeight,t=FG.mt,f=Math.tan(c.fov*PI/360),d=max(1.16/(2*f),1.5/(2*f*A)),g=FG.gol?Math.exp(-(t-5.62)*7)*.02:0;c.aspect=A;c.updateProjectionMatrix();c.position.set(sin(t*.7)*.012+rnd(-g,g),d*.985,d*.17+sin(t*.5)*.01+rnd(-g,g));c.lookAt(sin(t*.6)*.008,0,.005);R3.setClearColor(0);R3.clear();R3.render(PR.s,c)}
-/* sin botones: cualquier tecla o toque, cuando ya se ha podido leer, vuelve al laboratorio */
-const sigueFuga=()=>{if(st.mode==='prensa'&&FG.mt>7.5)nuevo(0)};addEventListener('click',sigueFuga);addEventListener('keydown',e=>{if(!e.repeat)sigueFuga()});
+/* siete segundos después de caer el periódico sale el botón */
+$('cero').onclick=deCero;
 /* ============ laboratorio: gente, sala de capturas y tubos ============ */
 const NX=104,NZ=62,gx=x=>clamp(floor((x+26)*2),0,NX-1),gz=z=>clamp(floor((z+11)*2),0,NZ-1);let nav=null;
 function mkNav(){nav=new Uint8Array(NX*NZ);for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=i/2-25.75,z=j/2-10.75;let b=psd(x,z)<PF+.35;for(const c of lab.cols)if(!b&&c.top>.4){const px=clamp(x,c.x0,c.x1),pz=clamp(z,c.z0,c.z1);b=hypot(x-px,z-pz)<.36}nav[j*NX+i]=b?1:0}}
