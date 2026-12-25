@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Sin Luz</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#000"><meta name="description" content="Tu nave está a oscuras y no estás solo. Encuentra las piezas del motor y escapa a la Tierra.">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;background:#000;color:#d8e6ea;font-family:"Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+#lienzo{position:fixed;inset:0;width:100%;height:100%;display:block}
+#rojo{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(160,0,0,.75) 100%)}
+#borde{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.6) 100%)}
+#hud{display:none;position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000}
+#punto{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(255,255,255,.45)}#punto.arma{width:16px;height:16px;margin:-8px;background:none;border:1.5px solid rgba(255,255,255,.55)}
+#objetivo{position:absolute;left:18px;top:14px;max-width:min(460px,60vw);font-size:14px;color:#9fc4cf}
+#cuenta{position:absolute;top:12px;left:50%;transform:translateX(-50%);font:700 34px Consolas,monospace;color:#ff5a45}
+#sala{position:absolute;top:22%;width:100%;text-align:center;font-size:26px;letter-spacing:.2em;text-transform:uppercase;opacity:0;transition:opacity .8s}
+#aviso{position:absolute;bottom:27%;width:100%;padding:0 20px;text-align:center;font-size:17px;opacity:0;transition:opacity .3s}#sala.ver,#aviso.ver,#guardado.ver{opacity:1}
+#uso{position:absolute;top:56%;left:50%;transform:translateX(-50%);text-align:center;font-size:16px;white-space:nowrap}#uso div{height:4px;width:180px;margin:6px auto 0}#barra{display:block;height:100%;width:0;background:#7fe9b0}
+#abajo{position:absolute;left:18px;bottom:16px;right:180px}#marco{width:190px;height:9px;border:1px solid #6b8790;margin-bottom:9px}#vida{height:100%;background:#5effa0;transition:width .2s}#vida.mal{background:#ff4433}
+#inv{display:flex;flex-wrap:wrap;gap:5px;pointer-events:auto}#inv div{font-size:12px;padding:4px 8px;background:rgba(8,18,22,.72);border:1px solid #2c444c;color:#93aab1}#inv b{color:#5f7a83;margin-right:5px}#inv i{font-style:normal;color:#ffd479;margin-left:6px}#inv .sel{border-color:#d8e6ea;color:#fff}#inv .pieza{border-color:#2ab8c9}
+#detector{position:absolute;right:16px;bottom:16px;width:150px;height:90px;border:2px solid #24402f;display:none}
+#mapa{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,114vh);display:none;border:1px solid #2a6675}
+#guardado{position:absolute;right:18px;top:14px;font-size:13px;color:#7fe9b0;opacity:0;transition:opacity .4s}
+.panel{display:none;position:fixed;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;background:rgba(0,0,0,.55);overflow:auto}
+h1{font-size:clamp(46px,11vw,120px);font-weight:200;letter-spacing:.18em;margin-right:-.18em;line-height:1;color:#eaf6fa;text-shadow:0 0 40px rgba(120,200,255,.35)}h2{font-weight:300;font-size:36px;letter-spacing:.06em}.panel p{max-width:560px;line-height:1.55;color:#a9bfc6}
+button{font:inherit;color:#e6f3f7;background:rgba(20,44,52,.85);border:1px solid #4c727d;padding:11px 26px;font-size:17px;cursor:pointer;min-width:230px}button:hover{background:#2a5a68}button:focus-visible{outline:2px solid #fff}
+#dif{display:flex;gap:6px}#dif button{min-width:0;font-size:14px;padding:7px 14px;opacity:.6}#dif .sel{opacity:1;border-color:#fff}
+.teclas{font-size:13px!important}.teclas b{color:#e6f3f7;font-weight:600}
+#intro{background:#000;cursor:pointer}#intro p{font-size:18px}
+#dedos{display:none;pointer-events:none}#dedos button{position:fixed;pointer-events:auto;min-width:0;width:58px;height:58px;padding:0;border-radius:50%;font-size:12px;opacity:.7}
+@media(pointer:coarse){#abajo{bottom:auto;top:58px;right:18px}#detector{bottom:auto;top:130px;right:auto;left:18px}#teclado{display:none}}
+</style><script src="https://pedro-gpt.github.io/crazy-arcade/visitas.js" data-juego="sinluz" defer></script>
+</head><body>
+<canvas id="lienzo"></canvas><div id="borde"></div><div id="rojo"></div>
+<div id="hud"><div id="punto"></div><div id="objetivo"></div><div id="guardado">Partida guardada</div><div id="cuenta"></div><div id="sala"></div><div id="aviso" role="status"></div><div id="uso"><span id="usar"></span><div><i id="barra"></i></div></div><div id="abajo"><div id="marco"><div id="vida"></div></div><div id="inv"></div></div><canvas id="detector" width="150" height="90"></canvas><canvas id="mapa" width="1140" height="860"></canvas></div>
+<div id="dedos"><button data-t="golpe" style="right:24px;bottom:96px;width:76px;height:76px">Golpe</button><button data-t="KeyE" style="right:112px;bottom:52px">Coger</button><button data-t="KeyG" style="right:24px;bottom:26px">Lanzar</button><button data-t="cambia" style="right:112px;bottom:122px">Arma</button><button data-t="KeyF" style="right:30px;bottom:184px">Luz</button><button data-t="KeyQ" style="right:98px;bottom:192px">Curar</button><button data-t="KeyR" style="right:180px;bottom:26px">Cargar</button><button data-t="KeyM" style="right:180px;bottom:94px">Mapa</button><button data-t="KeyP" style="right:14px;top:12px;width:44px;height:44px">II</button></div>
+<div id="menu" class="panel"><h1>SIN LUZ</h1><p>El motor ha reventado. La nave está a oscuras. Y algo ha entrado contigo.</p><button id="btnSigue">Continuar partida</button><button id="btnNueva">Nueva partida</button><div id="dif"><button>Cadete</button><button>Guerrero</button><button>Pesadilla</button></div><p id="mejor"></p><p class="teclas" id="teclado"><b>WASD</b> andar · <b>Mayús</b> correr · <b>C</b> agacharse · <b>E</b> coger y abrir · <b>Clic</b> golpear o disparar · <b>Clic derecho</b> lanzar o usar · <b>Rueda / 1-9</b> cambiar · <b>R</b> recargar · <b>Q</b> curarse · <b>F</b> linterna · <b>V</b> culatazo · <b>M</b> mapa · <b>P</b> pausa · <b>N</b> sonido</p><p class="teclas">Mejor con auriculares: se oye por dónde vienen.</p></div>
+<div id="intro" class="panel"><p>Nave de carga <b>Perséfone</b>. A once semanas de la Tierra.</p><p>Te llamas <b>Leo</b>, astronauta y guerrero. Una explosión en el motor te saca del criosueño. No hay luz. No contesta nadie. Solo ves tus manos.</p><p>En el hangar queda una nave de repuesto, pero su puerta no se abre sin energía. Encuentra las <b>cuatro piezas del motor</b>, ponlo en marcha y vuelve a casa.</p><p>Hay algo en los conductos del aire.</p><button>Despertar</button></div>
+<div id="pausa" class="panel"><h2>Pausa</h2><button id="btnVuelve">Seguir</button><button id="btnMenu1">Salir al menú</button><p class="teclas">La partida se guarda sola al descubrir salas y al conseguir piezas, tarjetas y armas de fuego.</p></div>
+<div id="muerte" class="panel"><h2>Leo no ha vuelto a casa</h2><p id="causa"></p><button id="btnRepite">Volver al último guardado</button><button id="btnMenu2">Menú</button></div>
+<div id="victoria" class="panel" style="background:rgba(0,0,0,.35)"><h2>Rumbo a la Tierra</h2><p>La Perséfone ya solo es polvo. Leo vuelve a casa.</p><p id="datos"></p><button id="btnOtra">Jugar otra vez</button><button id="btnMenu3">Menú</button></div>
+<script src="js/three.min.js?v=16"></script><script src="js/mapa.js?v=16"></script><script src="js/contenido.js?v=16"></script><script src="js/graficos.js?v=16"></script><script src="js/criaturas.js?v=16"></script><script src="js/sonido.js?v=16"></script><script src="js/sustos.js?v=16"></script><script src="js/juego.js?v=16"></script>
+</body></html>
