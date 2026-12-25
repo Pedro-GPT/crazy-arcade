@@ -1291,7 +1291,7 @@ function maqueta(){const g=PR.cv.getContext('2d'),W=1540,H=1100,F='"Playfair Dis
   g.textAlign='left';g.font='italic 25px '+F;const n=FG.l.length;g.fillText(n>1?'Algunos de los '+n+' ejemplares huidos.':'El ejemplar huido.',50,y+fh+36);
   const x0=50+fw+34,cw=W-50-x0;const T2=['Alguien rompió un tubo de cristal y nadie llegó a tiempo de cerrar la puerta.','Los vecinos creían que allí hacían tornillos.','No hay supervivientes entre la plantilla.'];g.font='29px '+F;let yy=y+26;for(const p of T2){let l='';for(const w of p.split(' ')){const m=l?l+' '+w:w;if(g.measureText(m).width>cw){g.fillText(l,x0,yy);yy+=37;l=w}else l=m}g.fillText(l,x0,yy);yy+=54}
   g.fillStyle='rgba(23,21,15,.42)';for(;yy<H-60;yy+=22)g.fillRect(x0,yy-12,cw*(r()<.16?.55:1),7);PR.tx.needsUpdate=true}
-function muereFuga(){P.hp=0;st.mode='prensa';FG.mt=0;FG.pz=FG.gol=false;P.cura=0;inp.fire=false;ui();S.grito();S.roar()}
+function muereFuga(){borraTodo();P.hp=0;st.mode='prensa';FG.mt=0;FG.pz=FG.gol=false;P.cura=0;inp.fire=false;ui();S.grito();S.roar()}
 function stepPrensa(dt){const a=FG.mt,t=FG.mt+=dt,N=$('negro').style;
   if(t<2){P.eye=max(.35,P.eye-dt*2.2);stepFuga(dt);fxStep(dt);efStep(dt);stepDead(lab,dt);N.opacity=sstep(.9,1.7,t);return}
   if(!FG.pz){FG.pz=true;N.opacity=1;mkPrensa();maqueta();$('titular').textContent=TITULAR}
@@ -1327,7 +1327,8 @@ function stepLab(L,dt){L.t=(L.t||0)+dt;if(L.panico>0)L.panico-=dt;for(const e of
     e.mv+=((v>0?1:0)-e.mv)*min(1,dt*7);e.walk+=v*dt*3;e.yaw+=angD(e.yaw,face)*min(1,dt*7)}}
 function mete(i){const T0=lab.tanks[i-1];if(!bolsa[i]||sala[i])return;bolsa[i]--;sala[i]=1;guarda();P.reach=1;S.traga();S.place();llena(T0);burst(T0.x,1.6,T0.z,DEF[i].c[0],30,4,.09,.8,1);const n=nSala();if(n===NL){S.win();banner('Colección completa','Los sesenta en su tubo. Un zoo precioso y completamente ilegal.',7);for(const e of lab.en)if(vivo(e))e.fiesta=true}else msg(DEF[i].nom+' en su tubo. Colección: '+n+' de '+NL)}
 function vacia(k){if(!k.m)return;k.m.parent.remove(k.m);k.m=null;const M=k.vid.material;M.color.copy(k.m0[0]);M.emissive.copy(k.m0[1]);M.emissiveIntensity=k.m0[2];k.placa(false)}
-function deCero(){for(const o of[bolsa,sala,comp])for(const k in o)delete o[k];guarda();cobra(-dinero);store.set('nivel',1);ponFase(0);finFuga();lab.tanks.forEach(vacia);for(const e of lab.en)e.fiesta=false;setW(0);store.set('arma',0);nuevo(0)}
+function borraTodo(){for(const o of[bolsa,sala,comp])for(const k in o)delete o[k];guarda();cobra(-dinero);store.set('nivel',1);store.set('arma',0);store.set('malo','0');ponFase(0)}
+function deCero(){borraTodo();finFuga();lab.tanks.forEach(vacia);for(const e of lab.en)e.fiesta=false;setW(0);store.set('arma',0);nuevo(0)}
 function llena(k){if(k.m)return;const d=DEF[k.n],q=maniqui(d.sp),s=min(.98/max(q.tam.x,q.tam.z),1.85/q.tam.y);q.scale.setScalar(s);q.position.set(k.x,1.5,k.z);q.rotation.y=k.ry;(k.gr||lab.scene).add(q);k.m=q;const M=k.vid.material;k.m0=[M.color.clone(),M.emissive.clone(),M.emissiveIntensity];k.vid.material.color.copy(col(d.c[0]));k.vid.material.emissive.copy(col(d.c[0]));k.vid.material.emissiveIntensity=.3;k.placa(true)}
 
 let act=null;
