@@ -35,6 +35,6 @@ G.cabina = (dn, nombre) => {
     der.position.set(.165 - gy * .03 + a(), -.165 + a(), -.46 - gx * .025); der.rotation.set(.42 - gx * .16, .16, gy * .24); izq.position.set(-.175 + a(), -.17 + a(), -.46 - (gas - .7) * .07); izq.rotation.set(.42 - (gas - .7) * .25, -.16, 0);
     der.dedos[0].position.z = tiro * .006; manos.fogonazo.intensity = tiro * 2.5; const mal = d.muerto || d.vida < 30; alarma.intensity = mal ? 1.2 + Math.sin(d.t * 9) * 1.1 : 0; manos.pinta(Math.max(0, d.vida), d.escudo, d.t); pinta(d);
   };
-  return { esc, cam, paso };
+  return { esc, cam, paso, izq };
 };
 })();

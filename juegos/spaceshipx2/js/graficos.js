@@ -71,7 +71,7 @@ function letrero(txt, col) {
   g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 36; do g.font = `bold ${s--}px "Arial Narrow",Arial,sans-serif`; while (g.measureText(txt).width > 480); g.fillText(txt, 256, 34);
   const t = new R.CanvasTexture(c); t.colorSpace = R.SRGBColorSpace; return new R.MeshBasicMaterial({ map: t, color: 0x777777 });
 }
-const COL_CIERRE = { azul: '#3f9bff', roja: '#ff4a3a', motor: '#ffb020', atascada: '#b9b9b9' };
+const COL_CIERRE = { azul: '#3f9bff', roja: '#ff4a3a', motor: '#ffb020', atascada: '#b9b9b9', verde: '#5dff6a', corriente: '#ffb020' };
 
 G.nave = (mapa, puestos) => {
   const T = mapa.T, g = new R.Group(), P = Malla(), S = Malla(), C = Malla(), D = Malla(), puertas = [], rejas = [];
@@ -106,10 +106,18 @@ G.nave = (mapa, puestos) => {
 function hojaPuerta(g, mapa, p, cx, cz) {
   const s = new R.Group(); s.position.set(cx, 0, cz); if (p.eje === 'h') s.rotation.y = PI / 2; g.add(s);
   const h = [-1, 1].map(l => { const a = new R.Group(); pon(a, caja(.82, 2.3, .12), M.metal, l * .41, 1.15, 0); pon(a, caja(.6, .7, .16), M.oscuro, l * .41, 1.55, 0); pon(a, caja(.1, 2.2, .17), M.amarillo, l * .07, 1.15, 0); pon(a, caja(.6, .08, .16), M.oscuro, l * .41, .6, 0); a.traverse(o => { o.castShadow = o.receiveShadow = true; }); s.add(a); return a; });
-  const col = COL_CIERRE[p.cierre] || '#7fe9b0', led = G.brillo(col), leds = [-1, 1].map(l => pon(s, caja(.12, .2, .05), led, .95, 1.3, l * 1.02));
+  const col = COL_CIERRE[p.cierre] || '#7fe9b0', led = G.brillo(col), rompible = p.cierre === 'azul' || p.cierre === 'roja', cajitas = [-1, 1].map(l => rompible ? cajita(s, led, l) : pon(s, caja(.12, .2, .05), led, .95, 1.3, l * 1.02));
   [-1, 1].forEach(l => { const [dx, dy] = p.eje === 'v' ? [0, l] : [l, 0], otro = mapa.en(p.x - dx, p.y - dy).sala; const c = pon(s, new R.PlaneGeometry(1.7, .21), letrero((otro ? otro.n : '').toUpperCase(), col), 0, 2.46, l * 1.02); if (l < 0) c.rotation.y = PI; });
-  return { p, h, led };
+  return { p, h, led, cajitas: rompible ? cajitas : [] };
 }
+// La cajita de las puertas azules y rojas: si se rompe, la puerta se queda abierta para siempre
+function cajita(s, led, l) {
+  const a = new R.Group(); a.position.set(.95, 1.3, l * 1.02); if (l < 0) a.rotation.y = PI; s.add(a);
+  const tapa = new R.Group(); a.add(tapa); pon(tapa, caja(.12, .2, .05), led);
+  const tripas = new R.Group(); tripas.visible = false; a.add(tripas); pon(tripas, caja(.12, .2, .012), M.negro, 0, 0, -.012); [[-.03, .5, 0xc23a2a], [0, -.4, 0x3a7ac2], [.03, .7, 0xc2a03a]].forEach(([x, g, c]) => pon(tripas, caja(.01, .13, .01), new R.MeshPhongMaterial({ color: c }), x, -.02, .03, g, 0, g * .6));
+  return { a, tapa, tripas, vida: 60 };
+}
+G.rompeCajita = c => { c.tripas.visible = true; c.tapa.position.set(.05, -.16, .02); c.tapa.rotation.set(.35, .25, -1.1); };
 function hojaReja(g, r, cx, cz, d) {
   const a = new R.Group(); a.position.set(cx + d[0] * 1.01, .5, cz + d[1] * 1.01); a.rotation.y = Math.atan2(d[0], d[1]); const b = new R.Group(); a.add(b);
   pon(b, caja(1.3, .07, .05), M.metal, 0, .5); pon(b, caja(1.3, .07, .05), M.metal, 0, -.46); pon(b, caja(.07, 1, .05), M.metal, .62); pon(b, caja(.07, 1, .05), M.metal, -.62);
@@ -186,9 +194,15 @@ G.objeto = t => {
     case 'bobina': for (let i = 0; i < 5; i++) p(toro(.13, .03), M.cobre, 0, .1 + i * .055, 0, PI / 2); p(cil(.08, .08, .36, 14), M.oscuro, 0, .2); p(cil(.04, .04, .38, 12), M.cian, 0, .2); break;
     case 'valvula': p(toro(.16, .028), M.rojo, 0, .3); [0, 1, 2].forEach(i => p(caja(.3, .03, .03), M.rojo, 0, .3, 0, 0, 0, i * PI / 3)); p(cil(.045, .045, .18), M.metal, 0, .3, 0, PI / 2); p(cil(.025, .025, .015), M.cian, 0, .3, .1, PI / 2); break;
     case 'nucleo': p(esf(.11, 16), M.cian, 0, .2); [0, 1, 2].forEach(i => p(toro(.15, .014), M.metal, 0, .2, 0, 0, i * PI / 3)); p(cil(.08, .1, .05), M.oscuro, 0, .36); p(cil(.1, .08, .05), M.oscuro, 0, .04); break;
+    case 'rotor': p(cil(.05, .05, .2, 14), M.metal, 0, .2, 0, PI / 2); for (let i = 0; i < 8; i++) { const a = i * PI / 4; p(caja(.05, .13, .02), i % 2 ? M.metal : M.cobre, Math.cos(a) * .11, .2 + Math.sin(a) * .11, 0, .5, 0, a - PI / 2); } p(toro(.18, .014), M.oscuro, 0, .2); p(cil(.03, .03, .22, 12), M.cian, 0, .2, 0, PI / 2); break;
+    case 'condensador': [-.05, .05].forEach(x => { p(cil(.045, .045, .34, 14), M.blanco, x, .2); p(cil(.047, .047, .05, 14), M.cian, x, .28); p(cil(.012, .012, .08, 8), M.cobre, x, .41); }); p(caja(.22, .05, .12), M.oscuro, 0, .05); p(caja(.22, .03, .11), M.amarillo, 0, .2); break;
+    case 'regulador': p(caja(.2, .24, .1), M.oscuro, 0, .2); p(cil(.075, .075, .03, 20), M.blanco, 0, .24, .06, PI / 2); p(caja(.008, .06, .01), M.rojo, .015, .255, .08, 0, 0, -.6); p(cil(.03, .03, .34, 12), M.cobre, 0, .12, 0, 0, 0, PI / 2); p(caja(.12, .02, .01), M.cian, 0, .12, .055); break;
+    case 'fusible': p(cil(.035, .035, .2, 12), M.vidrio, 0, .12); p(cil(.04, .04, .05, 12), M.cobre, 0, .03); p(cil(.04, .04, .05, 12), M.cobre, 0, .21); p(cil(.006, .006, .2, 6), M.amarillo, 0, .12); break;
+    case 'rifle': return G.rifle();
+    case 'energia': p(caja(.12, .1, .08), M.oscuro, 0, .05); p(caja(.1, .03, .085), M.cian, 0, .06); break;
     case 'linterna': p(cil(.028, .028, .22, 12), M.negro, 0, 0, 0, PI / 2); p(cil(.045, .03, .07, 14), M.negro, 0, 0, -.13, PI / 2); g.foco = p(cil(.04, .04, .005, 14), M.ledBlanco, 0, 0, -.168, PI / 2); break;
     case 'detector': p(caja(.18, .1, .26), M.oscuro, 0, .05); p(caja(.14, .01, .12), M.pantalla, 0, .105, .04); p(caja(.03, .16, .03), M.negro, .08, .1, -.12); break;
-    case 'azul': case 'roja': p(caja(.2, .012, .13), G.brillo(t === 'azul' ? 0x2f7fff : 0xff3a2a, .8)); p(caja(.05, .014, .05), M.blanco, -.05, .001); break;
+    case 'azul': case 'verde': case 'roja': p(caja(.2, .012, .13), G.brillo({ azul: 0x2f7fff, verde: 0x2adf4a, roja: 0xff3a2a }[t], .8)); p(caja(.05, .014, .05), M.blanco, -.05, .001); break;
     case 'bateria': p(cil(.045, .045, .16, 12), M.negro, 0, .08); p(cil(.047, .047, .04, 12), M.ledVerde, 0, .1); p(cil(.02, .02, .02), M.metal, 0, .17); break;
     case 'balas': p(caja(.18, .1, .12), M.verde, 0, .05); [-1, 0, 1].forEach(i => p(cil(.012, .012, .06, 8), M.cobre, i * .045, .12)); break;
     case 'cartuchos': p(caja(.16, .08, .12), M.rojo, 0, .04); [-1, 0, 1].forEach(i => { p(cil(.018, .018, .07, 8), M.rojo, i * .045, .11); p(cil(.019, .019, .02, 8), M.cobre, i * .045, .085); }); break;
@@ -209,7 +223,7 @@ G.manos = () => {
   const esc = new R.Scene(), cam = new R.PerspectiveCamera(58, 1, .01, 10); esc.add(new R.HemisphereLight(0x9fb8d0, 0x2a2018, 1.9)); const l = new R.PointLight(0xbfe0ff, 1.6, 4); l.position.set(0, .5, .1); esc.add(l);
   const fogonazo = new R.PointLight(0xffc070, 0, 4); fogonazo.position.set(.1, 0, -1); esc.add(fogonazo);
   const mano = s => { // s: 1 derecha, -1 izquierda. El puño mira a -z y el agarre va en vertical
-    const g = new R.Group(), puno = new R.Group(); g.add(puno); g.puno = puno; puno.rotation.x = -.3;
+    const g = new R.Group(), puno = new R.Group(), bio = s < 0 && G.bionico, M = bio ? { ...G.mat, guante: G.mat.metal, traje: G.mat.oscuro, naranja: G.mat.cian } : G.mat; g.add(puno); g.puno = puno; puno.rotation.x = -.3;
     pon(puno, capsula(.042, .035), M.guante, .012 * s, 0, .035, 0, 0, PI / 2).scale.set(1.15, 1, .8);
     g.dedos = []; for (let i = 0; i < 4; i++) { const y = .034 - i * .023, r = .0135 - i * .0008; const d = new R.Group(); pon(d, capsula(r, .034), M.guante, .034 * s, y, -.008, PI / 2, 0, 0); pon(d, capsula(r, .03), M.guante, .012 * s, y, -.034, 0, 0, PI / 2); pon(d, capsula(r * .95, .022), M.guante, -.016 * s, y, -.018, PI / 2, .3 * s, 0); pon(d, esf(r * 1.15, 8), M.naranja, .034 * s, y, -.032); puno.add(d); g.dedos.push(d); }
     pon(puno, capsula(.016, .04), M.guante, -.022 * s, .048, .012, 1.2, .5 * s, 0); pon(puno, capsula(.0145, .024), M.guante, -.012 * s, .056, -.022, 1.5, -.5 * s, 0);

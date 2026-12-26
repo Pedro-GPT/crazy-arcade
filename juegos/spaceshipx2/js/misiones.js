@@ -22,6 +22,7 @@ window.Datos = {
   },
 
   // Los de tu bando. Vuelan contigo y entran contigo en las naves nodriza.
+  // Cuando caen en la misión 11, el juego vacía esta lista y no vuelven a aparecer en ninguna otra.
   EQUIPO: [
     { id: 'vega', n: 'Vega', nave: 'centella', color: '#ffd21f', piel: 0xc98d62, pelo: 0x2a1510, traje: 0xd8a51c, largo: true },
     { id: 'toro', n: 'Toro', nave: 'tiburon', color: '#58b4ff', piel: 0x7a4a2c, pelo: 0x0c0a0a, traje: 0x2f6fb0, ancho: 1.16 },
@@ -65,9 +66,12 @@ window.Datos = {
       dentro: { plano: 4, bichos: { reina: 1, reptador: 8, acechador: 8, escupidor: 4, bruto: 3 } },
       d: 'DESTRUYE TODO. La reina duerme junto al motor. Acaba con ella y termina la guerra.',
       radio: ['Coloso: Todo se decide hoy. Suerte, escuadrón.', 'Leo: Por la Perséfone.', 'Toro: ¡Por la Perséfone!'] },
+    { n: 'La última señal', tipo: 'rescate', cielo: 'tierra', premio: 25000,
+      d: 'La nave Argos desapareció hace años. Hoy ha vuelto a pedir socorro. Entrad, buscad supervivientes y salid.',
+      radio: [] },
   ],
 
-  TIPOS: { caza: 'Caza', escolta: 'Escolta', defensa: 'Defensa', captura: 'Captura la nodriza', destruye: 'Destruye todo' },
+  TIPOS: { caza: 'Caza', escolta: 'Escolta', defensa: 'Defensa', captura: 'Captura la nodriza', destruye: 'Destruye todo', rescate: 'Rescate' },
 
   // La animación del principio
   LLAMADA: [
